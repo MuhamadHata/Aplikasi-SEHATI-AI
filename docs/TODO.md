@@ -1,0 +1,7 @@
+- [ ] Update `FoodLog` model: add `imageUrl` + toJson/fromJson backward compatible
+- [ ] Update `ActivityProvider.addFoodLog`: accept imagePath/imageUrl, upload image to Supabase Storage bucket `food-images`, store returned URL into FoodLog
+- [ ] Update `FoodScanScreen`: pass `_permanentImagePath` to `addFoodLog`
+- [ ] Update `ActivityScreen` food log UI (`_FoodLogCard`): render thumbnail from `imageUrl` (fallback to `imagePath`)
+- [ ] Fix remaining `withValues(alpha:` compile issues in `layar_pindai_makanan.dart` (replace with `withOpacity`)
+- [ ] Run `flutter analyze` until clean
+- [ ] Verify scan → log thumbnail, and uninstall→reinstall → thumbnails persist after login

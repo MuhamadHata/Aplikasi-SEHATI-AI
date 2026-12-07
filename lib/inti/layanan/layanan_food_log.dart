@@ -31,10 +31,13 @@ class FoodLogService {
     try {
       final photosDir = await _foodPhotosDir;
       final timestamp = DateTime.now().millisecondsSinceEpoch;
-      final sanitizedName = foodName
+      final cleaned = foodName
           .replaceAll(RegExp(r'[^\w\s-]'), '')
-          .replaceAll(' ', '_')
-          .substring(0, foodName.length.clamp(0, 20));
+          .trim()
+          .replaceAll(RegExp(r'\s+'), '_');
+      final sanitizedName = cleaned.isEmpty
+          ? 'food'
+          : cleaned.substring(0, cleaned.length.clamp(0, 20));
       final extension = sourcePath.split('.').last;
       final newFileName = '${sanitizedName}_$timestamp.$extension';
       final newPath = '$photosDir/$newFileName';
@@ -130,32 +133,23 @@ class FoodLogService {
       final userId = _sb.auth.currentUser?.id;
       if (userId == null) return [];
 
-      // Build query with filters
-      var query = _sb.from('food_logs').select();
-
-      // Get all logs for this user first, then filter in Dart
-      final allData = await query.eq('user_id', userId).order('logged_at', ascending: false).limit(limit);
-
-      List<Map<String, dynamic>> filteredData = List<Map<String, dynamic>>.from(allData);
-
-      // Filter by date range
+      // Build query with server-side filters BEFORE limit so older dates are never clipped
+      var filterQuery = _sb.from('food_logs').select().eq('user_id', userId);
       if (startDate != null) {
-        final startStr = startDate.toIso8601String();
-        filteredData = filteredData.where((item) {
-          final loggedAt = item['logged_at'] as String?;
-          return loggedAt != null && loggedAt.compareTo(startStr) >= 0;
-        }).toList();
+        filterQuery = filterQuery.gte('logged_at', startDate.toIso8601String());
       }
       if (endDate != null) {
-        final endStr = endDate.toIso8601String();
-        filteredData = filteredData.where((item) {
-          final loggedAt = item['logged_at'] as String?;
-          return loggedAt != null && loggedAt.compareTo(endStr) <= 0;
-        }).toList();
+        filterQuery = filterQuery.lte('logged_at', endDate.toIso8601String());
       }
       if (mealType != null && mealType.isNotEmpty) {
-        filteredData = filteredData.where((item) => item['meal_type'] == mealType).toList();
+        filterQuery = filterQuery.eq('meal_type', mealType);
       }
+
+      final allData = await filterQuery
+          .order('logged_at', ascending: false)
+          .limit(limit);
+
+      final filteredData = List<Map<String, dynamic>>.from(allData);
 
       return filteredData.map((item) {
         final loggedAt = DateTime.tryParse(item['logged_at'] ?? '');

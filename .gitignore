@@ -26,7 +26,7 @@ migrate_working_dir/
 # The .vscode folder contains launch configuration and tasks you configure in
 # VS Code which you may wish to be included in version control, so this line
 # is commented out by default.
-#.vscode/
+.vscode/
 
 # Flutter/Dart/Pub related
 **/doc/api/
@@ -92,16 +92,25 @@ app.*.map.json
 *.pt
 *.onnx
 *.bin
+*.zip
 runs/
 **/runs/
+ai_workspace/dataset/
 ai_workspace/datasets_clean/
 ai_workspace/finetuned_datasets/
+ai_workspace/continual_learning/
+ai_workspace/raw_wound_datasets/
+ai_workspace/raw_food_datasets/
+ai_workspace/models/
+ai_workspace/scripts/
+ai_workspace/.ultralytics/
+*.csv
 
 # Gradle & Android build caches
 android/build/
 **/android/build/
 **/android/.gradle/
-packages/**/.gradle/
+packages/
 .gradle/
 
 # Academic documents & loose binaries
@@ -110,5 +119,20 @@ yolo26n.pt
 *.docx
 *.pdf
 build_release_fix*.log
+
+# Heavy media, motion-video projects, local scratch, & backend training artifacts
+assets/rekam layar fitur/
+assets/nubi_mascot_animation/
+.venv_wound/
+.remotion/
+.agents/
+agent/
+scratch/
+bang-motion/
+sehati-demo-video/
+sehati-explainer-motion/
+sehati_ai_backend/
+skills-lock.json
+
 
 

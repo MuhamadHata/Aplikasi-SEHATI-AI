@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../inti/l10n/app_l10n.dart';
 import '../inti/tema/design_tokens.dart';
 /// Overlay futuristik untuk animasi pemindaian AI pada kamera / gambar.
 ///
@@ -102,11 +103,34 @@ class _AiScanOverlayState extends State<AiScanOverlay>
     super.dispose();
   }
 
+  String _translateStep(BuildContext context, String step) {
+    switch (step) {
+      case 'Memindai visual objek...':
+        return context.trPair(
+            'Memindai visual objek...', 'Scanning visual object...');
+      case 'Menganalisis karakteristik...':
+        return context.trPair(
+            'Menganalisis karakteristik...', 'Analyzing characteristics...');
+      case 'Menghitung estimasi AI...':
+        return context.trPair(
+            'Menghitung estimasi AI...', 'Calculating AI estimates...');
+      case 'Menyusun rekomendasi personal...':
+        return context.trPair('Menyusun rekomendasi personal...',
+            'Preparing personal recommendations...');
+      default:
+        return context.tr(step);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final activeColor = widget.primaryColor;
     final secondary =
         widget.secondaryColor ?? activeColor.withValues(alpha: 0.7);
+    final displayTitle = context.tr(widget.title).toUpperCase();
+    final displayStep = widget.statusSteps.isNotEmpty
+        ? _translateStep(context, widget.statusSteps[_currentStepIndex])
+        : context.trPair('Sedang menganalisis...', 'Analyzing...');
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -275,7 +299,7 @@ class _AiScanOverlayState extends State<AiScanOverlay>
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
-                                  widget.title.toUpperCase(),
+                                  displayTitle,
                                   style: TextStyle(
                                     color: activeColor,
                                     fontSize: 10,
@@ -302,10 +326,8 @@ class _AiScanOverlayState extends State<AiScanOverlay>
                                 );
                               },
                               child: Text(
-                                widget.statusSteps.isNotEmpty
-                                    ? widget.statusSteps[_currentStepIndex]
-                                    : 'Sedang menganalisis...',
-                                key: ValueKey<int>(_currentStepIndex),
+                                displayStep,
+                                key: ValueKey<String>('${_currentStepIndex}_$displayStep'),
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 13,
@@ -372,6 +394,10 @@ class _AiProcessingButtonState extends State<AiProcessingButton>
     final activeColor = widget.primaryColor;
     final secondary =
         widget.secondaryColor ?? activeColor.withValues(alpha: 0.8);
+    final displayLabel = widget.label == 'Menganalisis dengan SEHATI AI...'
+        ? context.trPair('Menganalisis dengan SEHATI AI...',
+            'Analyzing with SEHATI AI...')
+        : context.tr(widget.label);
 
     return AnimatedBuilder(
       animation: _shimmerController,
@@ -439,7 +465,7 @@ class _AiProcessingButtonState extends State<AiProcessingButton>
                     ),
                     const SizedBox(width: 12),
                     Text(
-                      widget.label,
+                      displayLabel,
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,

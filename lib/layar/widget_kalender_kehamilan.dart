@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
+import '../inti/l10n/app_l10n.dart';
 import '../penyedia/penyedia_aktivitas.dart';
 
 class PregnancyCalendarTab extends StatefulWidget {
@@ -46,123 +47,139 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
   }
 
   // Fetal size details map
-  Map<String, String> _getFetalDetails(int week) {
+  Map<String, String> _getFetalDetails(int week, bool isEn) {
     if (week < 4) {
       return {
-        'size': 'Sangat kecil',
-        'comparison': 'Biji Selasih',
+        'size': isEn ? 'Very tiny' : 'Sangat kecil',
+        'comparison': isEn ? 'Basil Seed' : 'Biji Selasih',
         'emoji': '🌱',
-        'description':
-            'Sel telur yang dibuahi sedang membelah dan menempel pada dinding rahim Anda.'
+        'description': isEn
+            ? 'The fertilized egg is dividing and implanting into the lining of your uterus.'
+            : 'Sel telur yang dibuahi sedang membelah dan menempel pada dinding rahim Anda.'
       };
     } else if (week <= 5) {
       return {
         'size': '2 mm',
-        'comparison': 'Biji Poppy',
+        'comparison': isEn ? 'Poppy Seed' : 'Biji Poppy',
         'emoji': '🍓',
-        'description':
-            'Embrio mulai membentuk struktur dasar jantung, sistem saraf, dan organ dasar lainnya.'
+        'description': isEn
+            ? 'The embryo is beginning to form basic structures of the heart, nervous system, and other foundational organs.'
+            : 'Embrio mulai membentuk struktur dasar jantung, sistem saraf, dan organ dasar lainnya.'
       };
     } else if (week <= 8) {
       return {
         'size': '1.6 cm',
-        'comparison': 'Buah Raspberry',
+        'comparison': isEn ? 'Raspberry' : 'Buah Raspberry',
         'emoji': '🍇',
-        'description':
-            'Jantung bayi berdetak cepat! Tangan, kaki kecil, serta hidung dan kelopak mata mulai terbentuk.'
+        'description': isEn
+            ? 'Your baby\'s heart is beating fast! Tiny arms, legs, nose, and eyelids are starting to take shape.'
+            : 'Jantung bayi berdetak cepat! Tangan, kaki kecil, serta hidung dan kelopak mata mulai terbentuk.'
       };
     } else if (week <= 12) {
       return {
         'size': '5.4 cm',
-        'comparison': 'Jeruk Nipis',
+        'comparison': isEn ? 'Lime' : 'Jeruk Nipis',
         'emoji': '🍋',
-        'description':
-            'Bayi sudah bisa membuka dan mengepalkan tangannya serta mulai menggerakkan kaki-kaki kecilnya.'
+        'description': isEn
+            ? 'Your baby can now open and clench their fingers and is starting to wiggle their tiny legs.'
+            : 'Bayi sudah bisa membuka dan mengepalkan tangannya serta mulai menggerakkan kaki-kaki kecilnya.'
       };
     } else if (week <= 16) {
       return {
         'size': '11.6 cm',
-        'comparison': 'Buah Alpukat',
+        'comparison': isEn ? 'Avocado' : 'Buah Alpukat',
         'emoji': '🥑',
-        'description':
-            'Kulit bayi yang transparan mulai ditumbuhi rambut halus (lanugo) dan matanya sudah bisa merespon cahaya.'
+        'description': isEn
+            ? 'Fine hair (lanugo) begins growing on translucent skin, and their eyes can already respond to light.'
+            : 'Kulit bayi yang transparan mulai ditumbuhi rambut halus (lanugo) dan matanya sudah bisa merespon cahaya.'
       };
     } else if (week <= 20) {
       return {
         'size': '25.6 cm',
-        'comparison': 'Buah Pisang',
+        'comparison': isEn ? 'Banana' : 'Buah Pisang',
         'emoji': '🍌',
-        'description':
-            'Bayi sekarang aktif bergerak! Anda mungkin sudah bisa merasakan tendangan-tendangan lembutnya.'
+        'description': isEn
+            ? 'Your baby is moving actively now! You may already start feeling gentle kicks.'
+            : 'Bayi sekarang aktif bergerak! Anda mungkin sudah bisa merasakan tendangan-tendangan lembutnya.'
       };
     } else if (week <= 24) {
       return {
         'size': '30 cm',
-        'comparison': 'Jagung manis',
+        'comparison': isEn ? 'Ear of Corn' : 'Jagung manis',
         'emoji': '🌽',
-        'description':
-            'Alat pendengaran bayi telah berfungsi penuh, ia sudah bisa mendengar suara detak jantung dan suara Anda.'
+        'description': isEn
+            ? 'Your baby\'s hearing is fully functional—they can now hear your heartbeat and your voice.'
+            : 'Alat pendengaran bayi telah berfungsi penuh, ia sudah bisa mendengar suara detak jantung dan suara Anda.'
       };
     } else if (week <= 28) {
       return {
         'size': '37.6 cm',
-        'comparison': 'Terong',
+        'comparison': isEn ? 'Eggplant' : 'Terong',
         'emoji': '🍆',
-        'description':
-            'Paru-paru bayi mulai memproduksi surfaktan, memungkinkannya belajar bernapas di dalam ketuban.'
+        'description': isEn
+            ? 'Your baby\'s lungs begin producing surfactant, helping them practice breathing motions in amniotic fluid.'
+            : 'Paru-paru bayi mulai memproduksi surfaktan, memungkinkannya belajar bernapas di dalam ketuban.'
       };
     } else if (week <= 32) {
       return {
         'size': '42.4 cm',
-        'comparison': 'Labu Madu (Squash)',
+        'comparison': isEn ? 'Butternut Squash' : 'Labu Madu (Squash)',
         'emoji': '🎃',
-        'description':
-            'Tulang bayi sudah terbentuk sempurna meskipun masih lunak. Ia banyak tidur dan bermimpi.'
+        'description': isEn
+            ? 'Your baby\'s bones are fully formed though still soft. They sleep deeply and dream.'
+            : 'Tulang bayi sudah terbentuk sempurna meskipun masih lunak. Ia banyak tidur dan bermimpi.'
       };
     } else if (week <= 36) {
       return {
         'size': '47.4 cm',
-        'comparison': 'Buah Pepaya',
+        'comparison': isEn ? 'Papaya' : 'Buah Pepaya',
         'emoji': '🍈',
-        'description':
-            'Posisi kepala bayi sebagian besar sudah mulai turun ke arah jalan lahir untuk bersiap.'
+        'description': isEn
+            ? 'Your baby\'s head has mostly started settling downward toward the birth canal to get ready.'
+            : 'Posisi kepala bayi sebagian besar sudah mulai turun ke arah jalan lahir untuk bersiap.'
       };
     } else {
       return {
         'size': '51 cm',
-        'comparison': 'Semangka Kecil',
+        'comparison': isEn ? 'Mini Watermelon' : 'Semangka Kecil',
         'emoji': '🍉',
-        'description':
-            'Bayi Anda siap lahir! Organ-organnya sudah matang sempurna dan siap menghadapi dunia luar.'
+        'description': isEn
+            ? 'Your baby is ready to arrive! Their organs are mature and prepared for the outside world.'
+            : 'Bayi Anda siap lahir! Organ-organnya sudah matang sempurna dan siap menghadapi dunia luar.'
       };
     }
   }
 
   // Get food and activity advice based on trimester
-  Map<String, dynamic> _getTrimesterAdvice(int trimester) {
+  Map<String, dynamic> _getTrimesterAdvice(int trimester, bool isEn) {
     if (trimester == 1) {
       return {
         'foods': [
           {
             'icon': '🥬',
-            'title': 'Asam Folat & Sayuran Hijau',
-            'desc':
-                'Penting untuk perkembangan tabung saraf bayi (bayam, brokoli).'
+            'title': isEn ? 'Folate & Leafy Greens' : 'Asam Folat & Sayuran Hijau',
+            'desc': isEn
+                ? 'Essential for your baby\'s neural tube development (spinach, broccoli).'
+                : 'Penting untuk perkembangan tabung saraf bayi (bayam, brokoli).'
           },
           {
             'icon': '🥚',
-            'title': 'Telur & Protein Matang',
-            'desc': 'Kolin pada kuning telur sangat baik untuk sel otak bayi.'
+            'title': isEn ? 'Cooked Eggs & Protein' : 'Telur & Protein Matang',
+            'desc': isEn
+                ? 'Choline in egg yolks strongly supports fetal brain cell growth.'
+                : 'Kolin pada kuning telur sangat baik untuk sel otak bayi.'
           },
           {
             'icon': '🍵',
-            'title': 'Jahe & Makanan Kering',
-            'desc':
-                'Membantu meredakan mual muntah (morning sickness) di awal kehamilan.'
+            'title': isEn ? 'Ginger & Dry Snacks' : 'Jahe & Makanan Kering',
+            'desc': isEn
+                ? 'Helps ease nausea and morning sickness in early pregnancy.'
+                : 'Membantu meredakan mual muntah (morning sickness) di awal kehamilan.'
           },
         ],
-        'lifestyle':
-            'Fokus pada istirahat cukup, hindari makanan mentah/setengah matang, dan lakukan jalan kaki santai 15-20 menit sehari.',
+        'lifestyle': isEn
+            ? 'Focus on getting enough rest, avoid raw or undercooked foods, and take gentle 15-20 minute walks daily.'
+            : 'Fokus pada istirahat cukup, hindari makanan mentah/setengah matang, dan lakukan jalan kaki santai 15-20 menit sehari.',
         'color': const Color(0xFFF43F5E), // Soft red/pink
       };
     } else if (trimester == 2) {
@@ -170,25 +187,29 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
         'foods': [
           {
             'icon': '🥛',
-            'title': 'Kalsium & Vitamin D',
-            'desc':
-                'Susu, yogurt, keju untuk pembentukan tulang dan gigi bayi yang kokoh.'
+            'title': isEn ? 'Calcium & Vitamin D' : 'Kalsium & Vitamin D',
+            'desc': isEn
+                ? 'Milk, yogurt, and cheese for building strong fetal bones and teeth.'
+                : 'Susu, yogurt, keju untuk pembentukan tulang dan gigi bayi yang kokoh.'
           },
           {
             'icon': '🥩',
-            'title': 'Zat Besi & Protein Hewani',
-            'desc':
-                'Mencegah anemia pada ibu karena volume darah meningkat (daging merah, ikan matang).'
+            'title': isEn ? 'Iron & Animal Protein' : 'Zat Besi & Protein Hewani',
+            'desc': isEn
+                ? 'Prevents maternal anemia as blood volume increases (lean red meat, cooked fish).'
+                : 'Mencegah anemia pada ibu karena volume darah meningkat (daging merah, ikan matang).'
           },
           {
             'icon': '🥑',
-            'title': 'Lemak Sehat (DHA)',
-            'desc':
-                'Alpukat dan kacang-kacangan mendukung tumbuh kembang saraf otak bayi.'
+            'title': isEn ? 'Healthy Fats (DHA)' : 'Lemak Sehat (DHA)',
+            'desc': isEn
+                ? 'Avocado and nuts support your baby\'s brain and nervous system growth.'
+                : 'Alpukat dan kacang-kacangan mendukung tumbuh kembang saraf otak bayi.'
           },
         ],
-        'lifestyle':
-            'Waktu terbaik untuk tetap aktif. Lakukan prenatal yoga, senam hamil, atau berenang secara teratur.',
+        'lifestyle': isEn
+            ? 'The best time to stay active! Practice prenatal yoga, pregnancy exercises, or swimming regularly.'
+            : 'Waktu terbaik untuk tetap aktif. Lakukan prenatal yoga, senam hamil, atau berenang secara teratur.',
         'color': const Color(0xFF10B981), // Teal/Green
       };
     } else {
@@ -196,25 +217,29 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
         'foods': [
           {
             'icon': '🌾',
-            'title': 'Makanan Serat Tinggi',
-            'desc':
-                'Membantu mencegah sembelit yang umum terjadi di trimester akhir (oatmeal, buah segar).'
+            'title': isEn ? 'High-Fiber Foods' : 'Makanan Serat Tinggi',
+            'desc': isEn
+                ? 'Helps prevent constipation common in the third trimester (oatmeal, fresh fruit).'
+                : 'Membantu mencegah sembelit yang umum terjadi di trimester akhir (oatmeal, buah segar).'
           },
           {
             'icon': '🍌',
-            'title': 'Kalium & Energi Tambahan',
-            'desc':
-                'Pisang dan air kelapa mengurangi kram kaki dan menjaga cairan tubuh.'
+            'title': isEn ? 'Potassium & Extra Energy' : 'Kalium & Energi Tambahan',
+            'desc': isEn
+                ? 'Bananas and coconut water ease leg cramps and maintain hydration.'
+                : 'Pisang dan air kelapa mengurangi kram kaki dan menjaga cairan tubuh.'
           },
           {
             'icon': '🍗',
-            'title': 'Protein Tinggi & Porsi Kecil',
-            'desc':
-                'Makan porsi kecil tapi sering agar lambung tidak terasa penuh sesak.'
+            'title': isEn ? 'High Protein & Small Portions' : 'Protein Tinggi & Porsi Kecil',
+            'desc': isEn
+                ? 'Eat smaller, frequent meals so your stomach doesn\'t feel overly full.'
+                : 'Makan porsi kecil tapi sering agar lambung tidak terasa penuh sesak.'
           },
         ],
-        'lifestyle':
-            'Lakukan latihan pernapasan untuk melahirkan, jalan santai ringan, senam kegel, dan kelola kecemasan menjelang persalinan.',
+        'lifestyle': isEn
+            ? 'Practice labor breathing techniques, gentle walks, Kegel exercises, and manage pre-delivery anxiety.'
+            : 'Lakukan latihan pernapasan untuk melahirkan, jalan santai ringan, senam kegel, dan kelola kecemasan menjelang persalinan.',
         'color': const Color(0xFFF59E0B), // Amber
       };
     }
@@ -224,6 +249,7 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
   Widget build(BuildContext context) {
     final provider = context.watch<ActivityProvider>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isEn = context.isEn;
 
     // ── Gender Gate: Khusus Wanita ──
     if (provider.gender != 'Wanita') {
@@ -255,7 +281,7 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
                     ),
                     child: Center(
                       child: Text(
-                        '👶 Kehamilan',
+                        context.trPair('👶 Kehamilan', '👶 Pregnancy'),
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 13,
@@ -281,7 +307,7 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
                     ),
                     child: Center(
                       child: Text(
-                        '🌸 Siklus Menstruasi',
+                        context.trPair('🌸 Siklus Menstruasi', '🌸 Menstrual Cycle'),
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 13,
@@ -301,16 +327,16 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
         // Active View
         Expanded(
           child: _womenHealthMode == 0
-              ? _buildPregnancyBody(isDark, provider)
-              : _buildMenstruasiBody(isDark, provider),
+              ? _buildPregnancyBody(isDark, provider, isEn)
+              : _buildMenstruasiBody(isDark, provider, isEn),
         ),
       ],
     );
   }
 
-  Widget _buildPregnancyBody(bool isDark, ActivityProvider provider) {
+  Widget _buildPregnancyBody(bool isDark, ActivityProvider provider, bool isEn) {
     if (!provider.isPregnancyConfigured || provider.pregnancyLmpDate == null) {
-      return _buildSetupForm(isDark, provider);
+      return _buildSetupForm(isDark, provider, isEn);
     }
 
     final lmp = provider.pregnancyLmpDate!;
@@ -329,43 +355,53 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
       trimester = 2;
     }
 
-    final fetal = _getFetalDetails(currentWeeks);
-    final advice = _getTrimesterAdvice(trimester);
+    final fetal = _getFetalDetails(currentWeeks, isEn);
+    final advice = _getTrimesterAdvice(trimester, isEn);
     final themeColor = advice['color'] as Color;
 
     return SingleChildScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
+      physics: const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        8,
+        20,
+        32 + MediaQuery.paddingOf(context).bottom,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // PREGNANCY HEADER STATUS CARD
           _buildPregnancyStatusCard(currentWeeks, currentDays, daysToDelivery,
-              dueDate, trimester, themeColor, isDark),
+              dueDate, trimester, themeColor, isDark, isEn),
           const SizedBox(height: 20),
 
           // FETAL DEVELOPMENT CARD
-          _buildFetalDevelopmentCard(fetal, currentWeeks, themeColor, isDark),
+          _buildFetalDevelopmentCard(fetal, currentWeeks, themeColor, isDark, isEn),
           const SizedBox(height: 20),
 
           // PREGNANCY CALENDAR CARD
-          _buildPregnancyCalendarCard(lmp, themeColor, isDark),
+          _buildPregnancyCalendarCard(lmp, themeColor, isDark, isEn),
           const SizedBox(height: 20),
 
           // NUTRITION AND FOOD ADVICE
-          _buildNutritionAdviceCard(advice, themeColor, isDark),
+          _buildNutritionAdviceCard(advice, themeColor, isDark, isEn),
           const SizedBox(height: 20),
 
           // LIFESTYLE & EXERCISE CARD
-          _buildLifestyleCard(advice, themeColor, isDark),
+          _buildLifestyleCard(advice, themeColor, isDark, isEn),
           const SizedBox(height: 24),
 
           // RESET SETTING BUTTON
           OutlinedButton.icon(
             onPressed: () => _confirmResetDialog(context, provider),
             icon: const Icon(Icons.refresh_rounded, size: 18),
-            label: const Text('Reset / Ubah Data Kehamilan',
-                style: TextStyle(fontWeight: FontWeight.w700)),
+            label: Text(
+                isEn
+                    ? 'Reset / Update Pregnancy Data'
+                    : 'Reset / Ubah Data Kehamilan',
+                style: const TextStyle(fontWeight: FontWeight.w700)),
             style: OutlinedButton.styleFrom(
               foregroundColor: Colors.redAccent,
               side: const BorderSide(color: Colors.redAccent, width: 1.5),
@@ -418,7 +454,10 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
               ),
               const SizedBox(height: 18),
               Text(
-                'Khusus Profil Wanita',
+                context.trPair(
+                  'Khusus Profil Wanita',
+                  'Female Profile Only',
+                ),
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
@@ -428,7 +467,10 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Fitur Kalender Kehamilan dan Siklus Menstruasi dirancang khusus untuk pemantauan siklus reproduksi wanita. Jika profil Anda keliru, Anda dapat mengubahnya di pengaturan profil.',
+                context.trPair(
+                  'Fitur Kalender Kehamilan dan Siklus Menstruasi dirancang khusus untuk pemantauan siklus reproduksi wanita. Jika profil Anda keliru, Anda dapat mengubahnya di pengaturan profil.',
+                  'Pregnancy Calendar and Menstrual Cycle features are designed specifically for female reproductive cycle monitoring. If your profile is misconfigured, you can update it here or in profile settings.',
+                ),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 13,
@@ -441,15 +483,24 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
                 onPressed: () {
                   context.read<ActivityProvider>().updateGender('Wanita');
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Profil jenis kelamin diubah menjadi Wanita.'),
-                      backgroundColor: Color(0xFFEC4899),
+                    SnackBar(
+                      content: Text(trPair(
+                        'Profil jenis kelamin diubah menjadi Wanita.',
+                        'Profile gender changed to Female.',
+                      )),
+                      backgroundColor: const Color(0xFFEC4899),
                       behavior: SnackBarBehavior.floating,
                     ),
                   );
                 },
                 icon: const Icon(Icons.female_rounded, size: 18),
-                label: const Text('Ganti Profil ke Wanita', style: TextStyle(fontWeight: FontWeight.bold)),
+                label: Text(
+                  context.trPair(
+                    'Ganti Profil ke Wanita',
+                    'Switch Profile to Female',
+                  ),
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFFEC4899),
                   foregroundColor: Colors.white,
@@ -464,7 +515,7 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
     );
   }
 
-  Widget _buildMenstruasiBody(bool isDark, ActivityProvider provider) {
+  Widget _buildMenstruasiBody(bool isDark, ActivityProvider provider, bool isEn) {
     final today = DateTime.now();
     final diffDays = today.difference(_menstruasiDate).inDays;
     final currentCycleDay = (diffDays % _cycleLength) + 1;
@@ -476,26 +527,41 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
     Color phaseColor;
     String phaseDesc;
     if (isPeriod) {
-      phaseName = 'Fase Menstruasi';
+      phaseName = isEn ? 'Menstrual Phase' : 'Fase Menstruasi';
       phaseColor = const Color(0xFFE11D48);
-      phaseDesc = 'Pendarahan haid. Waktu tepat untuk istirahat, hindari kafein berlebih, dan minum cukup air.';
+      phaseDesc = isEn
+          ? 'Period bleeding. Great time to rest, limit excess caffeine, and stay hydrated.'
+          : 'Pendarahan haid. Waktu tepat untuk istirahat, hindari kafein berlebih, dan minum cukup air.';
     } else if (currentCycleDay < 12) {
-      phaseName = 'Fase Folikular';
+      phaseName = isEn ? 'Follicular Phase' : 'Fase Folikular';
       phaseColor = const Color(0xFF0284C7);
-      phaseDesc = 'Estrogen meningkat! Energi dan stamina bertambah, waktu optimal untuk latihan kardio & kebugaran.';
+      phaseDesc = isEn
+          ? 'Estrogen rises! Energy and stamina increase—an optimal time for cardio & fitness workouts.'
+          : 'Estrogen meningkat! Energi dan stamina bertambah, waktu optimal untuk latihan kardio & kebugaran.';
     } else if (isFertile) {
-      phaseName = 'Fase Ovulasi (Masa Subur)';
-      phaseColor = const Color(0xFF8B5CF6);
-      phaseDesc = 'Sel telur dilepaskan. Peluang konsepsi/kehamilan paling tinggi dalam siklus bulanan Anda.';
+      phaseName = isEn ? 'Ovulation Phase (Fertile Window)' : 'Fase Ovulasi (Masa Subur)';
+      phaseColor = const Color(0xFF0D9488);
+      phaseDesc = isEn
+          ? 'Egg is released. Peak fertility window with the highest chance of conception in your monthly cycle.'
+          : 'Sel telur dilepaskan. Peluang konsepsi/kehamilan paling tinggi dalam siklus bulanan Anda.';
     } else {
-      phaseName = 'Fase Luteal';
+      phaseName = isEn ? 'Luteal Phase' : 'Fase Luteal';
       phaseColor = const Color(0xFFF59E0B);
-      phaseDesc = 'Progesteron naik. Jaga mood dengan konsumsi magnesium, jalan santai, dan tidur cukup menjelang haid.';
+      phaseDesc = isEn
+          ? 'Progesterone rises. Support mood with magnesium-rich foods, light walks, and adequate sleep before your period.'
+          : 'Progesteron naik. Jaga mood dengan konsumsi magnesium, jalan santai, dan tidur cukup menjelang haid.';
     }
 
     return SingleChildScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
+      physics: const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        8,
+        20,
+        32 + MediaQuery.paddingOf(context).bottom,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -534,7 +600,7 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
                       ),
                     ),
                     Text(
-                      'Siklus $_cycleLength Hari',
+                      isEn ? '$_cycleLength-Day Cycle' : 'Siklus $_cycleLength Hari',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -549,7 +615,8 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
                   crossAxisAlignment: CrossAxisAlignment.baseline,
                   textBaseline: TextBaseline.alphabetic,
                   children: [
-                    const Text('Hari ke- ', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+                    Text(isEn ? 'Day ' : 'Hari ke- ',
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                     Text(
                       '$currentCycleDay',
                       style: const TextStyle(
@@ -572,8 +639,12 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
                 const SizedBox(height: 8),
                 Text(
                   daysUntilNext <= 0
-                      ? 'Hari ini estimasi hari pertama haid berikutnya'
-                      : '~$daysUntilNext hari menuju periode haid berikutnya',
+                      ? (isEn
+                          ? 'Today is the estimated first day of your next period'
+                          : 'Hari ini estimasi hari pertama haid berikutnya')
+                      : (isEn
+                          ? '~$daysUntilNext days until your next period'
+                          : '~$daysUntilNext hari menuju periode haid berikutnya'),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 13,
@@ -612,7 +683,10 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
                 initialDate: _menstruasiDate,
                 firstDate: today.subtract(const Duration(days: 60)),
                 lastDate: today,
-                helpText: 'Pilih Tanggal Hari Pertama Haid Terakhir',
+                helpText: trPair(
+                  'Pilih Tanggal Hari Pertama Haid Terakhir',
+                  'Select First Day of Last Period',
+                ),
               );
               if (picked != null) {
                 setState(() => _menstruasiDate = picked);
@@ -620,7 +694,9 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
             },
             icon: const Icon(Icons.edit_calendar_rounded, size: 18),
             label: Text(
-              'Hari Pertama Haid Terakhir: ${DateFormat('dd MMM yyyy').format(_menstruasiDate)}',
+              isEn
+                  ? 'Last Period Start: ${DateFormat('dd MMM yyyy', 'en_US').format(_menstruasiDate)}'
+                  : 'Hari Pertama Haid Terakhir: ${DateFormat('dd MMM yyyy', 'id_ID').format(_menstruasiDate)}',
               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
             ),
             style: ElevatedButton.styleFrom(
@@ -641,18 +717,40 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  '🌸 Panduan 4 Fase Siklus Menstruasi',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, fontFamily: 'Poppins'),
+                Text(
+                  isEn
+                      ? '🌸 4-Phase Menstrual Cycle Guide'
+                      : '🌸 Panduan 4 Fase Siklus Menstruasi',
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, fontFamily: 'Poppins'),
                 ),
                 const SizedBox(height: 12),
-                _buildPhaseRow('1. Fase Menstruasi (Hari 1-5)', 'Pendarahan haid. Relaksasi, yoga ringan, dan cukup istirahat.', const Color(0xFFE11D48), currentCycleDay <= 5),
+                _buildPhaseRow(
+                    isEn ? '1. Menstrual Phase (Days 1-5)' : '1. Fase Menstruasi (Hari 1-5)',
+                    isEn ? 'Period bleeding. Focus on relaxation, gentle yoga, and plenty of rest.' : 'Pendarahan haid. Relaksasi, yoga ringan, dan cukup istirahat.',
+                    const Color(0xFFE11D48),
+                    currentCycleDay <= 5,
+                    isEn),
                 const Divider(height: 16),
-                _buildPhaseRow('2. Fase Folikular (Hari 6-11)', 'Energi meningkat. Bagus untuk latihan kekuatan & kardio.', const Color(0xFF0284C7), currentCycleDay >= 6 && currentCycleDay <= 11),
+                _buildPhaseRow(
+                    isEn ? '2. Follicular Phase (Days 6-11)' : '2. Fase Folikular (Hari 6-11)',
+                    isEn ? 'Energy rises. Great for strength training & cardio.' : 'Energi meningkat. Bagus untuk latihan kekuatan & kardio.',
+                    const Color(0xFF0284C7),
+                    currentCycleDay >= 6 && currentCycleDay <= 11,
+                    isEn),
                 const Divider(height: 16),
-                _buildPhaseRow('3. Fase Ovulasi (Hari 12-16)', 'Masa subur puncak. Metabolisme tubuh optimal.', const Color(0xFF8B5CF6), isFertile),
+                _buildPhaseRow(
+                    isEn ? '3. Ovulation Phase (Days 12-16)' : '3. Fase Ovulasi (Hari 12-16)',
+                    isEn ? 'Peak fertile window. Body metabolism is optimal.' : 'Masa subur puncak. Metabolisme tubuh optimal.',
+                    const Color(0xFF0D9488),
+                    isFertile,
+                    isEn),
                 const Divider(height: 16),
-                _buildPhaseRow('4. Fase Luteal (Hari 17-28)', 'Masa PMS. Utamakan makanan kaya zat besi & kurangi stres.', const Color(0xFFF59E0B), currentCycleDay >= 17),
+                _buildPhaseRow(
+                    isEn ? '4. Luteal Phase (Days 17-28)' : '4. Fase Luteal (Hari 17-28)',
+                    isEn ? 'PMS phase. Prioritize iron-rich foods & reduce stress.' : 'Masa PMS. Utamakan makanan kaya zat besi & kurangi stres.',
+                    const Color(0xFFF59E0B),
+                    currentCycleDay >= 17,
+                    isEn),
               ],
             ),
           ),
@@ -670,28 +768,30 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
                   width: 60,
                   height: 60,
                   child: Image.asset(
-                    'assets/images/maskot_nubi_study.png',
+                    'assets/images/maskot_nubi_study.webp',
                     fit: BoxFit.contain,
                     errorBuilder: (_, __, ___) => const Icon(Icons.favorite_rounded, color: Color(0xFFEC4899), size: 36),
                   ),
                 ),
                 const SizedBox(width: 14),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Pesan Hangat Nubi ✨',
-                        style: TextStyle(
+                        isEn ? 'Nubi\'s Warm Note ✨' : 'Pesan Hangat Nubi ✨',
+                        style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w800,
                           color: Color(0xFFBE185D),
                         ),
                       ),
-                      SizedBox(height: 4),
+                      const SizedBox(height: 4),
                       Text(
-                        'Dengarkan sinyal tubuhmu di setiap fase ya! Kompres hangat jika kram dan penuhi hidrasi 8 gelas air setiap hari.',
-                        style: TextStyle(
+                        isEn
+                            ? 'Listen to your body\'s signals in every phase! Use a warm compress for cramps and drink 8 glasses of water daily.'
+                            : 'Dengarkan sinyal tubuhmu di setiap fase ya! Kompres hangat jika kram dan penuhi hidrasi 8 gelas air setiap hari.',
+                        style: const TextStyle(
                           fontSize: 12,
                           color: Color(0xFF831843),
                           height: 1.4,
@@ -708,7 +808,7 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
     );
   }
 
-  Widget _buildPhaseRow(String title, String subtitle, Color color, bool isCurrent) {
+  Widget _buildPhaseRow(String title, String subtitle, Color color, bool isCurrent, bool isEn) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       decoration: BoxDecoration(
@@ -750,7 +850,10 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
                           color: color,
                           borderRadius: BorderRadius.circular(6),
                         ),
-                        child: const Text('Aktif', style: TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.bold)),
+                        child: Text(
+                          isEn ? 'Active' : 'Aktif',
+                          style: const TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.bold),
+                        ),
                       ),
                     ],
                   ],
@@ -769,11 +872,19 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
   }
 
   // Setup onboarding form
-  Widget _buildSetupForm(bool isDark, ActivityProvider provider) {
+  Widget _buildSetupForm(bool isDark, ActivityProvider provider, bool isEn) {
     final primary = Theme.of(context).colorScheme.primary;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+      physics: const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
+      padding: EdgeInsets.fromLTRB(
+        24,
+        24,
+        24,
+        32 + MediaQuery.paddingOf(context).bottom,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -797,7 +908,7 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(22),
                 child: Image.asset(
-                  'assets/images/fitur/fitur_pregnancy_ai.png',
+                  'assets/images/fitur/fitur_pregnancy_ai.webp',
                   fit: BoxFit.cover,
                   errorBuilder: (_, __, ___) => const Center(
                     child: Icon(Icons.pregnant_woman_rounded, size: 44, color: Colors.pink),
@@ -808,7 +919,7 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
           ),
           const SizedBox(height: 20),
           Text(
-            'Kalender Kehamilan SEHATI-AI',
+            isEn ? 'SEHATI-AI Pregnancy Calendar' : 'Kalender Kehamilan SEHATI-AI',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 22,
@@ -818,7 +929,9 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Pantau pertumbuhan buah hati Anda hari demi hari, peroleh rekomendasi nutrisi khusus, dan dapatkan saran hidup sehat selama kehamilan.',
+            isEn
+                ? 'Track your baby\'s growth day by day, get tailored nutrition tips, and receive healthy lifestyle advice throughout pregnancy.'
+                : 'Pantau pertumbuhan buah hati Anda hari demi hari, peroleh rekomendasi nutrisi khusus, dan dapatkan saran hidup sehat selama kehamilan.',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 13,
@@ -847,7 +960,7 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
-                        'Tanggal HPHT',
+                        isEn ? 'LMP Date' : 'Tanggal HPHT',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 13,
@@ -870,7 +983,7 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
-                        'Umur Kehamilan',
+                        isEn ? 'Gestational Age' : 'Umur Kehamilan',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 13,
@@ -891,7 +1004,9 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
           // Dynamic field based on mode
           if (_inputMode == 0) ...[
             Text(
-              'Hari Pertama Haid Terakhir (HPHT) *',
+              isEn
+                  ? 'Last Menstrual Period (LMP) *'
+                  : 'Hari Pertama Haid Terakhir (HPHT) *',
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w800,
@@ -927,7 +1042,7 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      DateFormat('dd MMMM yyyy', 'id_ID')
+                      DateFormat('dd MMMM yyyy', isEn ? 'en_US' : 'id_ID')
                           .format(_selectedHphtDate),
                       style: const TextStyle(
                           fontSize: 15, fontWeight: FontWeight.w700),
@@ -939,14 +1054,18 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Catatan: Kami akan menghitung hari taksiran persalinan (HPL) berdasarkan HPHT Anda.',
+              isEn
+                  ? 'Note: We will calculate your estimated due date (EDD) based on your LMP.'
+                  : 'Catatan: Kami akan menghitung hari taksiran persalinan (HPL) berdasarkan HPHT Anda.',
               style: TextStyle(
                   fontSize: 11,
                   color: isDark ? Colors.white54 : Colors.black45),
             ),
           ] else ...[
             Text(
-              'Umur Kehamilan Saat Ini (Minggu) *',
+              isEn
+                  ? 'Current Gestational Age (Weeks) *'
+                  : 'Umur Kehamilan Saat Ini (Minggu) *',
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w800,
@@ -958,7 +1077,7 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
               builder: (ctx, setSt) => Column(
                 children: [
                   Text(
-                    '$_selectedWeeks Minggu',
+                    isEn ? '$_selectedWeeks Weeks' : '$_selectedWeeks Minggu',
                     style: TextStyle(
                         fontSize: 26,
                         fontWeight: FontWeight.w900,
@@ -980,7 +1099,9 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Kami akan mengestimasikan tanggal HPHT Anda berjarak ${_selectedWeeks * 7} hari ke belakang dari hari ini.',
+              isEn
+                  ? 'We will estimate your LMP date as ${_selectedWeeks * 7} days prior to today.'
+                  : 'Kami akan mengestimasikan tanggal HPHT Anda berjarak ${_selectedWeeks * 7} hari ke belakang dari hari ini.',
               textAlign: TextAlign.center,
               style: TextStyle(
                   fontSize: 11,
@@ -1014,9 +1135,9 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
                   borderRadius: BorderRadius.circular(12)),
               elevation: 0,
             ),
-            child: const Text(
-              'Simpan & Buka Kalender',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+            child: Text(
+              isEn ? 'Save & Open Calendar' : 'Simpan & Buka Kalender',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
             ),
           ),
         ],
@@ -1026,8 +1147,9 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
 
   // Visual status card for pregnancy dashboard
   Widget _buildPregnancyStatusCard(int week, int day, int countdown,
-      DateTime hpl, int trimester, Color themeColor, bool isDark) {
-    final formattedHpl = DateFormat('dd MMMM yyyy', 'id_ID').format(hpl);
+      DateTime hpl, int trimester, Color themeColor, bool isDark, bool isEn) {
+    final formattedHpl =
+        DateFormat('dd MMMM yyyy', isEn ? 'en_US' : 'id_ID').format(hpl);
 
     return Container(
       decoration: BoxDecoration(
@@ -1071,7 +1193,7 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  'HPL: $formattedHpl',
+                  isEn ? 'EDD: $formattedHpl' : 'HPL: $formattedHpl',
                   style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
@@ -1082,7 +1204,7 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
           ),
           const SizedBox(height: 16),
           Text(
-            '$week Minggu, $day Hari',
+            isEn ? '$week Weeks, $day Days' : '$week Minggu, $day Hari',
             style: TextStyle(
               fontSize: 26,
               fontWeight: FontWeight.w900,
@@ -1093,8 +1215,12 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
           const SizedBox(height: 6),
           Text(
             countdown > 0
-                ? 'Tersisa $countdown Hari menuju taksiran kelahiran bayi Anda.'
-                : 'Hari persalinan telah dekat! Siapkan segala keperluan persalinan Anda.',
+                ? (isEn
+                    ? '$countdown Days left until your estimated due date.'
+                    : 'Tersisa $countdown Hari menuju taksiran kelahiran bayi Anda.')
+                : (isEn
+                    ? 'Delivery day is near! Prepare your birth essentials.'
+                    : 'Hari persalinan telah dekat! Siapkan segala keperluan persalinan Anda.'),
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
@@ -1119,15 +1245,18 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('Minggu 1',
-                      style: TextStyle(fontSize: 10, color: Colors.grey)),
-                  Text('${(week / 40.0 * 100).round()}% Kehamilan',
+                  Text(isEn ? 'Week 1' : 'Minggu 1',
+                      style: const TextStyle(fontSize: 10, color: Colors.grey)),
+                  Text(
+                      isEn
+                          ? '${(week / 40.0 * 100).round()}% Complete'
+                          : '${(week / 40.0 * 100).round()}% Kehamilan',
                       style: TextStyle(
                           fontSize: 10,
                           color: themeColor,
                           fontWeight: FontWeight.bold)),
-                  const Text('Minggu 40',
-                      style: TextStyle(fontSize: 10, color: Colors.grey)),
+                  Text(isEn ? 'Week 40' : 'Minggu 40',
+                      style: const TextStyle(fontSize: 10, color: Colors.grey)),
                 ],
               ),
             ],
@@ -1139,7 +1268,7 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
 
   // Fetal development & baby size info card
   Widget _buildFetalDevelopmentCard(
-      Map<String, String> fetal, int week, Color themeColor, bool isDark) {
+      Map<String, String> fetal, int week, Color themeColor, bool isDark, bool isEn) {
     return Container(
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1E293B) : Colors.white,
@@ -1157,9 +1286,9 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
             children: [
               Icon(Icons.child_care, color: themeColor, size: 22),
               const SizedBox(width: 8),
-              const Text(
-                'Perkembangan Buah Hati',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+              Text(
+                isEn ? 'Baby\'s Development' : 'Perkembangan Buah Hati',
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
               ),
             ],
           ),
@@ -1187,7 +1316,9 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Taksiran Ukuran: ${fetal['size']}',
+                      isEn
+                          ? 'Estimated Size: ${fetal['size']}'
+                          : 'Taksiran Ukuran: ${fetal['size']}',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -1196,7 +1327,9 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Seukuran ${fetal['comparison']}',
+                      isEn
+                          ? 'Size of a ${fetal['comparison']}'
+                          : 'Seukuran ${fetal['comparison']}',
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w900,
@@ -1226,8 +1359,9 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
 
   // Clean Pregnancy calendar view
   Widget _buildPregnancyCalendarCard(
-      DateTime lmp, Color themeColor, bool isDark) {
-    final monthName = DateFormat('MMMM yyyy', 'id_ID').format(_selectedMonth);
+      DateTime lmp, Color themeColor, bool isDark, bool isEn) {
+    final monthName =
+        DateFormat('MMMM yyyy', isEn ? 'en_US' : 'id_ID').format(_selectedMonth);
 
     return Container(
       decoration: BoxDecoration(
@@ -1275,7 +1409,9 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
           const SizedBox(height: 16),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab']
+            children: (isEn
+                    ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+                    : ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'])
                 .map((day) => Expanded(
                       child: Text(
                         day,
@@ -1306,9 +1442,9 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
                         color: themeColor, shape: BoxShape.circle),
                   ),
                   const SizedBox(width: 6),
-                  const Text('Hari Ini',
+                  Text(isEn ? 'Today' : 'Hari Ini',
                       style:
-                          TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                          const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
                 ],
               ),
               const SizedBox(width: 18),
@@ -1322,9 +1458,9 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
                         shape: BoxShape.circle),
                   ),
                   const SizedBox(width: 6),
-                  const Text('Hari Kehamilan',
+                  Text(isEn ? 'Pregnancy Day' : 'Hari Kehamilan',
                       style:
-                          TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                          const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
                 ],
               ),
             ],
@@ -1404,7 +1540,7 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
 
   // Nutrition Card displaying trimester food advice
   Widget _buildNutritionAdviceCard(
-      Map<String, dynamic> advice, Color themeColor, bool isDark) {
+      Map<String, dynamic> advice, Color themeColor, bool isDark, bool isEn) {
     final foods = advice['foods'] as List<Map<String, String>>;
 
     return Container(
@@ -1424,9 +1560,9 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
             children: [
               Icon(Icons.restaurant, color: themeColor, size: 20),
               const SizedBox(width: 8),
-              const Text(
-                'Saran Nutrisi & Makanan',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+              Text(
+                isEn ? 'Nutrition & Food Advice' : 'Saran Nutrisi & Makanan',
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
               ),
             ],
           ),
@@ -1486,7 +1622,7 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
 
   // Lifestyle advice card
   Widget _buildLifestyleCard(
-      Map<String, dynamic> advice, Color themeColor, bool isDark) {
+      Map<String, dynamic> advice, Color themeColor, bool isDark, bool isEn) {
     return Container(
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1E293B) : Colors.white,
@@ -1504,9 +1640,11 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
             children: [
               Icon(Icons.directions_run_rounded, color: themeColor, size: 20),
               const SizedBox(width: 8),
-              const Text(
-                'Aktivitas Fisik & Gaya Hidup',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+              Text(
+                isEn
+                    ? 'Physical Activity & Lifestyle'
+                    : 'Aktivitas Fisik & Gaya Hidup',
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
               ),
             ],
           ),
@@ -1528,19 +1666,22 @@ class _PregnancyCalendarTabState extends State<PregnancyCalendarTab> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Reset Data Kehamilan?'),
-        content: const Text(
-            'Apakah Anda yakin ingin menghapus/mengubah data kehamilan saat ini? Data kalender kehamilan akan diatur ulang.'),
+        title: Text(trPair('Reset Data Kehamilan?', 'Reset Pregnancy Data?')),
+        content: Text(trPair(
+          'Apakah Anda yakin ingin menghapus/mengubah data kehamilan saat ini? Data kalender kehamilan akan diatur ulang.',
+          'Are you sure you want to clear/update your current pregnancy data? The pregnancy calendar will be reset.',
+        )),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(trPair('Batal', 'Cancel'))),
           TextButton(
             onPressed: () {
               provider.resetPregnancy();
               Navigator.pop(ctx);
             },
-            child:
-                const Text('Reset', style: TextStyle(color: Colors.redAccent)),
+            child: Text(trPair('Reset', 'Reset'),
+                style: const TextStyle(color: Colors.redAccent)),
           ),
         ],
       ),

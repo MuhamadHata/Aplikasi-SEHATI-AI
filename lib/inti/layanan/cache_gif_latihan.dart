@@ -38,7 +38,10 @@ class ExerciseGifCache {
     if (_pending.containsKey(key)) return _pending[key]!;
 
     final future = _fetchFromApi(key).then((url) {
-      _cache[key] = url ?? '';
+      // Hanya simpan ke cache bila berhasil menemukan URL agar gangguan jaringan sesaat bisa dicoba ulang
+      if (url != null && url.isNotEmpty) {
+        _cache[key] = url;
+      }
       _pending.remove(key);
       return url;
     });

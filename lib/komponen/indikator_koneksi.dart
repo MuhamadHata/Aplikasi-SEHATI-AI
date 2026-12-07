@@ -5,6 +5,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:sehati_ai/inti/l10n/app_l10n.dart';
 import '../../penyedia/penyedia_aktivitas.dart';
 
 /// Banner tipis yang muncul di atas layar saat:
@@ -46,8 +47,12 @@ class IndikatorKoneksi extends StatelessWidget {
                 Expanded(
                   child: Text(
                     isOffline
-                        ? 'Tidak ada koneksi — data disimpan lokal'
-                        : 'Gagal sinkronisasi — akan dicoba ulang',
+                        ? context.trPair(
+                            'Tidak ada koneksi — data disimpan lokal',
+                            'No connection — data saved locally')
+                        : context.trPair(
+                            'Gagal sinkronisasi — akan dicoba ulang',
+                            'Sync failed — will retry'),
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 12,
@@ -64,9 +69,9 @@ class IndikatorKoneksi extends StatelessWidget {
                       // Trigger manual sync
                       provider.syncNow();
                     },
-                    child: const Text(
-                      'Coba Ulang',
-                      style: TextStyle(
+                    child: Text(
+                      context.trPair('Coba Ulang', 'Retry'),
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -110,7 +115,7 @@ class IndikatorSync extends StatelessWidget {
               ),
               const SizedBox(width: 4),
               Text(
-                'Menyimpan...',
+                context.trPair('Menyimpan...', 'Saving...'),
                 style: TextStyle(
                   fontSize: 11,
                   color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.7),

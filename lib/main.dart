@@ -1,9 +1,14 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:sehati_step_notif/sehati_step_notif.dart';
+import 'package:workmanager/workmanager.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'inti/tema/tema_aplikasi.dart';
 import 'inti/tema/design_tokens.dart';
+import 'inti/tema/ui_komponen.dart';
 import 'layar/layar_pembuka.dart';
 import 'layar/layar_pengantar.dart';
 import 'layar/layar_autentikasi.dart';
@@ -11,6 +16,7 @@ import 'layar/layar_beranda.dart';
 import 'layar/layar_chatbot_konsultasi.dart';
 import 'layar/layar_sehati_ai.dart';
 import 'layar/layar_pindai_makanan.dart';
+import 'layar/layar_pindai_luka.dart';
 import 'layar/layar_pindai_kecantikan.dart';
 import 'layar/layar_latihan_ai.dart';
 import 'layar/layar_preferensi_latihan.dart';
@@ -27,6 +33,7 @@ import 'layar/layar_referensi.dart';
 import 'layar/layar_aging_score.dart';
 import 'layar/layar_gula_darah.dart';
 import 'layar/layar_input_manual_makanan.dart';
+import 'layar/layar_riwayat_makanan.dart';
 import 'layar/layar_gait_analysis.dart';
 import 'layar/layar_tes_mbti.dart';
 import 'layar/layar_tren_kesehatan.dart';
@@ -37,16 +44,38 @@ import 'package:provider/provider.dart';
 import 'penyedia/penyedia_aktivitas.dart';
 import 'penyedia/penyedia_gula_darah.dart';
 import 'penyedia/penyedia_tema.dart';
+import 'penyedia/penyedia_bahasa.dart';
+import 'inti/l10n/app_l10n.dart';
 import 'inti/layanan/layanan_gemini.dart';
 import 'inti/layanan/layanan_notifikasi.dart';
 import 'inti/layanan/konfigurasi_layanan_latar.dart';
 
+@pragma('vm:entry-point')
+void sehatiStepWatchdogDispatcher() {
+  Workmanager().executeTask((taskName, inputData) async {
+    try {
+      WidgetsFlutterBinding.ensureInitialized();
+      await SehatiStepNotif.startStepService();
+      await SehatiStepNotif.flushSensor();
+      await SehatiStepNotif.ensureVisible();
+      await NotificationService().checkAndFireBackgroundNudgesFromPrefs();
+    } catch (_) {}
+    return true;
+  });
+}
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await initializeDateFormatting('id_ID', null);
+    await initializeDateFormatting('en_US', null);
+  } catch (_) {}
 
-  // Pre-load theme BEFORE runApp to avoid flash of wrong theme
+  // Pre-load theme & language BEFORE runApp to avoid flash of wrong theme/language
   final prefs = await SharedPreferences.getInstance();
   final savedDark = prefs.getBool('isDarkMode') ?? false;
+  final savedLanguage =
+      prefs.getString(LanguageProvider.prefKey) ?? LanguageProvider.indonesian;
 
   try {
     await Supabase.initialize(
@@ -54,12 +83,22 @@ void main() async {
       anonKey:
           'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhja3V3cnpma3ZoaWRkaGVqZnRoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ0NzUwNTAsImV4cCI6MjA5MDA1MTA1MH0.LdDwFktdWB8nDLbfZTZhmF_YU52alScU5T0e7yJRTGc',
     );
-    // Don't await non-critical services if they might hang
-    NotificationService().init();
+    await NotificationService().init();
     GeminiService.instance.initialize();
 
     // Inisialisasi background service secara aman (autoStart: false, tidak crash saat peluncuran)
     await BackgroundServiceConfig.initialize();
+
+    // Watchdog berkala agar notifikasi langkah selalu muncul kembali bila terhapus
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      await Workmanager().initialize(sehatiStepWatchdogDispatcher);
+      await Workmanager().registerPeriodicTask(
+        'sehati_step_notif_watchdog',
+        'sehatiStepNotifWatchdog',
+        frequency: const Duration(minutes: 15),
+        existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
+      );
+    }
   } catch (e) {
     debugPrint('Initialization error: $e');
   }
@@ -78,6 +117,8 @@ void main() async {
         ChangeNotifierProvider(create: (_) => BloodGlucoseProvider()),
         ChangeNotifierProvider(
             create: (_) => ThemeProvider(initialDark: savedDark)),
+        ChangeNotifierProvider(
+            create: (_) => LanguageProvider(initialCode: savedLanguage)),
       ],
       child: const SehatiAIApp(),
     ),
@@ -89,8 +130,8 @@ class SehatiAIApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<ThemeProvider>(
-      builder: (context, themeProvider, child) {
+    return Consumer2<ThemeProvider, LanguageProvider>(
+      builder: (context, themeProvider, languageProvider, child) {
         return MaterialApp(
           title: 'SEHATI-AI',
           debugShowCheckedModeBanner: false,
@@ -115,7 +156,11 @@ class SehatiAIApp extends StatelessWidget {
               case '/food-scan':
                 return MaterialPageRoute(
                     builder: (_) => const FoodScanScreen(), settings: settings);
+              case '/wound-scan':
+                return MaterialPageRoute(
+                    builder: (_) => const WoundScanScreen(), settings: settings);
               case '/ai-chat':
+              case '/consultation-chat':
                 return MaterialPageRoute(
                     builder: (_) => const ConsultationChatScreen(),
                     settings: settings);
@@ -155,6 +200,9 @@ class SehatiAIApp extends StatelessWidget {
               case '/input-manual-makanan':
                 return MaterialPageRoute(
                     builder: (_) => const ManualFoodSearchScreen(), settings: settings);
+              case '/food-history':
+                return MaterialPageRoute(
+                    builder: (_) => const FoodHistoryScreen(), settings: settings);
               case '/gait-analysis':
                 return MaterialPageRoute(
                     builder: (_) => const GaitAnalysisScreen(), settings: settings);
@@ -168,7 +216,8 @@ class SehatiAIApp extends StatelessWidget {
                 return MaterialPageRoute(
                     builder: (_) => Scaffold(
                           appBar: AppBar(
-                            title: const Text('Kalender Kehamilan',
+                            title: const TrText('Kalender Kehamilan',
+                                enText: 'Pregnancy Calendar',
                                 style: TextStyle(fontWeight: FontWeight.w800)),
                           ),
                           body: const PregnancyCalendarTab(),
@@ -193,9 +242,26 @@ class SehatiAIApp extends StatelessWidget {
     return PageRouteBuilder(
       settings: settings,
       pageBuilder: (_, __, ___) => page,
-      transitionsBuilder: (_, anim, __, child) =>
-          FadeTransition(opacity: anim, child: child),
-      transitionDuration: const Duration(milliseconds: 350),
+      transitionsBuilder: (context, anim, __, child) {
+        if (MediaQuery.disableAnimationsOf(context)) {
+          return FadeTransition(opacity: anim, child: child);
+        }
+        final curved = CurvedAnimation(
+          parent: anim,
+          curve: AppTokens.easeEnter,
+        );
+        return FadeTransition(
+          opacity: curved,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, 0.015),
+              end: Offset.zero,
+            ).animate(curved),
+            child: child,
+          ),
+        );
+      },
+      transitionDuration: AppTokens.pageAnim,
     );
   }
 }
@@ -271,8 +337,8 @@ class _SehhatiBottomNav extends StatelessWidget {
       label: 'Aktivitas',
     ),
     _NavItem(
-      icon: Icons.auto_awesome,
-      iconActive: Icons.auto_awesome,
+      icon: Icons.monitor_heart_outlined,
+      iconActive: Icons.monitor_heart_rounded,
       label: 'SEHATI-AI',
       isCenter: true,
     ),
@@ -296,7 +362,7 @@ class _SehhatiBottomNav extends StatelessWidget {
         color: Theme.of(context).colorScheme.surface,
         border: Border(
           top: BorderSide(
-            color: Theme.of(context).dividerColor.withValues(alpha: 0.12),
+            color: AppColors.borderColor(context),
             width: 1,
           ),
         ),
@@ -317,18 +383,22 @@ class _SehhatiBottomNav extends StatelessWidget {
               final isActive = currentIndex == i;
 
               if (item.isCenter) {
-                return _CenterNavButton(
-                  isActive: isActive,
-                  onTap: () => onTap(i),
+                return Expanded(
+                  child: _CenterNavButton(
+                    isActive: isActive,
+                    onTap: () => onTap(i),
+                  ),
                 );
               }
 
-              return _SideNavButton(
-                icon: item.icon,
-                iconActive: item.iconActive,
-                label: item.label,
-                isActive: isActive,
-                onTap: () => onTap(i),
+              return Expanded(
+                child: _SideNavButton(
+                  icon: item.icon,
+                  iconActive: item.iconActive,
+                  label: context.tr(item.label),
+                  isActive: isActive,
+                  onTap: () => onTap(i),
+                ),
               );
             }).toList(),
           ),
@@ -365,82 +435,72 @@ class _CenterNavButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final ext = theme.extension<AppThemeExtension>();
-    final grad = isActive
-        ? (ext?.gradientPrimary ?? AppColors.gradientPrimary)
-        : [
-            theme.colorScheme.surfaceContainerHighest,
-            theme.colorScheme.surface,
-          ];
+    final isDark = theme.brightness == Brightness.dark;
+    final activeColor =
+        isDark ? AppColors.darkPrimaryBright : theme.colorScheme.primary;
+    final idleBg =
+        isDark ? AppColors.darkSurfaceAlt : AppColors.surfaceSecondary;
 
-    return GestureDetector(
+    return WarmClinicalTapScale(
       onTap: onTap,
-      behavior: HitTestBehavior.opaque,
+      minHeight: AppTokens.touchMin,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Elevated circle button 52x52
-          Container(
-            width: 52,
-            height: 52,
+          AnimatedContainer(
+            duration: AppTokens.smallAnim,
+            curve: AppTokens.easeState,
+            width: 48,
+            height: 44,
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: grad,
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(16),
+              color: isActive ? theme.colorScheme.primary : idleBg,
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: isActive
-                    ? theme.colorScheme.primary.withValues(alpha: 0.5)
-                    : theme.dividerColor.withValues(alpha: 0.15),
-                width: 1.5,
+                    ? theme.colorScheme.primary
+                    : AppColors.borderColor(context),
+                width: 1,
               ),
-              boxShadow: isActive
-                  ? [
-                      BoxShadow(
-                        color: theme.colorScheme.primary.withValues(alpha: 0.25),
-                        blurRadius: 10,
-                        offset: const Offset(0, 3),
-                      ),
-                    ]
-                  : [],
             ),
             child: Icon(
-              isActive ? Icons.auto_awesome : Icons.auto_awesome,
-              size: 26,
+              isActive
+                  ? Icons.monitor_heart_rounded
+                  : Icons.monitor_heart_outlined,
+              size: 22,
               color: isActive ? Colors.white : theme.colorScheme.onSurface,
             ),
           ),
-          const SizedBox(height: 3),
-          // Label dengan indicator panah
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'SEHATI-AI',
-                style: TextStyle(
-                  fontSize: 10,
-                  fontFamily: 'Poppins',
-                  fontWeight:
-                      isActive ? FontWeight.w700 : FontWeight.w500,
-                  color: isActive
-                      ? theme.colorScheme.primary
-                      : theme.textTheme.bodySmall?.color,
-                  letterSpacing: 0.3,
-                ),
-              ),
-              const SizedBox(width: 4),
-              if (isActive)
-                Container(
-                  width: 5,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.primary,
-                    shape: BoxShape.circle,
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'SEHATI-AI',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontFamily: 'Poppins',
+                    fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                    color: isActive
+                        ? activeColor
+                        : theme.textTheme.bodySmall?.color,
+                    letterSpacing: 0.2,
                   ),
                 ),
-            ],
+                if (isActive) ...[
+                  const SizedBox(width: 4),
+                  Container(
+                    width: 5,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: activeColor,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
         ],
       ),
@@ -468,46 +528,50 @@ class _SideNavButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final activeColor =
+        isDark ? AppColors.darkPrimaryBright : theme.colorScheme.primary;
 
-    return GestureDetector(
+    return WarmClinicalTapScale(
       onTap: onTap,
-      behavior: HitTestBehavior.opaque,
+      minHeight: AppTokens.touchMin,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Icon container dengan highlight
           AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
-            curve: Curves.easeOut,
+            duration: AppTokens.smallAnim,
+            curve: AppTokens.easeState,
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
               color: isActive
-                  ? theme.colorScheme.primary.withValues(alpha: 0.1)
+                  ? activeColor.withValues(alpha: isDark ? 0.16 : 0.10)
                   : Colors.transparent,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(
               isActive ? iconActive : icon,
-              size: 24,
+              size: 22,
               color: isActive
-                  ? theme.colorScheme.primary
-                  : theme.iconTheme.color?.withValues(alpha: 0.55),
+                  ? activeColor
+                  : theme.textTheme.bodySmall?.color,
             ),
           ),
           const SizedBox(height: 2),
-          // Label 11sp
-          AnimatedDefaultTextStyle(
-            duration: const Duration(milliseconds: 150),
-            style: TextStyle(
-              fontSize: 11,
-              fontFamily: 'Poppins',
-              fontWeight:
-                  isActive ? FontWeight.w700 : FontWeight.w500,
-              color: isActive
-                  ? theme.colorScheme.primary
-                  : theme.textTheme.bodySmall?.color,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: AnimatedDefaultTextStyle(
+              duration: AppTokens.smallAnim,
+              curve: AppTokens.easeState,
+              style: TextStyle(
+                fontSize: 11,
+                fontFamily: 'Poppins',
+                fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                color: isActive
+                    ? activeColor
+                    : theme.textTheme.bodySmall?.color,
+              ),
+              child: Text(label, maxLines: 1),
             ),
-            child: Text(label),
           ),
           const SizedBox(height: 2),
           if (isActive)
@@ -515,7 +579,7 @@ class _SideNavButton extends StatelessWidget {
               width: 5,
               height: 5,
               decoration: BoxDecoration(
-                color: theme.colorScheme.primary,
+                color: activeColor,
                 shape: BoxShape.circle,
               ),
             ),

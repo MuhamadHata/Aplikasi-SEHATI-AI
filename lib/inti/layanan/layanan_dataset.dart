@@ -7,6 +7,8 @@ import 'dart:convert';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../l10n/app_l10n.dart';
+import '../data/katalog_makanan_lengkap.dart';
 
 /// Service to handle local dataset retrieval for RAG (Retrieval-Augmented Generation)
 class DatasetService {
@@ -25,8 +27,7 @@ class DatasetService {
     try {
       // 1. Load Master Food Data (Highest Priority - from YOLO labels)
       try {
-        final masterJson = await rootBundle
-            .loadString('ai_workspace/dataset/food_master.json');
+        final masterJson = await _loadAssetString('food_master.json');
         final Map<String, dynamic> masterMap = jsonDecode(masterJson);
         masterMap.forEach((key, value) {
           _nutritionData[key.toLowerCase()] = value;
@@ -40,10 +41,19 @@ class DatasetService {
         debugPrint('[DatasetService] Error loading food_master.json: $e');
       }
 
+      // 1B. Load Katalog Lengkap Nusantara & Mancanegara + Scraped Items (Visual Plate/Drink/Snack)
+      await KatalogMakananLengkap.ensureLoaded();
+      for (final item in KatalogMakananLengkap.allItems) {
+        final key = item.name.toLowerCase().trim();
+        if (!_nutritionData.containsKey(key)) {
+          _nutritionData[key] = item.toDatasetMap();
+          _verifiedCategories.add(item.name);
+        }
+      }
+
       // 2. Load nutrition.csv (Secondary)
       try {
-        final csvString =
-            await rootBundle.loadString('ai_workspace/dataset/nutrition.csv');
+        final csvString = await _loadAssetString('nutrition.csv');
         final lines = const LineSplitter().convert(csvString);
 
         int startIndex = 0;
@@ -81,8 +91,7 @@ class DatasetService {
 
       // 3. Load beverages_id.csv (Minuman)
       try {
-        final csvString = await rootBundle
-            .loadString('ai_workspace/dataset/beverages_id.csv');
+        final csvString = await _loadAssetString('beverages_id.csv');
         final lines = const LineSplitter().convert(csvString);
 
         int startIndex = 0;
@@ -131,8 +140,7 @@ class DatasetService {
 
       // 3B. Load nilai-gizi.csv (Kemenkes / Panganku Indonesian Food Composition)
       try {
-        final csvString =
-            await rootBundle.loadString('ai_workspace/dataset/nilai-gizi.csv');
+        final csvString = await _loadAssetString('nilai-gizi.csv');
         final lines = const LineSplitter().convert(csvString);
 
         int startIndex = 1; // skip header
@@ -156,7 +164,13 @@ class DatasetService {
             final fiber = parts.length > 9
                 ? (double.tryParse(parts[9].trim()) ?? 0.0)
                 : 0.0;
-            final serving = parts[2].trim();
+            final rawServing = parts[2].trim();
+            final gramNum = double.tryParse(
+                rawServing.replaceAll(RegExp(r'[^0-9.]'), ''));
+            final cleanServing = (rawServing.isEmpty ||
+                    (gramNum != null && gramNum > 0 && gramNum < 10))
+                ? '1 porsi (100g)'
+                : rawServing;
 
             _nutritionData[key] = {
               'name': name,
@@ -167,7 +181,7 @@ class DatasetService {
               'fiber': fiber,
               'sugar': sugar,
               'category': 'Pangan Lokal',
-              'serving': serving.isNotEmpty ? serving : '100g',
+              'serving': cleanServing,
             };
             _verifiedCategories.add(name);
           }
@@ -214,6 +228,20 @@ class DatasetService {
           '[DatasetService] Total database size: ${_nutritionData.length} entries.');
     } catch (e) {
       debugPrint('[DatasetService] Critical error loading datasets: $e');
+    }
+  }
+
+  /// Helper to safely load dataset from assets/dataset or fallback to empty string
+  Future<String> _loadAssetString(String fileName) async {
+    try {
+      return await rootBundle.loadString('assets/dataset/$fileName');
+    } catch (_) {
+      try {
+        return await rootBundle.loadString('ai_workspace/dataset/$fileName');
+      } catch (e) {
+        debugPrint('[DatasetService] Could not load $fileName from assets: $e');
+        return '';
+      }
     }
   }
 
@@ -335,28 +363,48 @@ class DatasetService {
       }
     }
 
-    // 4. Substring match in key, aliases, or name
+    // 4. Scored substring match in key, aliases, or name (prefer longest/most specific match)
+    Map<String, dynamic>? bestMatch;
+    int bestScore = 0;
+
+    void considerCandidate(String candidateText, Map<String, dynamic> val) {
+      if (candidateText.isEmpty) return;
+      int score = 0;
+      if (candidateText == normalizedQuery) {
+        score = 10000;
+      } else if (candidateText.contains(normalizedQuery)) {
+        // Query is a substring of candidate (e.g. "nasi goreng" inside "nasi goreng ayam")
+        score = 500 + normalizedQuery.length * 10 - (candidateText.length - normalizedQuery.length);
+      } else if (normalizedQuery.contains(candidateText) && candidateText.length >= 3) {
+        // Candidate is a substring of query (e.g. "nasi goreng" beats "nasi" for "nasi goreng kampung")
+        final isWordBound = RegExp(
+          '(^|\\s)${RegExp.escape(candidateText)}(\\s|\$)',
+        ).hasMatch(normalizedQuery);
+        score = (isWordBound ? 400 : 150) + candidateText.length * 15;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        bestMatch = val;
+      }
+    }
+
     for (final entry in _nutritionData.entries) {
       final key = entry.key;
       final val = entry.value;
       final name = (val['name'] as String?)?.toLowerCase().trim() ?? '';
 
-      if (key.contains(normalizedQuery) || normalizedQuery.contains(key)) {
-        return val;
-      }
-      if (name.isNotEmpty &&
-          (name.contains(normalizedQuery) || normalizedQuery.contains(name))) {
-        return val;
-      }
+      considerCandidate(key, val);
+      considerCandidate(name, val);
 
       if (val['aliases'] != null && val['aliases'] is List) {
         for (final a in val['aliases'] as List) {
-          final alias = a.toString().toLowerCase().trim();
-          if (alias.contains(normalizedQuery) || normalizedQuery.contains(alias)) {
-            return val;
-          }
+          considerCandidate(a.toString().toLowerCase().trim(), val);
         }
       }
+    }
+
+    if (bestMatch != null) {
+      return bestMatch;
     }
 
     // 5. Word-level match
@@ -388,9 +436,9 @@ class DatasetService {
 
     final text = query.trim();
     if (text.isEmpty) {
-      return const ParsedFoodNutrition(
+      return ParsedFoodNutrition(
         rawQuery: '',
-        formattedName: 'Makanan Terdeteksi',
+        formattedName: trPair('Makanan Terdeteksi', 'Detected Food'),
         emoji: '🍽️',
         totalCalories: 250,
         totalProtein: 10.0,
@@ -399,9 +447,9 @@ class DatasetService {
         totalFiber: 1.0,
         totalSugar: 2.0,
         totalCaffeine: 0,
-        category: 'Umum',
-        serving: '1 porsi',
-        combinedIngredients: [],
+        category: trPair('Umum', 'General'),
+        serving: trPair('1 porsi', '1 serving'),
+        combinedIngredients: const [],
         isMatchedInDb: false,
       );
     }
@@ -424,29 +472,54 @@ class DatasetService {
         totalFiber: 1.0,
         totalSugar: 2.0,
         totalCaffeine: 0,
-        category: 'Umum',
-        serving: '1 porsi',
+        category: trPair('Umum', 'General'),
+        serving: trPair('1 porsi', '1 serving'),
         combinedIngredients: [text],
         isMatchedInDb: false,
       );
     }
 
-    // 1. Identify base food
-    final baseQuery = parts[0];
+    // 1. Identify base food (supporting optional leading/trailing quantity like "2 Telur Ceplok")
+    int baseQty = 1;
+    String baseQuery = parts[0];
+    final basePrefixMatch = RegExp(
+            r'^(\d+)\s*(?:x|buah|butir|potong|lembar|porsi|tusuk|keping|gelas|mangkuk|piring)?\s+(.*)$',
+            caseSensitive: false)
+        .firstMatch(baseQuery);
+    if (basePrefixMatch != null) {
+      baseQty = int.tryParse(basePrefixMatch.group(1) ?? '1') ?? 1;
+      baseQuery = basePrefixMatch.group(2)?.trim() ?? baseQuery;
+    } else {
+      final baseSuffixMatch = RegExp(
+              r'^(.*?)\s+(\d+)\s*(?:x|buah|butir|potong|lembar|porsi|tusuk|keping)$',
+              caseSensitive: false)
+          .firstMatch(baseQuery);
+      if (baseSuffixMatch != null) {
+        baseQuery = baseSuffixMatch.group(1)?.trim() ?? baseQuery;
+        baseQty = int.tryParse(baseSuffixMatch.group(2) ?? '1') ?? 1;
+      }
+    }
+    if (baseQty <= 0) baseQty = 1;
+
     final baseData = await findNutrition(baseQuery);
     final isMatched = baseData != null;
 
-    final String baseName = baseData?['name'] as String? ?? baseQuery;
-    final int baseCalories = (baseData?['calories'] as num?)?.toInt() ?? 250;
-    final double baseProtein = (baseData?['protein'] as num?)?.toDouble() ?? 10.0;
-    final double baseCarbs = (baseData?['carbs'] as num?)?.toDouble() ?? 30.0;
-    final double baseFat = (baseData?['fat'] as num?)?.toDouble() ?? 8.0;
-    final double baseFiber = (baseData?['fiber'] as num?)?.toDouble() ?? 1.0;
-    final double baseSugar = (baseData?['sugar'] as num?)?.toDouble() ?? 2.0;
-    final int baseCaffeine = (baseData?['caffeineMg'] as num?)?.toInt() ?? 0;
+    final String rawBaseName = baseData?['name'] as String? ?? baseQuery;
+    final String baseName = baseQty > 1 ? '${baseQty}x $rawBaseName' : rawBaseName;
+    final int baseCalories = ((baseData?['calories'] as num?)?.toInt() ?? 250) * baseQty;
+    final double baseProtein = ((baseData?['protein'] as num?)?.toDouble() ?? 10.0) * baseQty;
+    final double baseCarbs = ((baseData?['carbs'] as num?)?.toDouble() ?? 30.0) * baseQty;
+    final double baseFat = ((baseData?['fat'] as num?)?.toDouble() ?? 8.0) * baseQty;
+    final double baseFiber = ((baseData?['fiber'] as num?)?.toDouble() ?? 1.0) * baseQty;
+    final double baseSugar = ((baseData?['sugar'] as num?)?.toDouble() ?? 2.0) * baseQty;
+    final int baseCaffeine = ((baseData?['caffeineMg'] as num?)?.toInt() ?? 0) * baseQty;
     final String baseEmoji = baseData?['emoji'] as String? ?? '🍽️';
-    final String baseCategory = baseData?['category'] as String? ?? 'Makanan Utama';
-    final String baseServing = baseData?['serving'] as String? ?? '1 porsi';
+    final String baseCategory =
+        baseData?['category'] as String? ?? trPair('Makanan Utama', 'Main Course');
+    final String defaultServing = trPair('1 porsi', '1 serving');
+    final String baseServing = baseQty > 1
+        ? '$baseQty ${trPair('porsi', 'servings')} (${baseData?['serving'] ?? defaultServing})'
+        : (baseData?['serving'] as String? ?? defaultServing);
 
     List<String> baseIngredients = [];
     if (baseData != null && baseData['ingredients'] != null) {
@@ -507,6 +580,7 @@ class DatasetService {
       double aProt = 0.0;
       double aCarb = 0.0;
       double aFat = 0.0;
+      double aFiber = 0.0;
       double aSugar = 0.0;
 
       if (addonData != null) {
@@ -514,6 +588,7 @@ class DatasetService {
         aProt = ((addonData['protein'] as num?)?.toDouble() ?? 5.0) * qty;
         aCarb = ((addonData['carbs'] as num?)?.toDouble() ?? 5.0) * qty;
         aFat = ((addonData['fat'] as num?)?.toDouble() ?? 5.0) * qty;
+        aFiber = ((addonData['fiber'] as num?)?.toDouble() ?? 0.3) * qty;
         aSugar = ((addonData['sugar'] as num?)?.toDouble() ?? 0.5) * qty;
       } else {
         // Fallback realistic estimation for common side dish words
@@ -528,11 +603,13 @@ class DatasetService {
           aProt = 6.0 * qty;
           aCarb = 5.0 * qty;
           aFat = 7.5 * qty;
+          aFiber = 1.4 * qty;
         } else if (lowerA.contains('tahu')) {
           aCal = 75 * qty;
           aProt = 5.0 * qty;
           aCarb = 2.5 * qty;
           aFat = 5.0 * qty;
+          aFiber = 0.8 * qty;
         } else if (lowerA.contains('kerupuk')) {
           aCal = 65 * qty;
           aProt = 0.5 * qty;
@@ -543,11 +620,13 @@ class DatasetService {
           aProt = 0.5 * qty;
           aCarb = 2.5 * qty;
           aFat = 2.5 * qty;
+          aFiber = 0.5 * qty;
         } else if (lowerA.contains('nasi')) {
           aCal = 130 * qty;
           aProt = 2.4 * qty;
           aCarb = 28.5 * qty;
           aFat = 0.2 * qty;
+          aFiber = 0.3 * qty;
         } else if (lowerA.contains('pangsit')) {
           aCal = 117 * qty;
           aProt = 4.5 * qty;
@@ -558,6 +637,7 @@ class DatasetService {
           aProt = 4.0 * qty;
           aCarb = 8.0 * qty;
           aFat = 4.0 * qty;
+          aFiber = 0.5 * qty;
         }
       }
 
@@ -565,6 +645,7 @@ class DatasetService {
       totalProtein += aProt;
       totalCarbs += aCarb;
       totalFat += aFat;
+      totalFiber += aFiber;
       totalSugar += aSugar;
 
       final addonItem = ParsedAddonItem(
@@ -579,7 +660,7 @@ class DatasetService {
       addons.add(addonItem);
 
       final addonLabel = qty > 1 ? '$qty $aName' : aName;
-      combinedIngredients.add('$addonLabel (+$aCal kkal)');
+      combinedIngredients.add('$addonLabel (+$aCal ${trPair('kkal', 'kcal')})');
     }
 
     String formattedName = baseName;

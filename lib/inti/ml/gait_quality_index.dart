@@ -16,6 +16,7 @@
 
 import 'dart:math' as math;
 import 'filter_sinyal.dart';
+import '../l10n/app_l10n.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Enum Kategori Intensitas Cadence (Tudor-Locke et al., 2011)
@@ -31,26 +32,38 @@ extension CadenceIntensityExt on CadenceIntensity {
   String get label {
     switch (this) {
       case CadenceIntensity.sedentary:
-        return 'Sedentary';
+        return trPair('Sedentary', 'Sedentary');
       case CadenceIntensity.light:
-        return 'Ringan';
+        return trPair('Ringan', 'Light');
       case CadenceIntensity.moderate:
-        return 'Sedang ✅';
+        return trPair('Sedang ✅', 'Moderate ✅');
       case CadenceIntensity.vigorous:
-        return 'Intensif 🔥';
+        return trPair('Intensif 🔥', 'Vigorous 🔥');
     }
   }
 
   String get description {
     switch (this) {
       case CadenceIntensity.sedentary:
-        return 'Kurang dari 40 langkah/menit. Hampir tidak ada gerakan bermakna.';
+        return trPair(
+          'Kurang dari 40 langkah/menit. Hampir tidak ada gerakan bermakna.',
+          'Fewer than 40 steps/min. Almost no meaningful movement.',
+        );
       case CadenceIntensity.light:
-        return '40–99 langkah/menit. Aktivitas ringan, belum mencapai intensitas aerobik.';
+        return trPair(
+          '40–99 langkah/menit. Aktivitas ringan, belum mencapai intensitas aerobik.',
+          '40–99 steps/min. Light activity, below aerobic intensity.',
+        );
       case CadenceIntensity.moderate:
-        return '≥100 langkah/menit selama ≥10 menit = intensitas sedang (WHO/Tudor-Locke 2011). Target optimal!';
+        return trPair(
+          '≥100 langkah/menit selama ≥10 menit = intensitas sedang (WHO/Tudor-Locke 2011). Target optimal!',
+          '≥100 steps/min for ≥10 min = moderate intensity (WHO/Tudor-Locke 2011). Optimal target!',
+        );
       case CadenceIntensity.vigorous:
-        return '≥130 langkah/menit. Intensitas tinggi — bakar kalori lebih banyak, tingkatkan kapasitas kardio.';
+        return trPair(
+          '≥130 langkah/menit. Intensitas tinggi — bakar kalori lebih banyak, tingkatkan kapasitas kardio.',
+          '≥130 steps/min. Vigorous intensity — burns more calories and boosts cardiorespiratory fitness.',
+        );
     }
   }
 
@@ -116,7 +129,7 @@ class GaitQualityResult {
     required this.healthLabel,
   });
 
-  static GaitQualityResult get empty => const GaitQualityResult(
+  static GaitQualityResult get empty => GaitQualityResult(
         strideRegularity: 0,
         stepEfficiency: 0,
         gaitStability: 0,
@@ -124,8 +137,11 @@ class GaitQualityResult {
         overall: 0,
         actualCadenceSpm: 0,
         intensityCategory: CadenceIntensity.sedentary,
-        feedbackMessage: 'Mulai berjalan untuk melihat analisis kualitas gait.',
-        healthLabel: 'Belum Ada Data',
+        feedbackMessage: trPair(
+          'Mulai berjalan untuk melihat analisis kualitas gait.',
+          'Start walking to view your gait quality analysis.',
+        ),
+        healthLabel: trPair('Belum Ada Data', 'No Data Yet'),
       );
 }
 
@@ -274,35 +290,59 @@ class GaitQualityAnalyzer {
     required double stepEfficiency,
   }) {
     if (cadenceSpm <= 0) {
-      return 'Mulai berjalan untuk melihat analisis kualitas gait real-time.';
+      return trPair(
+        'Mulai berjalan untuk melihat analisis kualitas gait real-time.',
+        'Start walking to view real-time gait quality analysis.',
+      );
     }
     if (overall >= 85) {
-      return '🌟 Kualitas gait luar biasa! Ritme langkah Anda sangat konsisten dan efisien. Pertahankan!';
+      return trPair(
+        '🌟 Kualitas gait luar biasa! Ritme langkah Anda sangat konsisten dan efisien. Pertahankan!',
+        '🌟 Outstanding gait quality! Your stride rhythm is very consistent and efficient. Keep it up!',
+      );
     }
     if (overall >= 70) {
-      return '👍 Gait Anda baik. Cadence ${cadenceSpm.toStringAsFixed(0)} spm termasuk zona ${intensity.label}.';
+      return trPair(
+        '👍 Gait Anda baik. Cadence ${cadenceSpm.toStringAsFixed(0)} spm termasuk zona ${intensity.label}.',
+        '👍 Your gait is good. Cadence of ${cadenceSpm.toStringAsFixed(0)} spm is in the ${intensity.label} zone.',
+      );
     }
     if (overall >= 55) {
       if (cadenceSpm < 100) {
-        return '💡 Coba percepat langkah Anda. Target ≥100 spm untuk mencapai intensitas aerobik sedang (WHO/Tudor-Locke).';
+        return trPair(
+          '💡 Coba percepat langkah Anda. Target ≥100 spm untuk mencapai intensitas aerobik sedang (WHO/Tudor-Locke).',
+          '💡 Try picking up your pace. Aim for ≥100 spm to reach moderate aerobic intensity (WHO/Tudor-Locke).',
+        );
       }
       if (cv > 0.40) {
-        return '💡 Ritme langkah kurang konsisten. Cobalah berjalan dengan irama yang lebih teratur dan stabil.';
+        return trPair(
+          '💡 Ritme langkah kurang konsisten. Cobalah berjalan dengan irama yang lebih teratur dan stabil.',
+          '💡 Step rhythm is inconsistent. Try walking at a steadier, more even cadence.',
+        );
       }
-      return '💡 Gait cukup baik. Fokus pada ritme yang lebih teratur untuk meningkatkan skor.';
+      return trPair(
+        '💡 Gait cukup baik. Fokus pada ritme yang lebih teratur untuk meningkatkan skor.',
+        '💡 Fair gait quality. Focus on a steadier rhythm to improve your score.',
+      );
     }
     if (cadenceSpm < 40) {
-      return '⚠️ Deteksi gerakan sangat rendah. Berjalan lebih aktif untuk mendapatkan analisis akurat.';
+      return trPair(
+        '⚠️ Deteksi gerakan sangat rendah. Berjalan lebih aktif untuk mendapatkan analisis akurat.',
+        '⚠️ Very low movement detected. Walk more actively for an accurate analysis.',
+      );
     }
-    return '⚠️ Kualitas gait perlu ditingkatkan. Berjalan dengan langkah lebih berirama dan konsisten.';
+    return trPair(
+      '⚠️ Kualitas gait perlu ditingkatkan. Berjalan dengan langkah lebih berirama dan konsisten.',
+      '⚠️ Gait quality needs improvement. Walk with a more rhythmic and consistent stride.',
+    );
   }
 
   String _healthLabel(double score) {
-    if (score >= 85) return 'Sangat Baik 🌟';
-    if (score >= 70) return 'Baik 👍';
-    if (score >= 55) return 'Cukup ✅';
-    if (score >= 40) return 'Perlu Latihan ⚠️';
-    return 'Mulai Bergerak 🚶';
+    if (score >= 85) return trPair('Sangat Baik 🌟', 'Excellent 🌟');
+    if (score >= 70) return trPair('Baik 👍', 'Good 👍');
+    if (score >= 55) return trPair('Cukup ✅', 'Fair ✅');
+    if (score >= 40) return trPair('Perlu Latihan ⚠️', 'Needs Practice ⚠️');
+    return trPair('Mulai Bergerak 🚶', 'Start Moving 🚶');
   }
 
   /// Tren GQI: rata-rata 5 hasil terakhir
@@ -403,22 +443,37 @@ class CadenceCoach {
     return CadenceStatus.tooFast;
   }
 
-  /// Pesan coaching real-time dalam Bahasa Indonesia
+  /// Pesan coaching real-time
   String coachMessage(double actualSpm) {
     final status = evaluate(actualSpm);
     final targetStr = targetCadenceSpm.toStringAsFixed(0);
     final actualStr = actualSpm.toStringAsFixed(0);
     switch (status) {
       case CadenceStatus.idle:
-        return '🚶 Mulai berjalan — target cadence Anda: $targetStr spm';
+        return trPair(
+          '🚶 Mulai berjalan — target cadence Anda: $targetStr spm',
+          '🚶 Start walking — your target cadence: $targetStr spm',
+        );
       case CadenceStatus.tooSlow:
-        return '⬆️ Percepat langkah! ($actualStr spm → target $targetStr spm)';
+        return trPair(
+          '⬆️ Percepat langkah! ($actualStr spm → target $targetStr spm)',
+          '⬆️ Pick up your pace! ($actualStr spm → target $targetStr spm)',
+        );
       case CadenceStatus.slightlyLow:
-        return '↗️ Sedikit lebih cepat untuk mencapai zona intensitas optimal ($targetStr spm)';
+        return trPair(
+          '↗️ Sedikit lebih cepat untuk mencapai zona intensitas optimal ($targetStr spm)',
+          '↗️ Slightly faster to reach the optimal intensity zone ($targetStr spm)',
+        );
       case CadenceStatus.optimal:
-        return '✅ Cadence optimal! Pertahankan ritme ini ($actualStr spm)';
+        return trPair(
+          '✅ Cadence optimal! Pertahankan ritme ini ($actualStr spm)',
+          '✅ Optimal cadence! Maintain this rhythm ($actualStr spm)',
+        );
       case CadenceStatus.tooFast:
-        return '⬇️ Sedikit perlambat untuk menjaga keberlanjutan ($actualStr spm)';
+        return trPair(
+          '⬇️ Sedikit perlambat untuk menjaga keberlanjutan ($actualStr spm)',
+          '⬇️ Ease up slightly to keep a sustainable pace ($actualStr spm)',
+        );
     }
   }
 
@@ -590,21 +645,36 @@ class HealthTrajectoryAnalyzer {
 
   /// Narasi kesehatan otomatis berdasarkan tren
   String generateInsight({required String userName}) {
-    final name = userName.isEmpty ? 'Kamu' : userName;
+    final name = userName.isEmpty ? trPair('Kamu', 'You') : userName;
     if (!hasEnoughData) {
-      return 'Rekam data minimal 7 hari untuk melihat analisis tren kesehatan $name.';
+      return trPair(
+        'Rekam data minimal 7 hari untuk melihat analisis tren kesehatan $name.',
+        'Log at least 7 days of data to view $name\'s health trend analysis.',
+      );
     }
     final t = trend;
     final current = _dataPoints.last.compositeScore;
     switch (t) {
       case TrajectoryTrend.improving:
-        return '📈 Tren kesehatan $name meningkat! Skor komposit saat ini ${current.toStringAsFixed(0)}/100. Terus pertahankan kebiasaan baik ini.';
+        return trPair(
+          '📈 Tren kesehatan $name meningkat! Skor komposit saat ini ${current.toStringAsFixed(0)}/100. Terus pertahankan kebiasaan baik ini.',
+          '📈 $name\'s health trend is improving! Current composite score is ${current.toStringAsFixed(0)}/100. Keep up the great habits.',
+        );
       case TrajectoryTrend.declining:
-        return '📉 Perhatian: tren kesehatan $name menurun dalam 7 hari terakhir. Cek pola tidur, langkah kaki, dan stres hari ini.';
+        return trPair(
+          '📉 Perhatian: tren kesehatan $name menurun dalam 7 hari terakhir. Cek pola tidur, langkah kaki, dan stres hari ini.',
+          '📉 Heads up: $name\'s health trend declined over the last 7 days. Check your sleep, steps, and stress today.',
+        );
       case TrajectoryTrend.stable:
-        return '📊 Kesehatan $name stabil di ${current.toStringAsFixed(0)}/100. Tingkatkan dengan target langkah ≥10.000/hari dan tidur 7–9 jam.';
+        return trPair(
+          '📊 Kesehatan $name stabil di ${current.toStringAsFixed(0)}/100. Tingkatkan dengan target langkah ≥10.000/hari dan tidur 7–9 jam.',
+          '📊 $name\'s health is steady at ${current.toStringAsFixed(0)}/100. Boost it with ≥10,000 steps/day and 7–9 hours of sleep.',
+        );
       case TrajectoryTrend.insufficient:
-        return 'Data belum cukup. Gunakan aplikasi secara konsisten untuk melihat tren kesehatan.';
+        return trPair(
+          'Data belum cukup. Gunakan aplikasi secara konsisten untuk melihat tren kesehatan.',
+          'Not enough data yet. Use the app consistently to view health trends.',
+        );
     }
   }
 }

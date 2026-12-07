@@ -1,0 +1,18 @@
+- [ ] Refactor `lib/layar/layar_aktivitas.dart` UI:
+  - [ ] Replace current TabBar with vertical scrolling selection list + icons above labels.
+  - [ ] Add centered Start button with Play icon.
+  - [ ] Implement 2-column layout: selection/content + right Route Recommendation panel.
+- [ ] Implement category mapping:
+  - [ ] “Aktivitas” -> provider.startTracking('Lari')
+  - [ ] “Langkah” -> provider.startTracking('Jalan Kaki')
+  - [ ] “Air” -> water UI (no workout metrics)
+  - [ ] “Log Makanan” -> food log UI (no workout metrics)
+- [ ] Implement workout metrics overlay:
+  - [ ] Only visible/tracking after Start pressed.
+  - [ ] Metrics: Calories (kkal), Live Pace, Average Pace, Estimated Steps, Cycling Speed (or em dash), Elapsed Time.
+  - [ ] Values update from `ActivityProvider` getters.
+- [ ] Route Recommendation (best-effort heuristic):
+  - [ ] Use recent GPS trace / provider.activeRoute + current heading projection.
+  - [ ] Show 1 main recommended polyline + 2 alternates on the right panel.
+- [ ] Ensure existing Water and Food Log functionality still works.
+- [ ] Run `flutter analyze` and manually verify UI compilation.

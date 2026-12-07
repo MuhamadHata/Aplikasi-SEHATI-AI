@@ -16,6 +16,7 @@ import 'package:flutter/foundation.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 import 'filter_sinyal.dart';
 import 'gait_quality_index.dart';
+import '../l10n/app_l10n.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Enum Tipe Aktivitas dengan metadata
@@ -33,17 +34,17 @@ extension DetectedActivityExt on DetectedActivity {
   String get label {
     switch (this) {
       case DetectedActivity.stationary:
-        return 'Diam';
+        return trPair('Diam', 'Stationary');
       case DetectedActivity.walking:
-        return 'Berjalan';
+        return trPair('Berjalan', 'Walking');
       case DetectedActivity.running:
-        return 'Berlari';
+        return trPair('Berlari', 'Running');
       case DetectedActivity.cycling:
-        return 'Bersepeda';
+        return trPair('Bersepeda', 'Cycling');
       case DetectedActivity.shake:
-        return '⚠️ HP Digoyang';
+        return trPair('⚠️ HP Digoyang', '⚠️ Phone Shaken');
       case DetectedActivity.unknown:
-        return 'Mendeteksi...';
+        return trPair('Mendeteksi...', 'Detecting...');
     }
   }
 

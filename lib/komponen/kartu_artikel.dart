@@ -1,19 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:sehati_ai/inti/l10n/app_l10n.dart';
+import '../inti/tema/design_tokens.dart';
+import '../inti/tema/ui_komponen.dart';
 import '../layar/layar_detail_artikel.dart';
 
 import '../../inti/model/model.dart';
 
 class ArticleCard extends StatelessWidget {
   final Article article;
+  final bool inGrid;
 
-  const ArticleCard({super.key, required this.article});
+  const ArticleCard({super.key, required this.article, this.inGrid = false});
 
   @override
   Widget build(BuildContext context) {
+    final isEn = context.isEn;
     final color = Color(article.colorHex);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return GestureDetector(
+    return WarmClinicalTapScale(
       onTap: () {
         Navigator.push(
           context,
@@ -23,25 +28,13 @@ class ArticleCard extends StatelessWidget {
         );
       },
       child: Container(
-        width: 195,
-        margin: const EdgeInsets.only(right: 12),
+        width: inGrid ? double.infinity : 195,
+        margin: inGrid ? EdgeInsets.zero : const EdgeInsets.only(right: 12),
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: Theme.of(context)
-                .dividerColor
-                .withValues(alpha: isDark ? 0.15 : 0.08),
-          ),
-          boxShadow: isDark
-              ? []
-              : [
-                  BoxShadow(
-                    color: color.withValues(alpha: 0.06),
-                    blurRadius: 10,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
+          color: isDark ? AppColors.darkSurface : AppColors.surfaceContainer,
+          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+          border: Border.all(color: AppColors.borderColor(context)),
+          boxShadow: AppColors.subtleShadow(context),
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(12),
@@ -78,21 +71,19 @@ class ArticleCard extends StatelessWidget {
                       bottom: 8,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 7, vertical: 3),
+                            horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: color.withValues(alpha: 0.85),
-                          borderRadius: BorderRadius.circular(6),
+                          color: AppColors.primary.withValues(alpha: 0.90),
+                          borderRadius: BorderRadius.circular(AppTokens.radiusPill),
                         ),
                         child: Text(
-                          article.subtitle.toUpperCase(),
+                          _localizedSubtitle(article.subtitle, isEn),
                           style: const TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.w800,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
                             color: Colors.white,
-                            letterSpacing: 0.5,
                           ),
                           maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ),
@@ -110,7 +101,7 @@ class ArticleCard extends StatelessWidget {
                     children: [
                       // Title
                       Text(
-                        article.title,
+                        _localizedTitle(article.title, isEn),
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
@@ -136,7 +127,7 @@ class ArticleCard extends StatelessWidget {
                           ),
                           const SizedBox(width: 5),
                           Text(
-                            article.readTime,
+                            _localizedReadTime(article.readTime, isEn),
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w500,
@@ -161,6 +152,53 @@ class ArticleCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  String _localizedSubtitle(String subtitle, bool isEn) {
+    if (!isEn) return subtitle;
+    switch (subtitle.trim()) {
+      case 'Nutrisi & Gizi':
+        return 'Nutrition';
+      case 'Kebugaran':
+        return 'Fitness';
+      case 'Pemulihan Otot':
+        return 'Muscle Recovery';
+      case 'Hidrasi':
+        return 'Hydration';
+      case 'Kesehatan':
+        return 'Health';
+      default:
+        return subtitle;
+    }
+  }
+
+  String _localizedTitle(String title, bool isEn) {
+    if (!isEn) return title;
+    switch (title.trim()) {
+      case 'Nutrisi Penting: Superfood Pembentuk Otot dan Energi':
+        return 'Essential Nutrition: Muscle & Energy Superfoods';
+      case 'HIIT vs Lari Jarak Jauh: Mana yang Lebih Baik Bakar Lemak?':
+        return 'HIIT vs Long-Distance Running: Which Burns More Fat?';
+      case 'Pentingnya Tidur Malam Untuk Pemulihan Tubuh':
+        return 'The Importance of Night Sleep for Body Recovery';
+      case 'Rahasia Air Putih Sebagai Pembakar Lemak Alami':
+        return 'The Secret of Plain Water as a Natural Fat Burner';
+      case 'Mengenal Gizi Seimbang':
+        return 'Understanding Balanced Nutrition';
+      default:
+        return title;
+    }
+  }
+
+  String _localizedReadTime(String readTime, bool isEn) {
+    if (isEn) {
+      return readTime
+          .replaceAll(RegExp(r'\bmenit baca\b', caseSensitive: false), 'min read')
+          .replaceAll(RegExp(r'\bmenit\b', caseSensitive: false), 'min');
+    }
+    return readTime
+        .replaceAll(RegExp(r'\bmin read\b', caseSensitive: false), 'menit baca')
+        .replaceAll(RegExp(r'\bmin\b', caseSensitive: false), 'menit');
   }
 
   Widget _buildEmojiCover(Color color) {

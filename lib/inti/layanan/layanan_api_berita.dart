@@ -6,6 +6,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../model/model.dart';
+import '../l10n/app_l10n.dart';
 
 class NewsApiService {
   static const String _baseUrl = 'https://newsapi.org/v2';
@@ -30,7 +31,8 @@ class NewsApiService {
           // Skip articles that don't have a title or URL
           if (json['title'] == null || json['url'] == null) continue;
 
-          final String title = json['title'] ?? 'Berita Kesehatan';
+          final String title =
+              json['title'] ?? trPair('Berita Kesehatan', 'Health News');
           final String sourceName = json['source']?['name'] ?? 'NewsAPI';
           final String? imageUrl = json['urlToImage'];
           final String content = json['description'] ?? title;
@@ -46,8 +48,8 @@ class NewsApiService {
                 : cleanTitle,
             subtitle: sourceName,
             emoji: '📰',
-            readTime:
-                '3 min', // Estimated or hardcoded since API doesn't provide
+            readTime: trPair(
+                '3 menit', '3 min'), // Estimated since API doesn't provide
             colorHex: 0xFF2196F3,
             content: content,
             imageUrl: imageUrl,
@@ -70,14 +72,17 @@ class NewsApiService {
 
   static List<Article> _fallbackArticles() {
     return [
-      const Article(
+      Article(
         id: 1,
-        title: 'Mengenal Gizi Seimbang',
+        title: trPair('Mengenal Gizi Seimbang', 'Understanding Balanced Nutrition'),
         subtitle: 'SEHATI-AI Health',
         emoji: '🥗',
-        readTime: '3 menit',
+        readTime: trPair('3 menit', '3 min'),
         colorHex: 0xFF43E97B,
-        content: 'Gizi seimbang penting bagi kesehatan...',
+        content: trPair(
+          'Gizi seimbang penting bagi kesehatan...',
+          'Balanced nutrition is essential for your health...',
+        ),
         url: 'https://www.halodoc.com/artikel',
       ),
     ];

@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:provider/provider.dart';
 import '../../inti/tema/design_tokens.dart';
+import '../../inti/l10n/app_l10n.dart';
 import '../../penyedia/penyedia_aktivitas.dart';
 
 class SetupProfileScreen extends StatefulWidget {
@@ -74,20 +75,35 @@ class _SetupProfileScreenState extends State<SetupProfileScreen> {
   }
 
   String _formatDate(DateTime date) {
-    const months = [
-      'Januari',
-      'Februari',
-      'Maret',
-      'April',
-      'Mei',
-      'Juni',
-      'Juli',
-      'Agustus',
-      'September',
-      'Oktober',
-      'November',
-      'Desember'
-    ];
+    final months = AppL10n.isEnglish
+        ? const [
+            'January',
+            'February',
+            'March',
+            'April',
+            'May',
+            'June',
+            'July',
+            'August',
+            'September',
+            'October',
+            'November',
+            'December'
+          ]
+        : const [
+            'Januari',
+            'Februari',
+            'Maret',
+            'April',
+            'Mei',
+            'Juni',
+            'Juli',
+            'Agustus',
+            'September',
+            'Oktober',
+            'November',
+            'Desember'
+          ];
     return '${date.day} ${months[date.month - 1]} ${date.year}';
   }
 
@@ -99,14 +115,14 @@ class _SetupProfileScreenState extends State<SetupProfileScreen> {
       initialDate: initial,
       firstDate: DateTime(1910),
       lastDate: DateTime.now(),
-      helpText: 'PILIH TANGGAL LAHIR (ULANG TAHUN)',
-      confirmText: 'PILIH',
-      cancelText: 'BATAL',
+      helpText: tr('PILIH TANGGAL LAHIR (ULANG TAHUN)'),
+      confirmText: tr('PILIH'),
+      cancelText: tr('BATAL'),
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: Theme.of(context).colorScheme.copyWith(
-                  primary: const Color(0xFF0F52BA),
+                  primary: const Color(0xFF0D9488),
                 ),
           ),
           child: child!,
@@ -127,15 +143,18 @@ class _SetupProfileScreenState extends State<SetupProfileScreen> {
 
     if (wText.isEmpty || hText.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Mohon isi tinggi dan berat badan Anda')),
+        SnackBar(
+            content: Text(trPair('Mohon isi tinggi dan berat badan Anda',
+                'Please enter your height and weight'))),
       );
       return;
     }
 
     if (_birthDate == null || _age == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Mohon pilih tanggal lahir / ulang tahun Anda'),
+        SnackBar(
+          content: Text(trPair('Mohon pilih tanggal lahir / ulang tahun Anda',
+              'Please select your birth date / birthday')),
           backgroundColor: Colors.orange,
         ),
       );
@@ -148,8 +167,9 @@ class _SetupProfileScreenState extends State<SetupProfileScreen> {
 
     if (weight == null || height == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Masukkan angka tinggi dan berat yang valid')),
+        SnackBar(
+            content: Text(trPair('Masukkan angka tinggi dan berat yang valid',
+                'Please enter valid height and weight numbers'))),
       );
       return;
     }
@@ -157,8 +177,9 @@ class _SetupProfileScreenState extends State<SetupProfileScreen> {
     // ── Validasi Range ───────────────────────────────────────────────────────
     if (height < 100 || height > 250) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Tinggi badan harus antara 100–250 cm'),
+        SnackBar(
+          content: Text(trPair('Tinggi badan harus antara 100–250 cm',
+              'Height must be between 100–250 cm')),
           backgroundColor: Colors.orange,
         ),
       );
@@ -166,8 +187,9 @@ class _SetupProfileScreenState extends State<SetupProfileScreen> {
     }
     if (weight < 20 || weight > 300) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Berat badan harus antara 20–300 kg'),
+        SnackBar(
+          content: Text(trPair('Berat badan harus antara 20–300 kg',
+              'Weight must be between 20–300 kg')),
           backgroundColor: Colors.orange,
         ),
       );
@@ -175,8 +197,9 @@ class _SetupProfileScreenState extends State<SetupProfileScreen> {
     }
     if (age < 10 || age > 120) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Usia harus antara 10–120 tahun'),
+        SnackBar(
+          content: Text(trPair('Usia harus antara 10–120 tahun',
+              'Age must be between 10–120 years')),
           backgroundColor: Colors.orange,
         ),
       );
@@ -232,12 +255,14 @@ class _SetupProfileScreenState extends State<SetupProfileScreen> {
           }
         }
       } else {
-        throw Exception('Tidak ada user login aktif');
+        throw Exception(trPair('Tidak ada user login aktif', 'No active logged-in user'));
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Gagal menyimpan profil: $e')),
+          SnackBar(
+              content: Text(trPair(
+                  'Gagal menyimpan profil: $e', 'Failed to save profile: $e'))),
         );
       }
     } finally {
@@ -264,8 +289,9 @@ class _SetupProfileScreenState extends State<SetupProfileScreen> {
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 16),
-                const Text(
+                const TrText(
                   'Lengkapi Profil Anda',
+                  enText: 'Complete Your Profile',
                   style: TextStyle(
                     fontSize: 31,
                     fontWeight: FontWeight.w800,
@@ -275,7 +301,10 @@ class _SetupProfileScreenState extends State<SetupProfileScreen> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Untuk mendapatkan akurasi BMI, target kalori harian, dan rekomendasi personal dari SEHATI-AI, kami perlu data tubuh Anda.',
+                  context.trPair(
+                    'Untuk mendapatkan akurasi BMI, target kalori harian, dan rekomendasi personal dari SEHATI-AI, kami perlu data tubuh Anda.',
+                    'To get accurate BMI, daily calorie targets, and personalized recommendations from SEHATI-AI, we need your body metrics.',
+                  ),
                   style: TextStyle(
                     fontSize: 16,
                     color: Theme.of(context).textTheme.bodyMedium?.color,
@@ -285,10 +314,16 @@ class _SetupProfileScreenState extends State<SetupProfileScreen> {
                 const SizedBox(height: 48),
 
                 // Form
-                _buildInputField('Tinggi Badan (cm)', 'Contoh: 170',
-                    _heightCtrl, Icons.height),
+                _buildInputField(
+                    context.tr('Tinggi Badan (cm)'),
+                    context.trPair('Contoh: 170', 'Example: 170'),
+                    _heightCtrl,
+                    Icons.height),
                 const SizedBox(height: 16),
-                _buildInputField('Berat Badan (kg)', 'Contoh: 65', _weightCtrl,
+                _buildInputField(
+                    context.tr('Berat Badan (kg)'),
+                    context.trPair('Contoh: 65', 'Example: 65'),
+                    _weightCtrl,
                     Icons.monitor_weight_outlined),
                 _buildBirthDatePicker(context),
                 const SizedBox(height: 16),
@@ -296,7 +331,7 @@ class _SetupProfileScreenState extends State<SetupProfileScreen> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Jenis Kelamin',
+                    Text(context.tr('Jenis Kelamin'),
                         style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
@@ -340,7 +375,7 @@ class _SetupProfileScreenState extends State<SetupProfileScreen> {
                       items: ['Pria', 'Wanita'].map((String value) {
                         return DropdownMenuItem<String>(
                           value: value,
-                          child: Text(value),
+                          child: Text(context.tr(value)),
                         );
                       }).toList(),
                       onChanged: (newValue) {
@@ -375,8 +410,9 @@ class _SetupProfileScreenState extends State<SetupProfileScreen> {
                       child: _isLoading
                           ? const CircularProgressIndicator(
                               color: Colors.white, strokeWidth: 2)
-                          : const Text(
+                          : const TrText(
                               'Simpan & Mulai',
+                              enText: 'Save & Start',
                               style: TextStyle(
                                   fontSize: 20,
                                   fontWeight: FontWeight.w700,
@@ -450,7 +486,7 @@ class _SetupProfileScreenState extends State<SetupProfileScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Tanggal Lahir (Ulang Tahun)',
+          context.trPair('Tanggal Lahir (Ulang Tahun)', 'Birth Date (Birthday)'),
           style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w600,
@@ -488,7 +524,9 @@ class _SetupProfileScreenState extends State<SetupProfileScreen> {
                   child: Text(
                     _birthDate != null
                         ? _formatDate(_birthDate!)
-                        : 'Pilih Tanggal Lahir (Contoh: 15 Mei 1998)',
+                        : context.trPair(
+                            'Pilih Tanggal Lahir (Contoh: 15 Mei 1998)',
+                            'Select Birth Date (e.g. 15 May 1998)'),
                     style: TextStyle(
                       fontSize: 15,
                       color: _birthDate != null
@@ -515,7 +553,7 @@ class _SetupProfileScreenState extends State<SetupProfileScreen> {
                       ),
                     ),
                     child: Text(
-                      'Usia: $_age Thn',
+                      context.trPair('Usia: $_age Thn', 'Age: $_age Yrs'),
                       style: TextStyle(
                         color: theme.colorScheme.primary,
                         fontSize: 12,

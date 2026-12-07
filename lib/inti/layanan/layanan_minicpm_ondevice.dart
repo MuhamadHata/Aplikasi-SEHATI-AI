@@ -11,6 +11,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
+import '../l10n/app_l10n.dart';
 
 class MiniCpmVOnDeviceService {
   MiniCpmVOnDeviceService._();
@@ -28,10 +29,10 @@ class MiniCpmVOnDeviceService {
   static const String mmprojDownloadUrl =
       'https://huggingface.co/openbmb/MiniCPM-V-2_6-gguf/resolve/main/mmproj-model-f16.gguf';
 
-  bool _isEnabled = true;
+  bool _isEnabled = false;
   bool _isDownloading = false;
   double _downloadProgress = 0.0;
-  String _statusMessage = 'Siap digunakan';
+  String _statusMessage = trPair('Siap digunakan', 'Ready to use');
   String _localEndpoint = defaultLocalEndpoint;
   bool _isInitialized = false;
 
@@ -44,21 +45,35 @@ class MiniCpmVOnDeviceService {
   final ValueNotifier<double> downloadProgressNotifier =
       ValueNotifier<double>(0.0);
   final ValueNotifier<String> statusNotifier =
-      ValueNotifier<String>('Inisialisasi...');
+      ValueNotifier<String>(trPair('Inisialisasi...', 'Initializing...'));
+
+  static String _withLanguageDirective(String? systemPrompt) {
+    final directive = AppL10n.aiLanguageDirective();
+    if (systemPrompt == null || systemPrompt.trim().isEmpty) {
+      return directive;
+    }
+    return '${systemPrompt.trim()}\n\n$directive';
+  }
 
   Future<void> initialize() async {
     if (_isInitialized) return;
     try {
       final prefs = await SharedPreferences.getInstance();
-      _isEnabled = prefs.getBool(_prefEnabledKey) ?? true;
+      _isEnabled = prefs.getBool(_prefEnabledKey) ?? false;
       _localEndpoint =
           prefs.getString(_prefLocalEndpointKey) ?? defaultLocalEndpoint;
 
       final exists = await checkModelFilesExist();
       if (exists) {
-        _statusMessage = 'Model MiniCPM-V On-Device aktif & siap';
+        _statusMessage = trPair(
+          'Model MiniCPM-V On-Device aktif & siap',
+          'MiniCPM-V On-Device model active & ready',
+        );
       } else {
-        _statusMessage = 'Model MiniCPM-V belum diunduh (Cloud Fallback aktif)';
+        _statusMessage = trPair(
+          'Model MiniCPM-V belum diunduh (Cloud Fallback aktif)',
+          'MiniCPM-V model not downloaded yet (Cloud Fallback active)',
+        );
       }
       statusNotifier.value = _statusMessage;
       _isInitialized = true;
@@ -95,8 +110,11 @@ class MiniCpmVOnDeviceService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_prefEnabledKey, value);
     _statusMessage = value
-        ? 'MiniCPM-V On-Device diaktifkan'
-        : 'MiniCPM-V On-Device dinonaktifkan';
+        ? trPair('MiniCPM-V On-Device diaktifkan', 'MiniCPM-V On-Device enabled')
+        : trPair(
+            'MiniCPM-V On-Device dinonaktifkan',
+            'MiniCPM-V On-Device disabled',
+          );
     statusNotifier.value = _statusMessage;
   }
 
@@ -123,13 +141,12 @@ class MiniCpmVOnDeviceService {
       final base64Image = base64Encode(imageBytes);
       final formattedUrl = 'data:image/jpeg;base64,$base64Image';
 
-      final messages = <Map<String, dynamic>>[];
-      if (systemPrompt != null && systemPrompt.trim().isNotEmpty) {
-        messages.add({
+      final messages = <Map<String, dynamic>>[
+        {
           'role': 'system',
-          'content': systemPrompt.trim(),
-        });
-      }
+          'content': _withLanguageDirective(systemPrompt),
+        },
+      ];
 
       messages.add({
         'role': 'user',
@@ -186,10 +203,9 @@ class MiniCpmVOnDeviceService {
     await initialize();
 
     try {
-      final messages = <Map<String, dynamic>>[];
-      if (systemPrompt != null && systemPrompt.trim().isNotEmpty) {
-        messages.add({'role': 'system', 'content': systemPrompt.trim()});
-      }
+      final messages = <Map<String, dynamic>>[
+        {'role': 'system', 'content': _withLanguageDirective(systemPrompt)},
+      ];
       messages.add({'role': 'user', 'content': prompt});
 
       final uri = Uri.parse('$_localEndpoint/v1/chat/completions');
@@ -234,10 +250,12 @@ class MiniCpmVOnDeviceService {
     await initialize();
 
     try {
-      final requestMessages = <Map<String, dynamic>>[];
-      if (systemPrompt != null && systemPrompt.trim().isNotEmpty) {
-        requestMessages.add({'role': 'system', 'content': systemPrompt.trim()});
-      }
+      final requestMessages = <Map<String, dynamic>>[
+        {
+          'role': 'system',
+          'content': _withLanguageDirective(systemPrompt),
+        },
+      ];
       for (final m in messages) {
         final r = m['role']?.trim();
         final c = m['content']?.trim();
@@ -246,7 +264,7 @@ class MiniCpmVOnDeviceService {
         }
       }
 
-      if (requestMessages.isEmpty) return null;
+      if (requestMessages.length <= 1) return null;
 
       final uri = Uri.parse('$_localEndpoint/v1/chat/completions');
       final response = await http
@@ -287,7 +305,10 @@ class MiniCpmVOnDeviceService {
     if (_isDownloading) return false;
     _isDownloading = true;
     _downloadProgress = 0.0;
-    _statusMessage = 'Memulai pengunduhan model MiniCPM-V...';
+    _statusMessage = trPair(
+      'Memulai pengunduhan model MiniCPM-V...',
+      'Starting MiniCPM-V model download...',
+    );
     statusNotifier.value = _statusMessage;
     downloadProgressNotifier.value = 0.0;
 
@@ -297,55 +318,86 @@ class MiniCpmVOnDeviceService {
       final mmprojPath = '$modelDir/mmproj-minicpm-v-2_6.gguf';
 
       // 1. Download mmproj
-      _statusMessage = 'Mengunduh komponen Visual Projector (1/2)...';
+      _statusMessage = trPair(
+        'Mengunduh komponen Visual Projector (1/2)...',
+        'Downloading Visual Projector component (1/2)...',
+      );
       statusNotifier.value = _statusMessage;
       onProgress?.call(0.1, _statusMessage);
 
       final mmprojFile = File(mmprojPath);
       if (!await mmprojFile.exists()) {
         final client = http.Client();
-        final req = http.Request('GET', Uri.parse(mmprojDownloadUrl));
-        final res = await client.send(req);
-        final sink = mmprojFile.openWrite();
-        await res.stream.pipe(sink);
-        await sink.close();
+        try {
+          final req = http.Request('GET', Uri.parse(mmprojDownloadUrl));
+          final res = await client.send(req);
+          if (res.statusCode != 200) {
+            throw Exception('HTTP ${res.statusCode} downloading mmproj');
+          }
+          final sink = mmprojFile.openWrite();
+          await res.stream.pipe(sink);
+          await sink.close();
+        } finally {
+          client.close();
+        }
       }
 
       // 2. Download language backbone
-      _statusMessage = 'Mengunduh model bobot MiniCPM-V 2.6 (2/2)...';
+      _statusMessage = trPair(
+        'Mengunduh model bobot MiniCPM-V 2.6 (2/2)...',
+        'Downloading MiniCPM-V 2.6 model weights (2/2)...',
+      );
       statusNotifier.value = _statusMessage;
       onProgress?.call(0.3, _statusMessage);
 
       final modelFile = File(modelPath);
       if (!await modelFile.exists()) {
         final client = http.Client();
-        final req = http.Request('GET', Uri.parse(modelDownloadUrl));
-        final res = await client.send(req);
-        final totalLength = res.contentLength ?? 1800000000;
-        int received = 0;
+        try {
+          final req = http.Request('GET', Uri.parse(modelDownloadUrl));
+          final res = await client.send(req);
+          if (res.statusCode != 200) {
+            throw Exception('HTTP ${res.statusCode} downloading model');
+          }
+          final totalLength = res.contentLength ?? 1800000000;
+          int received = 0;
 
-        final sink = modelFile.openWrite();
-        await for (final chunk in res.stream) {
-          sink.add(chunk);
-          received += chunk.length;
-          final p = 0.3 + (received / totalLength) * 0.7;
-          _downloadProgress = p.clamp(0.0, 1.0);
-          downloadProgressNotifier.value = _downloadProgress;
-          onProgress?.call(_downloadProgress,
-              'Mengunduh: ${(_downloadProgress * 100).toStringAsFixed(1)}%');
+          final sink = modelFile.openWrite();
+          try {
+            await for (final chunk in res.stream) {
+              sink.add(chunk);
+              received += chunk.length;
+              final p = 0.3 + (received / totalLength) * 0.7;
+              _downloadProgress = p.clamp(0.0, 1.0);
+              downloadProgressNotifier.value = _downloadProgress;
+              onProgress?.call(
+                _downloadProgress,
+                '${trPair('Mengunduh', 'Downloading')}: ${(_downloadProgress * 100).toStringAsFixed(1)}%',
+              );
+            }
+          } finally {
+            await sink.close();
+          }
+        } finally {
+          client.close();
         }
-        await sink.close();
       }
 
       _downloadProgress = 1.0;
       downloadProgressNotifier.value = 1.0;
-      _statusMessage = 'Model MiniCPM-V siap digunakan 100% On-Device!';
+      _statusMessage = trPair(
+        'Model MiniCPM-V siap digunakan 100% On-Device!',
+        'MiniCPM-V model is 100% ready On-Device!',
+      );
       statusNotifier.value = _statusMessage;
       onProgress?.call(1.0, _statusMessage);
       _isDownloading = false;
       return true;
     } catch (e) {
-      _statusMessage = 'Gagal mengunduh model: $e';
+      _statusMessage = trPair(
+        'Gagal mengunduh model: $e',
+        'Failed to download model: $e',
+      );
       statusNotifier.value = _statusMessage;
       _isDownloading = false;
       debugPrint('[MiniCPM-V] Download error: $e');
@@ -361,7 +413,7 @@ class MiniCpmVOnDeviceService {
       if (await dir.exists()) {
         await dir.delete(recursive: true);
       }
-      _statusMessage = 'Model lokal dihapus';
+      _statusMessage = trPair('Model lokal dihapus', 'Local model deleted');
       statusNotifier.value = _statusMessage;
     } catch (e) {
       debugPrint('[MiniCPM-V] Delete error: $e');

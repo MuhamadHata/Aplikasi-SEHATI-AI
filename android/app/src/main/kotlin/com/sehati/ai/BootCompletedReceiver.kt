@@ -3,7 +3,10 @@ package com.sehati.ai
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.util.Log
+import com.sehati.ai.stepnotif.StepCounterForegroundService
+import com.sehati.ai.stepnotif.StepNotificationHelper
 
 /**
  * Boot Completed Receiver
@@ -17,10 +20,32 @@ class BootCompletedReceiver : BroadcastReceiver() {
             intent?.action == "android.intent.action.MY_PACKAGE_REPLACED") {
 
             context?.let { ctx ->
-                Log.d(TAG, "Boot completed, starting BootService...")
+                // Selalu tampilkan ulang notifikasi langkah persisten & layanan sensor jika aktif
+                if (StepNotificationHelper.isEnabled(ctx)) {
+                    StepNotificationHelper.ensureVisible(ctx)
+                    StepCounterForegroundService.startIfPermitted(ctx)
+                }
 
-                val serviceIntent = Intent(ctx, BootService::class.java)
-                ctx.startForegroundService(serviceIntent)
+                val prefs = ctx.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+                val isEnabled = prefs.getBoolean("flutter.bg_pedo_auto_start", false) ||
+                    prefs.getBoolean("flutter.bg_pedo_enabled", false) ||
+                    StepNotificationHelper.isEnabled(ctx)
+                if (!isEnabled) {
+                    Log.d(TAG, "Boot completed, pedometer auto-start disabled; skipping BootService")
+                    return
+                }
+
+                Log.d(TAG, "Boot completed, starting BootService...")
+                try {
+                    val serviceIntent = Intent(ctx, BootService::class.java)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        ctx.startForegroundService(serviceIntent)
+                    } else {
+                        ctx.startService(serviceIntent)
+                    }
+                } catch (e: Exception) {
+                    Log.w(TAG, "Unable to start BootService after boot: ${e.message}")
+                }
             }
         }
     }

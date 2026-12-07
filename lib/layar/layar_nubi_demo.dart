@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sehati_ai/inti/l10n/app_l10n.dart';
 import '../widget/nubi_mascot.dart';
 
 // ============================================================
@@ -18,72 +19,92 @@ class _NubiDemoScreenState extends State<NubiDemoScreen> {
 
   final Map<NubiPose, _PoseInfo> _poseInfoMap = {
     NubiPose.meditate: _PoseInfo(
-      label: 'Meditasi',
+      labelId: 'Meditasi',
+      labelEn: 'Meditation',
       icon: Icons.self_improvement_rounded,
-      description: 'Tenangkan pikiran\ndan jiwa',
+      descId: 'Tenangkan pikiran\ndan jiwa',
+      descEn: 'Calm your mind\nand soul',
       color: const Color(0xFF7FFFD4),
       bgColor: const Color(0xFFE8FFF8),
     ),
     NubiPose.run: _PoseInfo(
-      label: 'Berlari',
+      labelId: 'Berlari',
+      labelEn: 'Running',
       icon: Icons.directions_run_rounded,
-      description: 'Yuk olahraga\nsetiap hari!',
+      descId: 'Yuk olahraga\nsetiap hari!',
+      descEn: 'Let\'s exercise\nevery day!',
       color: const Color(0xFFFFD700),
       bgColor: const Color(0xFFFFFDE8),
     ),
     NubiPose.sleep: _PoseInfo(
-      label: 'Tidur',
+      labelId: 'Tidur',
+      labelEn: 'Sleep',
       icon: Icons.bedtime_rounded,
-      description: 'Tidur cukup\nuntuk kesehatan',
+      descId: 'Tidur cukup\nuntuk kesehatan',
+      descEn: 'Get enough sleep\nfor your health',
       color: const Color(0xFF87CEEB),
       bgColor: const Color(0xFFE8F4FF),
     ),
     NubiPose.study: _PoseInfo(
-      label: 'Belajar',
+      labelId: 'Belajar',
+      labelEn: 'Study',
       icon: Icons.menu_book_rounded,
-      description: 'Pelajari kebiasaan\nhidup sehat',
+      descId: 'Pelajari kebiasaan\nhidup sehat',
+      descEn: 'Learn healthy\nlifestyle habits',
       color: const Color(0xFFFFA500),
       bgColor: const Color(0xFFFFF4E8),
     ),
     NubiPose.success: _PoseInfo(
-      label: 'Sukses',
+      labelId: 'Sukses',
+      labelEn: 'Success',
       icon: Icons.emoji_events_rounded,
-      description: 'Target kesehatan\ntercapai!',
+      descId: 'Target kesehatan\ntercapai!',
+      descEn: 'Health goal\nachieved!',
       color: const Color(0xFFFFD700),
       bgColor: const Color(0xFFFFFAE8),
     ),
     NubiPose.wave: _PoseInfo(
-      label: 'Halo!',
+      labelId: 'Halo!',
+      labelEn: 'Hello!',
       icon: Icons.health_and_safety_rounded,
-      description: 'Selamat datang\ndi SEHATI!',
+      descId: 'Selamat datang\ndi SEHATI!',
+      descEn: 'Welcome\nto SEHATI!',
       color: const Color(0xFF98FB98),
       bgColor: const Color(0xFFEEFFEE),
     ),
     NubiPose.doctor: _PoseInfo(
-      label: 'Dokter',
+      labelId: 'Dokter',
+      labelEn: 'Doctor',
       icon: Icons.health_and_safety_rounded,
-      description: 'Konsultasi\nkesehatan',
+      descId: 'Konsultasi\nkesehatan',
+      descEn: 'Health\nconsultation',
       color: const Color(0xFFFF6B6B),
       bgColor: const Color(0xFFFFEEEE),
     ),
     NubiPose.drink: _PoseInfo(
-      label: 'Minum Air',
+      labelId: 'Minum Air',
+      labelEn: 'Drink Water',
       icon: Icons.water_drop_rounded,
-      description: 'Cukupi asupan\nair harianmu',
+      descId: 'Cukupi asupan\nair harianmu',
+      descEn: 'Meet your daily\nwater intake',
       color: const Color(0xFF87CEEB),
       bgColor: const Color(0xFFE8F8FF),
     ),
     NubiPose.eat: _PoseInfo(
-      label: 'Makan Sehat',
+      labelId: 'Makan Sehat',
+      labelEn: 'Eat Healthy',
       icon: Icons.eco_rounded,
-      description: 'Konsumsi buah\ndan sayuran',
+      descId: 'Konsumsi buah\ndan sayuran',
+      descEn: 'Eat fruits\nand vegetables',
       color: const Color(0xFFFF8C69),
       bgColor: const Color(0xFFFFF0EC),
     ),
     NubiPose.fit: _PoseInfo(
-      label: 'Fitness',
+      labelId: 'Fitness',
+      labelEn: 'Fitness',
       icon: Icons.fitness_center_rounded,
-      description: 'Jaga kebugaran\ntubuhmu',
+      descId: 'Jaga kebugaran\ntubuhmu',
+      descEn: 'Keep your body\nfit & active',
       color: const Color(0xFF90EE90),
       bgColor: const Color(0xFFEEFFEE),
     ),
@@ -91,13 +112,14 @@ class _NubiDemoScreenState extends State<NubiDemoScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isEn = context.isEn;
     if (_selectedPose != null) {
-      return _buildDetailView();
+      return _buildDetailView(context, isEn);
     }
-    return _buildGalleryView();
+    return _buildGalleryView(context, isEn);
   }
 
-  Widget _buildGalleryView() {
+  Widget _buildGalleryView(BuildContext context, bool isEn) {
     return Scaffold(
       backgroundColor: const Color(0xFFF0FFF8),
       appBar: AppBar(
@@ -126,7 +148,7 @@ class _NubiDemoScreenState extends State<NubiDemoScreen> {
                   ),
                 ),
                 Text(
-                  'Maskot SEHATI-AI',
+                  context.trPair('Maskot SEHATI-AI', 'SEHATI-AI Mascot'),
                   style: TextStyle(
                     fontSize: 11,
                     color: Colors.grey[600],
@@ -144,7 +166,8 @@ class _NubiDemoScreenState extends State<NubiDemoScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
             child: Text(
-              'Pilih pose untuk melihat animasi',
+              context.trPair('Pilih pose untuk melihat animasi',
+                  'Select a pose to preview animation'),
               style: TextStyle(
                 color: Colors.grey[600],
                 fontSize: 13,
@@ -152,22 +175,32 @@ class _NubiDemoScreenState extends State<NubiDemoScreen> {
             ),
           ),
           Expanded(
-            child: GridView.builder(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                childAspectRatio: 0.88,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-              ),
-              itemCount: NubiPose.values.length,
-              itemBuilder: (context, index) {
-                final pose = NubiPose.values[index];
-                final info = _poseInfoMap[pose]!;
-                return _NubiPoseCard(
-                  pose: pose,
-                  info: info,
-                  onTap: () => setState(() => _selectedPose = pose),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final aspectRatio = constraints.maxWidth < 360 ? 0.68 : 0.76;
+                return GridView.builder(
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    0,
+                    16,
+                    MediaQuery.paddingOf(context).bottom + 24,
+                  ),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    childAspectRatio: aspectRatio,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                  ),
+                  itemCount: NubiPose.values.length,
+                  itemBuilder: (context, index) {
+                    final pose = NubiPose.values[index];
+                    final info = _poseInfoMap[pose]!;
+                    return _NubiPoseCard(
+                      pose: pose,
+                      info: info,
+                      onTap: () => setState(() => _selectedPose = pose),
+                    );
+                  },
                 );
               },
             ),
@@ -177,7 +210,7 @@ class _NubiDemoScreenState extends State<NubiDemoScreen> {
     );
   }
 
-  Widget _buildDetailView() {
+  Widget _buildDetailView(BuildContext context, bool isEn) {
     final pose = _selectedPose!;
     final info = _poseInfoMap[pose]!;
 
@@ -204,31 +237,49 @@ class _NubiDemoScreenState extends State<NubiDemoScreen> {
           ),
           onPressed: () => setState(() => _selectedPose = null),
         ),
-        title: Text(
-          '${info.icon} ${info.label}',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: Color.lerp(info.color, Colors.black, 0.4),
-            fontSize: 20,
-          ),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              info.icon,
+              size: 20,
+              color: Color.lerp(info.color, Colors.black, 0.4),
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                info.label(isEn),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: Color.lerp(info.color, Colors.black, 0.4),
+                  fontSize: 19,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
-      body: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          // Main animated mascot
-          Center(
-            child: NubiMascot(
-              pose: pose,
-              size: 220,
-              autoPlay: true,
-            ),
-          ),
-          const SizedBox(height: 24),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              // Main animated mascot (skala aman di layar 320dp+)
+              Center(
+                child: NubiMascot(
+                  pose: pose,
+                  size: (MediaQuery.sizeOf(context).width * 0.46).clamp(130.0, 200.0),
+                  autoPlay: true,
+                ),
+              ),
+              const SizedBox(height: 24),
 
-          // Info card
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 32),
+              // Info card
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.all(20),
@@ -252,7 +303,7 @@ class _NubiDemoScreenState extends State<NubiDemoScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    info.label,
+                    info.label(isEn),
                     style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
@@ -261,7 +312,7 @@ class _NubiDemoScreenState extends State<NubiDemoScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    info.description,
+                    info.description(isEn),
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 14,
@@ -319,7 +370,9 @@ class _NubiDemoScreenState extends State<NubiDemoScreen> {
               ),
             ],
           ),
-        ],
+          ],
+        ),
+      ),
       ),
     );
   }
@@ -330,18 +383,25 @@ class _NubiDemoScreenState extends State<NubiDemoScreen> {
 // ============================================================
 
 class _PoseInfo {
-  final String label;
+  final String labelId;
+  final String labelEn;
   final IconData icon;
-  final String description;
+  final String descId;
+  final String descEn;
   final Color color;
   final Color bgColor;
   const _PoseInfo({
-    required this.label,
+    required this.labelId,
+    required this.labelEn,
     required this.icon,
-    required this.description,
+    required this.descId,
+    required this.descEn,
     required this.color,
     required this.bgColor,
   });
+
+  String label(bool isEn) => isEn ? labelEn : labelId;
+  String description(bool isEn) => isEn ? descEn : descId;
 }
 
 class _NubiPoseCard extends StatelessWidget {
@@ -357,6 +417,7 @@ class _NubiPoseCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isEn = context.isEn;
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -390,7 +451,7 @@ class _NubiPoseCard extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              info.label,
+              info.label(isEn),
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.bold,
@@ -409,33 +470,54 @@ class _AnimationBadge extends StatelessWidget {
   final NubiPose pose;
   const _AnimationBadge({required this.color, required this.pose});
 
-  String get _animDesc {
+  String _animDesc(bool isEn) {
     switch (pose) {
       case NubiPose.meditate:
-        return 'Float • Glow Pulse • Orbit Particles';
+        return isEn
+            ? 'Float • Glow Pulse • Orbit Particles'
+            : 'Melayang • Denyut Cahaya • Partikel Orbit';
       case NubiPose.run:
-        return 'Bounce • Tilt • Sparkles';
+        return isEn
+            ? 'Bounce • Tilt • Sparkles'
+            : 'Memantul • Miring • Kilauan';
       case NubiPose.sleep:
-        return 'Gentle Rock • ZZZ Float';
+        return isEn
+            ? 'Gentle Rock • ZZZ Float'
+            : 'Ayunan Lembut • ZZZ Melayang';
       case NubiPose.study:
-        return 'Soft Bob • Star Pulse';
+        return isEn
+            ? 'Soft Bob • Star Pulse'
+            : 'Gerak Lembut • Denyut Bintang';
       case NubiPose.success:
-        return 'Scale Bounce • Confetti';
+        return isEn
+            ? 'Scale Bounce • Confetti'
+            : 'Pantulan Skala • Konfeti';
       case NubiPose.wave:
-        return 'Swing • Diamond Sparkles';
+        return isEn
+            ? 'Swing • Diamond Sparkles'
+            : 'Mengayun • Kilau Berlian';
       case NubiPose.doctor:
-        return 'Float • Heartbeat ECG';
+        return isEn
+            ? 'Float • Heartbeat ECG'
+            : 'Melayang • Detak ECG';
       case NubiPose.drink:
-        return 'Tilt • Water Droplets';
+        return isEn
+            ? 'Tilt • Water Droplets'
+            : 'Miring • Tetesan Air';
       case NubiPose.eat:
-        return 'Bite Bob • Food Shine';
+        return isEn
+            ? 'Bite Bob • Food Shine'
+            : 'Gerak Kunyah • Kilau Makanan';
       case NubiPose.fit:
-        return 'Curl Up-Down • Energy Burst';
+        return isEn
+            ? 'Curl Up-Down • Energy Burst'
+            : 'Angkat Beban • Ledakan Energi';
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final isEn = context.isEn;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
@@ -450,7 +532,7 @@ class _AnimationBadge extends StatelessWidget {
           const SizedBox(width: 6),
           Flexible(
             child: Text(
-              _animDesc,
+              _animDesc(isEn),
               style: TextStyle(
                 fontSize: 10,
                 color: Color.lerp(color, Colors.black, 0.35),

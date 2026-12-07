@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/services.dart' show rootBundle;
+import '../l10n/app_l10n.dart';
 
 class BeautyDatasetInsight {
   final int acneSampleCount;
@@ -11,13 +12,36 @@ class BeautyDatasetInsight {
     required this.acneScarSampleCount,
   });
 
-  String get promptContext => '''
+  String get promptContext {
+    if (acneSampleCount == 0 && acneScarSampleCount == 0) {
+      return AppL10n.isEnglish
+          ? '''
+VISUAL SCREENING GUIDANCE FOR SEHATI-AI BEAUTY:
+- Carefully distinguish active acne (inflamed papules, pustules, redness, active comedones) from post-acne marks/scars (dark/red hyperpigmentation, mild atrophic texture).
+- Remain conservative and only report what is clearly visible in the photo.
+'''
+          : '''
+PANDUAN SKRINING VISUAL SEHATI-AI BEAUTY:
+- Pisahkan dengan cermat antara jerawat aktif (papul/pustul meradang, komedo meradang, kemerahan aktif) dengan bekas jerawat (noda kehitaman/kemerahan pasca-jerawat, tekstur bopeng ringan).
+- Tetap konservatif dan hanya laporkan kondisi yang benar-benar tampak jelas pada foto.
+''';
+    }
+    return AppL10n.isEnglish
+        ? '''
+LOCAL DATASET REFERENCE FOR SEHATI-AI BEAUTY:
+- The "jerawat" (active acne) folder contains around $acneSampleCount sample images referencing active acne, inflamed comedones, and facial redness/inflammation patterns.
+- The "bekas jerawat" (acne scars) folder contains around $acneScarSampleCount sample images referencing post-acne dark/red marks and mild atrophic texture.
+- Prioritize separating these two conditions: active acne vs post-acne marks/scars.
+- Use this dataset as supporting visual reference, remain conservative, and only report what is clearly visible in the photo.
+'''
+        : '''
 REFERENSI DATASET LOKAL SEHATI-AI BEAUTY:
 - Folder "jerawat" memuat sekitar $acneSampleCount contoh gambar untuk referensi jerawat aktif, komedo meradang, dan pola kemerahan/peradangan wajah.
 - Folder "bekas jerawat" memuat sekitar $acneScarSampleCount contoh gambar untuk referensi noda pasca-jerawat, bekas kemerahan/kehitaman, dan tekstur bopeng ringan.
 - Prioritaskan pemisahan dua kondisi ini: jerawat aktif vs bekas jerawat.
 - Gunakan dataset ini sebagai referensi visual pendukung, tetapi tetap konservatif dan hanya laporkan yang benar-benar tampak di foto.
 ''';
+  }
 }
 
 class BeautyDatasetService {

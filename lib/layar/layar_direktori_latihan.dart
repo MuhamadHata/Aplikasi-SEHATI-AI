@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:sehati_ai/inti/l10n/app_l10n.dart';
 import '../inti/model/model_latihan.dart';
+import '../inti/model/basis_data_latihan_lokal.dart';
 import '../../inti/tema/design_tokens.dart';
 import '../inti/layanan/layanan_api_latihan.dart';
 import '../komponen/kartu_latihan.dart';
@@ -28,6 +30,40 @@ class _ExerciseDirectoryScreenState extends State<ExerciseDirectoryScreen> {
     _initData();
   }
 
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<ExerciseModel> _localExercisesFallback({String? bodyPart, String? query}) {
+    Iterable<LocalExercise> list = LocalExerciseDatabase.all;
+    if (bodyPart != null && bodyPart.isNotEmpty && bodyPart != 'all') {
+      final bp = bodyPart.toLowerCase();
+      list = list.where((e) => e.bodyPart.toLowerCase() == bp);
+    }
+    if (query != null && query.isNotEmpty) {
+      final q = query.toLowerCase();
+      list = list.where((e) =>
+          e.name.toLowerCase().contains(q) ||
+          e.nameId.toLowerCase().contains(q) ||
+          e.target.toLowerCase().contains(q) ||
+          e.bodyPart.toLowerCase().contains(q));
+    }
+    return list
+        .map((e) => ExerciseModel(
+              id: e.id,
+              name: e.displayName,
+              bodyPart: e.bodyPart,
+              equipment: e.equipment,
+              gifUrl: e.gifUrl.contains('/search') ? '' : e.gifUrl,
+              target: e.target,
+              secondaryMuscles: e.secondaryMuscles,
+              instructions: e.displayInstructions,
+            ))
+        .toList();
+  }
+
   Future<void> _initData() async {
     setState(() {
       _isLoading = true;
@@ -48,10 +84,18 @@ class _ExerciseDirectoryScreenState extends State<ExerciseDirectoryScreen> {
           _isLoading = false;
         });
       }
-    } catch (e) {
+    } catch (_) {
+      // Fallback mulus ke database latihan lokal agar direktori tetap berfungsi 100%
+      final localParts = LocalExerciseDatabase.all
+          .map((e) => e.bodyPart)
+          .toSet()
+          .toList()
+        ..sort();
       if (mounted) {
         setState(() {
-          _errorMessage = "Gagal memuat data: ${e.toString()}";
+          _bodyParts = ['all', ...localParts];
+          _exercises = _localExercisesFallback();
+          _errorMessage = null;
           _isLoading = false;
         });
       }
@@ -81,10 +125,11 @@ class _ExerciseDirectoryScreenState extends State<ExerciseDirectoryScreen> {
           _isLoading = false;
         });
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         setState(() {
-          _errorMessage = "Gagal memfilter: ${e.toString()}";
+          _exercises = _localExercisesFallback(bodyPart: part);
+          _errorMessage = null;
           _isLoading = false;
         });
       }
@@ -113,10 +158,11 @@ class _ExerciseDirectoryScreenState extends State<ExerciseDirectoryScreen> {
           _isLoading = false;
         });
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         setState(() {
-          _errorMessage = "Tidak ditemukan atau error: ${e.toString()}";
+          _exercises = _localExercisesFallback(query: query);
+          _errorMessage = null;
           _isLoading = false;
         });
       }
@@ -134,6 +180,7 @@ class _ExerciseDirectoryScreenState extends State<ExerciseDirectoryScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) {
+        final _ = ctx.isEn;
         return SafeArea(
           top: false,
           child: Container(
@@ -176,10 +223,32 @@ class _ExerciseDirectoryScreenState extends State<ExerciseDirectoryScreen> {
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(12),
-                  child: Image.network(
-                    exercise.gifUrl,
-                    fit: BoxFit.contain,
-                  ),
+                  child: exercise.gifUrl.isNotEmpty
+                      ? Image.network(
+                          exercise.gifUrl,
+                          fit: BoxFit.contain,
+                          loadingBuilder: (_, child, progress) {
+                            if (progress == null) return child;
+                            return const Center(
+                                child: CircularProgressIndicator());
+                          },
+                          errorBuilder: (_, __, ___) => Center(
+                            child: Icon(
+                              Icons.fitness_center_rounded,
+                              size: 64,
+                              color: theme.colorScheme.primary
+                                  .withValues(alpha: 0.45),
+                            ),
+                          ),
+                        )
+                      : Center(
+                          child: Icon(
+                            Icons.fitness_center_rounded,
+                            size: 64,
+                            color: theme.colorScheme.primary
+                                .withValues(alpha: 0.45),
+                          ),
+                        ),
                 ),
               ),
               const SizedBox(height: 16),
@@ -190,7 +259,7 @@ class _ExerciseDirectoryScreenState extends State<ExerciseDirectoryScreen> {
                 runSpacing: 8,
                 children: [
                   Chip(
-                    label: Text(exercise.bodyPart),
+                    label: Text(exercise.displayBodyPart),
                     backgroundColor:
                         AppColors.primaryLight.withValues(alpha: 0.1),
                     labelStyle: const TextStyle(
@@ -199,14 +268,14 @@ class _ExerciseDirectoryScreenState extends State<ExerciseDirectoryScreen> {
                     side: BorderSide.none,
                   ),
                   Chip(
-                    label: Text(exercise.target),
+                    label: Text(exercise.displayTarget),
                     backgroundColor: Colors.orange.withValues(alpha: 0.1),
                     labelStyle: const TextStyle(
                         color: Colors.orange, fontWeight: FontWeight.bold),
                     side: BorderSide.none,
                   ),
                   Chip(
-                    label: Text(exercise.equipment),
+                    label: Text(exercise.displayEquipment),
                     backgroundColor: Colors.purple.withValues(alpha: 0.1),
                     labelStyle: const TextStyle(
                         color: Colors.purple, fontWeight: FontWeight.bold),
@@ -216,8 +285,9 @@ class _ExerciseDirectoryScreenState extends State<ExerciseDirectoryScreen> {
               ),
 
               const SizedBox(height: 24),
-              const Text(
+              const TrText(
                 'INSTRUKSI',
+                enText: 'INSTRUCTIONS',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
@@ -269,6 +339,7 @@ class _ExerciseDirectoryScreenState extends State<ExerciseDirectoryScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final _ = context.isEn;
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
@@ -278,8 +349,9 @@ class _ExerciseDirectoryScreenState extends State<ExerciseDirectoryScreen> {
           icon: Icon(Icons.arrow_back_ios, color: theme.colorScheme.onSurface),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Text(
+        title: TrText(
           'Kamus Latihan',
+          enText: 'Exercise Directory',
           style: TextStyle(
             fontFamily: 'Poppins',
             fontWeight: FontWeight.w700,
@@ -297,7 +369,7 @@ class _ExerciseDirectoryScreenState extends State<ExerciseDirectoryScreen> {
             child: TextField(
               controller: _searchController,
               decoration: InputDecoration(
-                hintText: 'Cari latihan...',
+                hintText: context.trPair('Cari latihan...', 'Search exercises...'),
                 prefixIcon: Icon(Icons.search, color: theme.hintColor),
                 suffixIcon: IconButton(
                   icon: Icon(Icons.clear, color: theme.hintColor),
@@ -333,7 +405,7 @@ class _ExerciseDirectoryScreenState extends State<ExerciseDirectoryScreen> {
                   padding: const EdgeInsets.only(right: 8),
                   child: ChoiceChip(
                     label: Text(
-                      part.toUpperCase(),
+                      ExerciseModel.localizeBodyPart(part).toUpperCase(),
                       style: TextStyle(
                         color: isSelected ? Colors.white : theme.hintColor,
                         fontWeight: FontWeight.bold,
@@ -378,20 +450,28 @@ class _ExerciseDirectoryScreenState extends State<ExerciseDirectoryScreen> {
                       )
                     : _exercises.isEmpty
                         ? Center(
-                            child: Text(
+                            child: TrText(
                               'Tidak ada latihan ditemukan.',
+                              enText: 'No exercises found.',
                               style: TextStyle(color: theme.hintColor),
                             ),
                           )
                         : GridView.builder(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 24, vertical: 16),
+                            padding: EdgeInsets.fromLTRB(
+                              20,
+                              16,
+                              20,
+                              MediaQuery.paddingOf(context).bottom + 24,
+                            ),
                             gridDelegate:
-                                const SliverGridDelegateWithFixedCrossAxisCount(
+                                SliverGridDelegateWithFixedCrossAxisCount(
                               crossAxisCount: 2,
-                              crossAxisSpacing: 16,
-                              mainAxisSpacing: 16,
-                              childAspectRatio: 0.75,
+                              crossAxisSpacing: 14,
+                              mainAxisSpacing: 14,
+                              childAspectRatio:
+                                  MediaQuery.sizeOf(context).width < 360
+                                      ? 0.66
+                                      : 0.72,
                             ),
                             itemCount: _exercises.length,
                             itemBuilder: (context, index) {

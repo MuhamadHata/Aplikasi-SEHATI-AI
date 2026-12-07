@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sehati_ai/inti/l10n/app_l10n.dart';
 import '../inti/tema/design_tokens.dart';
 import '../inti/layanan/layanan_feedback_ai.dart';
 
@@ -25,6 +26,7 @@ Future<bool> tampilkanDialogKoreksiNutrisi(
   final result = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     backgroundColor: Colors.transparent,
     builder: (_) => _DialogKoreksiNutrisi(
       foodName: foodName,
@@ -95,6 +97,35 @@ class _DialogKoreksiNutrisiState extends State<_DialogKoreksiNutrisi>
     '3 buah',
   ];
 
+  static const Map<String, String> _categoryEn = {
+    'Umum': 'General',
+    'Minuman': 'Beverages',
+    'Buah': 'Fruits',
+    'Sayur': 'Vegetables',
+    'Nasi & Karbohidrat': 'Rice & Carbs',
+    'Daging & Protein': 'Meat & Protein',
+    'Seafood': 'Seafood',
+    'Telur': 'Eggs',
+    'Susu & Dairy': 'Milk & Dairy',
+    'Mie & Pasta': 'Noodles & Pasta',
+    'Kue & Snack': 'Cakes & Snacks',
+  };
+
+  static const Map<String, String> _quantityPresetEn = {
+    '1 potong': '1 pc',
+    '2 potong': '2 pcs',
+    '3 potong': '3 pcs',
+    '1 piring': '1 plate',
+    '2 piring': '2 plates',
+    '1 porsi': '1 serving',
+    '2 porsi': '2 servings',
+    '1 gelas': '1 glass',
+    '2 gelas': '2 glasses',
+    '1 buah': '1 piece',
+    '2 buah': '2 pieces',
+    '3 buah': '3 pieces',
+  };
+
   @override
   void initState() {
     super.initState();
@@ -111,7 +142,8 @@ class _DialogKoreksiNutrisiState extends State<_DialogKoreksiNutrisi>
     }
 
     _nameCtrl = TextEditingController(text: name);
-    _servingCtrl = TextEditingController(text: p['serving'] ?? '1 porsi');
+    _servingCtrl = TextEditingController(
+        text: p['serving'] ?? trPair('1 porsi', '1 serving'));
     _quantityCtrl = TextEditingController(text: '$quantity');
     _calCtrl = TextEditingController(text: '${(p['calories'] as num?)?.toInt() ?? 0}');
     _protCtrl = TextEditingController(text: '${(p['protein'] as num?)?.toDouble() ?? 0.0}');
@@ -194,7 +226,7 @@ class _DialogKoreksiNutrisiState extends State<_DialogKoreksiNutrisi>
       // Extract unit dari serving
       final serving = _servingCtrl.text.trim();
       final unitMatch = RegExp(r'^\d+\s*(\w+)').firstMatch(serving);
-      final unit = unitMatch?.group(1) ?? 'porsi';
+      final unit = unitMatch?.group(1) ?? trPair('porsi', 'serving');
       fullName = '$quantity $unit $name';
     }
 
@@ -274,7 +306,10 @@ class _DialogKoreksiNutrisiState extends State<_DialogKoreksiNutrisi>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Koreksi Data Makanan',
+                          context.trPair(
+                            'Koreksi Data Makanan',
+                            'Correct Food Data',
+                          ),
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
@@ -283,7 +318,10 @@ class _DialogKoreksiNutrisiState extends State<_DialogKoreksiNutrisi>
                           ),
                         ),
                         Text(
-                          'Perbaiki data AI untuk pembelajaran berkelanjutan',
+                          context.trPair(
+                            'Perbaiki data AI untuk pembelajaran berkelanjutan',
+                            'Refine AI data for continual learning',
+                          ),
                           style: TextStyle(
                             fontSize: 12,
                             color: onSurface.withValues(alpha: 0.6),
@@ -313,10 +351,10 @@ class _DialogKoreksiNutrisiState extends State<_DialogKoreksiNutrisi>
                 labelColor: Colors.white,
                 unselectedLabelColor: onSurface.withValues(alpha: 0.6),
                 dividerHeight: 0,
-                tabs: const [
-                  Tab(text: '📝 Info'),
-                  Tab(text: '🍽️ Porsi'),
-                  Tab(text: '📊 Nutrisi'),
+                tabs: [
+                  Tab(text: context.trPair('📝 Info', '📝 Info')),
+                  Tab(text: context.trPair('🍽️ Porsi', '🍽️ Portion')),
+                  Tab(text: context.trPair('📊 Nutrisi', '📊 Nutrition')),
                 ],
               ),
             ),
@@ -338,7 +376,14 @@ class _DialogKoreksiNutrisiState extends State<_DialogKoreksiNutrisi>
 
             // ── Action buttons ────────────────────────────────────────
             Container(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+              padding: EdgeInsets.fromLTRB(
+                20,
+                12,
+                20,
+                MediaQuery.paddingOf(context).bottom +
+                    MediaQuery.viewInsetsOf(context).bottom +
+                    16,
+              ),
               decoration: BoxDecoration(
                 color: theme.scaffoldBackgroundColor,
                 boxShadow: [
@@ -360,7 +405,7 @@ class _DialogKoreksiNutrisiState extends State<_DialogKoreksiNutrisi>
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      child: const Text('Batal'),
+                      child: const TrText('Batal', enText: 'Cancel'),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -390,8 +435,9 @@ class _DialogKoreksiNutrisiState extends State<_DialogKoreksiNutrisi>
                               children: [
                                 Text('🧠', style: TextStyle(fontSize: 16)),
                                 SizedBox(width: 8),
-                                Text(
+                                TrText(
                                   'Simpan Koreksi',
+                                  enText: 'Save Correction',
                                   style: TextStyle(
                                     fontWeight: FontWeight.w700,
                                     fontSize: 15,
@@ -417,20 +463,23 @@ class _DialogKoreksiNutrisiState extends State<_DialogKoreksiNutrisi>
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
       children: [
         // Nama Makanan
-        _buildSectionTitle('Nama Makanan'),
+        _buildSectionTitle(context.trPair('Nama Makanan', 'Food Name')),
         const SizedBox(height: 8),
         TextFormField(
           controller: _nameCtrl,
           textCapitalization: TextCapitalization.words,
           decoration: _inputDecoration(
-            'Contoh: Martabak Telur, Nasi Goreng',
+            context.trPair(
+              'Contoh: Martabak Telur, Nasi Goreng',
+              'Example: Savory Martabak, Fried Rice',
+            ),
             theme,
           ),
         ),
         const SizedBox(height: 20),
 
         // Kategori
-        _buildSectionTitle('Kategori'),
+        _buildSectionTitle(context.trPair('Kategori', 'Category')),
         const SizedBox(height: 8),
         Container(
           height: 42,
@@ -448,7 +497,10 @@ class _DialogKoreksiNutrisiState extends State<_DialogKoreksiNutrisi>
               items: _categories.map((cat) {
                 return DropdownMenuItem(
                   value: cat,
-                  child: Text(cat, style: const TextStyle(fontSize: 14)),
+                  child: Text(
+                    context.trPair(cat, _categoryEn[cat] ?? cat),
+                    style: const TextStyle(fontSize: 14),
+                  ),
                 );
               }).toList(),
               onChanged: (value) {
@@ -462,14 +514,17 @@ class _DialogKoreksiNutrisiState extends State<_DialogKoreksiNutrisi>
         const SizedBox(height: 20),
 
         // Bahan Makanan
-        _buildSectionTitle('Bahan Makanan'),
+        _buildSectionTitle(context.trPair('Bahan Makanan', 'Ingredients')),
         const SizedBox(height: 8),
         Row(
           children: [
             Expanded(
               child: TextFormField(
                 controller: _ingredientCtrl,
-                decoration: _inputDecoration('Tambah bahan...', theme),
+                decoration: _inputDecoration(
+                  context.trPair('Tambah bahan...', 'Add ingredient...'),
+                  theme,
+                ),
                 onFieldSubmitted: (_) => _addIngredient(),
               ),
             ),
@@ -505,7 +560,10 @@ class _DialogKoreksiNutrisiState extends State<_DialogKoreksiNutrisi>
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-              'Contoh: Tepung, Telur, Minyak, Gula',
+              context.trPair(
+                'Contoh: Tepung, Telur, Minyak, Gula',
+                'Example: Flour, Egg, Oil, Sugar',
+              ),
               style: TextStyle(
                 fontSize: 12,
                 color: onSurface.withValues(alpha: 0.5),
@@ -523,7 +581,9 @@ class _DialogKoreksiNutrisiState extends State<_DialogKoreksiNutrisi>
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
       children: [
         // Kuantitas Selector
-        _buildSectionTitle('Jumlah Porsi / Kuantitas'),
+        _buildSectionTitle(
+          context.trPair('Jumlah Porsi / Kuantitas', 'Servings / Quantity'),
+        ),
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(16),
@@ -567,7 +627,10 @@ class _DialogKoreksiNutrisiState extends State<_DialogKoreksiNutrisi>
               ),
               const SizedBox(height: 8),
               Text(
-                'Jumlah item/porsi makanan',
+                context.trPair(
+                  'Jumlah item/porsi makanan',
+                  'Number of food items/servings',
+                ),
                 style: TextStyle(
                   fontSize: 12,
                   color: onSurface.withValues(alpha: 0.5),
@@ -579,15 +642,20 @@ class _DialogKoreksiNutrisiState extends State<_DialogKoreksiNutrisi>
         const SizedBox(height: 16),
 
         // Quick presets
-        _buildSectionTitle('Preset Cepat'),
+        _buildSectionTitle(context.trPair('Preset Cepat', 'Quick Presets')),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: _quantityPresets.map((preset) {
-            final isSelected = _quantityCtrl.text == preset;
+            final label = context.trPair(
+              preset,
+              _quantityPresetEn[preset] ?? preset,
+            );
+            final isSelected =
+                _quantityCtrl.text == label || _quantityCtrl.text == preset;
             return InkWell(
-              onTap: () => _selectQuantityPreset(preset),
+              onTap: () => _selectQuantityPreset(label),
               borderRadius: BorderRadius.circular(20),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -599,7 +667,7 @@ class _DialogKoreksiNutrisiState extends State<_DialogKoreksiNutrisi>
                   ),
                 ),
                 child: Text(
-                  preset,
+                  label,
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -613,12 +681,15 @@ class _DialogKoreksiNutrisiState extends State<_DialogKoreksiNutrisi>
         const SizedBox(height: 20),
 
         // Serving Size
-        _buildSectionTitle('Ukuran Porsi'),
+        _buildSectionTitle(context.trPair('Ukuran Porsi', 'Serving Size')),
         const SizedBox(height: 8),
         TextFormField(
           controller: _servingCtrl,
           decoration: _inputDecoration(
-            'Contoh: 1 piring (250g), 2 potong (100g)',
+            context.trPair(
+              'Contoh: 1 piring (250g), 2 potong (100g)',
+              'Example: 1 plate (250g), 2 pcs (100g)',
+            ),
             theme,
           ),
         ),
@@ -637,8 +708,12 @@ class _DialogKoreksiNutrisiState extends State<_DialogKoreksiNutrisi>
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Nutrisi yang diinput adalah untuk $_quantityCtrl.text porsi. '
-                  'AI akan mengkalikan nilai ini dengan jumlah porsi.',
+                  context.trPair(
+                    'Nutrisi yang diinput adalah untuk ${_quantityCtrl.text} porsi. '
+                    'AI akan mengkalikan nilai ini dengan jumlah porsi.',
+                    'Entered nutrition is for ${_quantityCtrl.text} serving(s). '
+                    'AI will multiply these values by the serving count.',
+                  ),
                   style: const TextStyle(fontSize: 12),
                 ),
               ),
@@ -667,9 +742,12 @@ class _DialogKoreksiNutrisiState extends State<_DialogKoreksiNutrisi>
               Text('⚡', style: TextStyle(fontSize: 18)),
               SizedBox(width: 8),
               Expanded(
-                child: Text(
+                child: TrText(
                   'Isi nilai nutrisi untuk 1 porsi makanan. '
                   'AI akan mengkalikan dengan jumlah porsi.',
+                  enText:
+                      'Enter nutrition values for 1 serving. '
+                      'AI will multiply by the serving count.',
                   style: TextStyle(fontSize: 12),
                 ),
               ),
@@ -683,9 +761,9 @@ class _DialogKoreksiNutrisiState extends State<_DialogKoreksiNutrisi>
           children: [
             Expanded(
               child: _NutrisiField(
-                label: '🔥 Kalori',
+                label: context.trPair('🔥 Kalori', '🔥 Calories'),
                 controller: _calCtrl,
-                unit: 'kkal',
+                unit: context.trPair('kkal', 'kcal'),
                 isInt: true,
                 theme: theme,
               ),
@@ -693,7 +771,7 @@ class _DialogKoreksiNutrisiState extends State<_DialogKoreksiNutrisi>
             const SizedBox(width: 12),
             Expanded(
               child: _NutrisiField(
-                label: '💪 Protein',
+                label: context.trPair('💪 Protein', '💪 Protein'),
                 controller: _protCtrl,
                 unit: 'g',
                 theme: theme,
@@ -705,7 +783,7 @@ class _DialogKoreksiNutrisiState extends State<_DialogKoreksiNutrisi>
           children: [
             Expanded(
               child: _NutrisiField(
-                label: '🌾 Karbohidrat',
+                label: context.trPair('🌾 Karbohidrat', '🌾 Carbs'),
                 controller: _carbCtrl,
                 unit: 'g',
                 theme: theme,
@@ -714,7 +792,7 @@ class _DialogKoreksiNutrisiState extends State<_DialogKoreksiNutrisi>
             const SizedBox(width: 12),
             Expanded(
               child: _NutrisiField(
-                label: '🥑 Lemak',
+                label: context.trPair('🥑 Lemak', '🥑 Fat'),
                 controller: _fatCtrl,
                 unit: 'g',
                 theme: theme,
@@ -726,7 +804,7 @@ class _DialogKoreksiNutrisiState extends State<_DialogKoreksiNutrisi>
           children: [
             Expanded(
               child: _NutrisiField(
-                label: '🌿 Serat',
+                label: context.trPair('🌿 Serat', '🌿 Fiber'),
                 controller: _fiberCtrl,
                 unit: 'g',
                 theme: theme,
@@ -735,7 +813,7 @@ class _DialogKoreksiNutrisiState extends State<_DialogKoreksiNutrisi>
             const SizedBox(width: 12),
             Expanded(
               child: _NutrisiField(
-                label: '🍬 Gula Total',
+                label: context.trPair('🍬 Gula Total', '🍬 Total Sugar'),
                 controller: _sugarCtrl,
                 unit: 'g',
                 theme: theme,
@@ -747,7 +825,7 @@ class _DialogKoreksiNutrisiState extends State<_DialogKoreksiNutrisi>
           children: [
             Expanded(
               child: _NutrisiField(
-                label: '☕ Kafein',
+                label: context.trPair('☕ Kafein', '☕ Caffeine'),
                 controller: _cafCtrl,
                 unit: 'mg',
                 isInt: true,
@@ -764,7 +842,10 @@ class _DialogKoreksiNutrisiState extends State<_DialogKoreksiNutrisi>
         Padding(
           padding: const EdgeInsets.only(top: 8),
           child: Text(
-            '💡 Gula = Gula tambahan + Gula alami. Teh manis ~30g, Nasi = 0g',
+            context.trPair(
+              '💡 Gula = Gula tambahan + Gula alami. Teh manis ~30g, Nasi = 0g',
+              '💡 Sugar = Added sugar + Natural sugar. Sweet tea ~30g, Rice = 0g',
+            ),
             style: TextStyle(
               fontSize: 11,
               color: theme.colorScheme.onSurface.withValues(alpha: 0.5),

@@ -21,6 +21,8 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/intl.dart';
+import 'konfigurasi_layanan_latar.dart';
+import '../l10n/app_l10n.dart';
 
 // ─── Konstanta ───────────────────────────────────────────────────────────────
 const _chPedometer = 'sehati_pedometer_bg';
@@ -29,7 +31,6 @@ const _keyBgLastTotal = 'bg_pedo_last_total';
 const _keyBgPassive = 'bg_pedo_passive';
 const _keyBgDate = 'bg_pedo_date';
 const _keyUserPrefix = 'bg_user_prefix';
-const _keyBgAutoStart = 'bg_pedo_auto_start';
 const _keyBgLastGpsSteps = 'bg_pedo_last_gps_steps';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -352,10 +353,13 @@ class PedometerBackgroundService {
     // Main pedometer channel (low importance - no sound)
     await plugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>()
-      ?.createNotificationChannel(const AndroidNotificationChannel(
+      ?.createNotificationChannel(AndroidNotificationChannel(
         _channelId,
-        'Penghitung Langkah',
-        description: 'Menghitung langkah kaki secara real-time',
+        trPair('Penghitung Langkah', 'Step Counter'),
+        description: trPair(
+          'Menghitung langkah kaki secara real-time',
+          'Counts your steps in real time',
+        ),
         importance: Importance.low,
         playSound: false,
         enableVibration: false,
@@ -365,10 +369,13 @@ class PedometerBackgroundService {
     // Milestone channel (high importance - with sound)
     await plugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>()
-      ?.createNotificationChannel(const AndroidNotificationChannel(
+      ?.createNotificationChannel(AndroidNotificationChannel(
         _channelMilestoneId,
-        'Pencapaian Langkah',
-        description: 'Notifikasi pencapaian target langkah',
+        trPair('Pencapaian Langkah', 'Step Achievements'),
+        description: trPair(
+          'Notifikasi pencapaian target langkah',
+          'Notifications for step goal milestones',
+        ),
         importance: Importance.high,
         playSound: true,
         enableVibration: true,
@@ -379,33 +386,17 @@ class PedometerBackgroundService {
   /// Start continuous step tracking
   static Future<void> startContinuousTracking({
     required String userPrefix,
+    int? stepTarget,
   }) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_keyUserPrefix, userPrefix);
-    await prefs.setBool(_keyBgAutoStart, true);
-    await prefs.setBool('bg_pedo_enabled', true);
-
-    // Start the background service if not running
-    final service = FlutterBackgroundService();
-    final isRunning = await service.isRunning();
-    if (!isRunning) {
-      await service.startService();
-    }
-    service.invoke('startPedometer', {'prefix': userPrefix});
-
-    debugPrint('[PedometerBG] Continuous tracking started for: $userPrefix');
+    await BackgroundServiceConfig.startContinuousPedometerTracking(
+      userPrefix: userPrefix,
+      stepTarget: stepTarget,
+    );
   }
 
   /// Stop continuous step tracking
   static Future<void> stopContinuousTracking() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_keyBgAutoStart, false);
-    await prefs.setBool('bg_pedo_enabled', false);
-
-    final service = FlutterBackgroundService();
-    service.invoke('stopPedometer');
-
-    debugPrint('[PedometerBG] Continuous tracking stopped');
+    await BackgroundServiceConfig.stopContinuousPedometerTracking();
   }
 
   /// Sync step count from sensor to SharedPreferences
@@ -532,12 +523,18 @@ void onStartPedometer(ServiceInstance service) async {
   ));
 
   // Create notification channels
+  final initPrefs = await SharedPreferences.getInstance();
+  AppL10n.setLanguageCode(initPrefs.getString('app_language') ?? 'id');
+
   await plugin.resolvePlatformSpecificImplementation<
       AndroidFlutterLocalNotificationsPlugin>()
-    ?.createNotificationChannel(const AndroidNotificationChannel(
+    ?.createNotificationChannel(AndroidNotificationChannel(
       _chPedometer,
-      'Penghitung Langkah Aktif',
-      description: 'Menghitung langkah kaki secara real-time',
+      trPair('Penghitung Langkah Aktif', 'Active Step Counter'),
+      description: trPair(
+        'Menghitung langkah kaki secara real-time',
+        'Counts your steps in real time',
+      ),
       importance: Importance.low,
       playSound: false,
       enableVibration: false,
@@ -546,10 +543,13 @@ void onStartPedometer(ServiceInstance service) async {
 
   await plugin.resolvePlatformSpecificImplementation<
       AndroidFlutterLocalNotificationsPlugin>()
-    ?.createNotificationChannel(const AndroidNotificationChannel(
+    ?.createNotificationChannel(AndroidNotificationChannel(
       _chPedometerMilestone,
-      'Pencapaian Langkah',
-      description: 'Notifikasi pencapaian target langkah',
+      trPair('Pencapaian Langkah', 'Step Achievements'),
+      description: trPair(
+        'Notifikasi pencapaian target langkah',
+        'Notifications for step goal milestones',
+      ),
       importance: Importance.high,
       playSound: true,
       enableVibration: true,
@@ -571,52 +571,79 @@ void onStartPedometer(ServiceInstance service) async {
     if (service is! AndroidServiceInstance) return;
 
     final prefs = await SharedPreferences.getInstance();
-    final target = prefs.getInt('${userPrefix}stepTarget') ??
+    try {
+      await prefs.reload();
+    } catch (_) {}
+    AppL10n.setLanguageCode(prefs.getString('app_language') ?? 'id');
+    final target = prefs.getInt('bg_step_target') ??
+        prefs.getInt('${userPrefix}stepTarget') ??
         prefs.getInt('global_step_target') ??
-        10000;
-    final progress = (steps / target * 100).clamp(0, 100).round();
+        2000;
+    final remaining = (target - steps) > 0 ? (target - steps) : 0;
+    final formatter =
+        NumberFormat.decimalPattern(AppL10n.isEnglish ? 'en_US' : 'id_ID');
+    final notifTitle = remaining > 0
+        ? trPair(
+            '${formatter.format(remaining)} langkah lagi',
+            '${formatter.format(remaining)} steps to go',
+          )
+        : trPair('Target langkah tercapai', 'Step goal reached');
+    final cal = (steps * 0.04).round();
+    final notifBody = trPair(
+      '${formatter.format(steps)} / ${formatter.format(target)} langkah • ${formatter.format(cal)} kkal terbuang',
+      '${formatter.format(steps)} / ${formatter.format(target)} steps • ${formatter.format(cal)} kcal burned',
+    );
 
     service.setForegroundNotificationInfo(
-      title: '👟 SEHATI-AI Langkah Aktif',
-      content: '$steps langkah ($progress% target)',
+      title: notifTitle,
+      content: notifBody,
     );
   }
 
-  Future<void> showMilestoneFn(int milestone) async {
+  Future<void> showMilestoneFn(int milestone, {bool isTarget = false}) async {
+    final prefs = await SharedPreferences.getInstance();
+    AppL10n.setLanguageCode(prefs.getString('app_language') ?? 'id');
+    final formatter =
+        NumberFormat.decimalPattern(AppL10n.isEnglish ? 'en_US' : 'id_ID');
+    final formattedMilestone = formatter.format(milestone);
+
     String title;
     String body;
-    String emoji;
 
-    if (milestone >= 20000) {
-      emoji = '🔥';
-      title = 'Super Aktiv!';
-      body = '$milestone langkah! Kamu超级活跃！';
+    if (isTarget) {
+      title = trPair('Target Harian Tercapai!', 'Daily Goal Reached!');
+      body = trPair(
+        '$formattedMilestone langkah hari ini tercapai. Tubuhmu berterima kasih!',
+        '$formattedMilestone steps reached today. Your body thanks you!',
+      );
     } else if (milestone >= 15000) {
-      emoji = '🌟';
-      title = 'Luar Biasa!';
-      body = '$milestone langkah - luar biasa!';
-    } else if (milestone >= 10000) {
-      emoji = '🏆';
-      title = 'Target Tercapai!';
-      body = '🎊 10.000 langkah hari ini!';
-    } else if (milestone >= 5000) {
-      emoji = '⭐';
-      title = 'Setengah jalan!';
-      body = '$milestone langkah - terus semangat!';
+      title = trPair('Pencapaian Luar Biasa!', 'Outstanding Achievement!');
+      body = trPair(
+        '$formattedMilestone langkah - kebugaranmu luar biasa!',
+        '$formattedMilestone steps - your fitness is amazing!',
+      );
+    } else if (milestone == 5000) {
+      title = trPair('Setengah Perjalanan!', 'Halfway There!');
+      body = trPair(
+        '$formattedMilestone langkah - terus melangkah!',
+        '$formattedMilestone steps - keep walking!',
+      );
     } else {
-      emoji = '🎉';
-      title = 'Pencapaian!';
-      body = '$milestone langkah tercapai!';
+      title = trPair('Pencapaian Langkah!', 'Step Milestone!');
+      body = trPair(
+        '$formattedMilestone langkah tercapai hari ini!',
+        '$formattedMilestone steps reached today!',
+      );
     }
 
     await plugin.show(
       milestone,
-      '$emoji $title',
+      title,
       body,
-      const NotificationDetails(
+      NotificationDetails(
         android: AndroidNotificationDetails(
           _chPedometerMilestone,
-          'Pencapaian Langkah',
+          trPair('Pencapaian Langkah', 'Step Achievements'),
           importance: Importance.high,
           priority: Priority.high,
           icon: '@mipmap/ic_launcher',
@@ -627,12 +654,19 @@ void onStartPedometer(ServiceInstance service) async {
   }
 
   Future<void> checkMilestonesFn(int steps, Set<int> milestones) async {
-    const allMilestones = [2500, 5000, 7500, 10000, 12500, 15000, 20000];
+    final prefs = await SharedPreferences.getInstance();
+    final target = prefs.getInt('bg_step_target') ??
+        prefs.getInt('${userPrefix}stepTarget') ??
+        prefs.getInt('global_step_target') ??
+        2000;
+    final allMilestones = <int>{2500, 5000, 7500, 10000, 12500, 15000, 20000};
+    allMilestones.add(target);
+    final sorted = allMilestones.toList()..sort();
 
-    for (final m in allMilestones) {
+    for (final m in sorted) {
       if (steps >= m && !milestones.contains(m)) {
         milestones.add(m);
-        await showMilestoneFn(m);
+        await showMilestoneFn(m, isTarget: m == target);
       }
     }
   }

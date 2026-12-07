@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'design_tokens.dart';
+import '../l10n/app_l10n.dart';
 
 /// ─────────────────────────────────────────────────────────────────────────────
 ///  SKELETON LOADER — placeholder yang bentuk & radius persis mirip komponen asli
@@ -291,13 +292,14 @@ class ErrorState extends StatelessWidget {
   const ErrorState({
     super.key,
     required this.message,
-    this.retryLabel = 'Coba Lagi',
+    this.retryLabel,
     this.onRetry,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final effectiveRetryLabel = retryLabel ?? context.trPair('Coba Lagi', 'Try Again');
 
     return Center(
       child: Padding(
@@ -323,7 +325,7 @@ class ErrorState extends StatelessWidget {
             if (onRetry != null)
               FilledButton(
                 onPressed: onRetry,
-                child: Text(retryLabel!),
+                child: Text(effectiveRetryLabel),
               ),
           ],
         ),
@@ -489,5 +491,391 @@ class UiStateWrapper<T> extends StatelessWidget {
     }
 
     return builder(context, data as T);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+//  WARM CLINICAL MOTION & SURFACE PRIMITIVES (60 FPS + Reduced Motion Aware)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/// Tactile press scale (0.97 over 100ms), hardware-accelerated & reduced-motion aware.
+class WarmClinicalTapScale extends StatefulWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final double minHeight;
+
+  const WarmClinicalTapScale({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.minHeight = AppTokens.touchMin,
+  });
+
+  @override
+  State<WarmClinicalTapScale> createState() => _WarmClinicalTapScaleState();
+}
+
+class _WarmClinicalTapScaleState extends State<WarmClinicalTapScale> {
+  bool _pressed = false;
+
+  void _setPressed(bool v) {
+    if (!mounted || widget.onTap == null) return;
+    if (_pressed != v) setState(() => _pressed = v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    return GestureDetector(
+      onTap: widget.onTap,
+      onTapDown: widget.onTap != null ? (_) => _setPressed(true) : null,
+      onTapUp: widget.onTap != null ? (_) => _setPressed(false) : null,
+      onTapCancel: widget.onTap != null ? () => _setPressed(false) : null,
+      behavior: HitTestBehavior.opaque,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: widget.minHeight),
+        child: AnimatedScale(
+          scale: (!reducedMotion && _pressed) ? AppTokens.pressScale : 1.0,
+          duration: reducedMotion ? Duration.zero : AppTokens.pressAnim,
+          curve: AppTokens.easeState,
+          child: widget.child,
+        ),
+      ),
+    );
+  }
+}
+
+/// Calibrated stagger entrance: translateY(8px -> 0) + opacity(0 -> 1), max 5 items.
+/// Respects MediaQuery.disableAnimationsOf(context) (prefers-reduced-motion).
+class WarmClinicalEntrance extends StatefulWidget {
+  final Widget child;
+  final int index;
+
+  const WarmClinicalEntrance({
+    super.key,
+    required this.child,
+    this.index = 0,
+  });
+
+  @override
+  State<WarmClinicalEntrance> createState() => _WarmClinicalEntranceState();
+}
+
+class _WarmClinicalEntranceState extends State<WarmClinicalEntrance>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+  late final Animation<double> _opacity;
+  late final Animation<Offset> _slide;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: AppTokens.entranceAnim,
+    );
+    final curved = CurvedAnimation(parent: _ctrl, curve: AppTokens.easeEnter);
+    _opacity = Tween<double>(begin: 0.0, end: 1.0).animate(curved);
+    _slide = Tween<Offset>(
+      begin: const Offset(0, AppTokens.riseOffset),
+      end: Offset.zero,
+    ).animate(curved);
+
+    final delayMs = (widget.index.clamp(0, 4)) * AppTokens.staggerStep.inMilliseconds;
+    if (delayMs == 0) {
+      _ctrl.forward();
+    } else {
+      Future<void>.delayed(Duration(milliseconds: delayMs), () {
+        if (mounted) _ctrl.forward();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return widget.child;
+    }
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (context, child) {
+        return Opacity(
+          opacity: _opacity.value,
+          child: Transform.translate(
+            offset: _slide.value,
+            child: child,
+          ),
+        );
+      },
+      child: widget.child,
+    );
+  }
+}
+
+/// Warm Clinical surface card: #FFFFFF, 1px solid #E4E8E5, subtle shadow, 12px radius, hugs content.
+class WarmClinicalCard extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final VoidCallback? onTap;
+
+  const WarmClinicalCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(AppTokens.medium),
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final card = Container(
+      width: double.infinity,
+      padding: padding,
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkSurface : AppColors.surfaceContainer,
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        border: Border.all(color: AppColors.borderColor(context), width: 1),
+        boxShadow: AppColors.subtleShadow(context),
+      ),
+      child: child,
+    );
+    if (onTap != null) {
+      return WarmClinicalTapScale(
+        onTap: onTap,
+        minHeight: AppTokens.touchMin,
+        child: card,
+      );
+    }
+    return card;
+  }
+}
+
+/// Semantic pill badge (radius 9999px ONLY for small status indicators).
+class WarmClinicalStatusPill extends StatelessWidget {
+  final String label;
+  final Color textColor;
+  final Color backgroundColor;
+  final IconData? icon;
+
+  const WarmClinicalStatusPill({
+    super.key,
+    required this.label,
+    this.textColor = AppColors.success,
+    this.backgroundColor = AppColors.successLight,
+    this.icon,
+  });
+
+  factory WarmClinicalStatusPill.normal({required String label, IconData? icon}) =>
+      WarmClinicalStatusPill(
+        label: label,
+        textColor: AppColors.success,
+        backgroundColor: AppColors.successLight,
+        icon: icon,
+      );
+
+  factory WarmClinicalStatusPill.warning({required String label, IconData? icon}) =>
+      WarmClinicalStatusPill(
+        label: label,
+        textColor: AppColors.warning,
+        backgroundColor: AppColors.warningLight,
+        icon: icon,
+      );
+
+  factory WarmClinicalStatusPill.critical({required String label, IconData? icon}) =>
+      WarmClinicalStatusPill(
+        label: label,
+        textColor: AppColors.error,
+        backgroundColor: AppColors.errorLight,
+        icon: icon,
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final fg = isDark ? Color.lerp(textColor, Colors.white, 0.35)! : textColor;
+    final bg = isDark ? textColor.withValues(alpha: 0.20) : backgroundColor;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(AppTokens.radiusPill),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 13, color: fg),
+            const SizedBox(width: 4),
+          ],
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: fg,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Animated linear progress bar (0 -> target over 600ms, Cubic(0.22, 1, 0.36, 1)).
+class WarmClinicalProgressBar extends StatelessWidget {
+  final double value;
+  final Color? color;
+  final double height;
+
+  const WarmClinicalProgressBar({
+    super.key,
+    required this.value,
+    this.color,
+    this.height = 8,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final clamped = value.clamp(0.0, 1.0);
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    final fg = color ?? Theme.of(context).colorScheme.primary;
+    final bg = AppColors.borderColor(context);
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppTokens.radiusPill),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween<double>(
+          begin: reducedMotion ? clamped : 0.0,
+          end: clamped,
+        ),
+        duration: reducedMotion ? Duration.zero : AppTokens.dataMotionAnim,
+        curve: AppTokens.easeEnter,
+        builder: (context, v, _) {
+          return LinearProgressIndicator(
+            value: v,
+            minHeight: height,
+            backgroundColor: bg,
+            valueColor: AlwaysStoppedAnimation<Color>(fg),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Gentle Warm Clinical skeleton shimmer (#E4E8E5 -> #F0F2F0), calming alternative to spinners.
+class WarmClinicalShimmer extends StatefulWidget {
+  final double height;
+  final double width;
+  final double radius;
+
+  const WarmClinicalShimmer({
+    super.key,
+    this.height = 14,
+    this.width = double.infinity,
+    this.radius = AppTokens.radiusSm,
+  });
+
+  @override
+  State<WarmClinicalShimmer> createState() => _WarmClinicalShimmerState();
+}
+
+class _WarmClinicalShimmerState extends State<WarmClinicalShimmer>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final base = isDark ? AppColors.darkBorder : AppColors.skeletonBase;
+    final highlight = isDark ? AppColors.darkSurfaceAlt : AppColors.skeletonHighlight;
+
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return Container(
+        width: widget.width,
+        height: widget.height,
+        decoration: BoxDecoration(
+          color: base,
+          borderRadius: BorderRadius.circular(widget.radius),
+        ),
+      );
+    }
+
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (context, _) {
+        final t = _ctrl.value;
+        return Container(
+          width: widget.width,
+          height: widget.height,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(widget.radius),
+            gradient: LinearGradient(
+              begin: Alignment(-1.5 + 3.0 * t, 0),
+              end: Alignment(-0.5 + 3.0 * t, 0),
+              colors: [base, highlight, base],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Smooth count-up numeric display (600ms, Cubic(0.22, 1, 0.36, 1)) with tabular figures.
+class WarmClinicalCounter extends StatelessWidget {
+  final int value;
+  final String Function(int) formatter;
+  final TextStyle? style;
+
+  const WarmClinicalCounter({
+    super.key,
+    required this.value,
+    required this.formatter,
+    this.style,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    final effectiveStyle = (style ?? const TextStyle()).copyWith(
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    if (reducedMotion) {
+      return Text(formatter(value), style: effectiveStyle);
+    }
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: value.toDouble()),
+      duration: AppTokens.dataMotionAnim,
+      curve: AppTokens.easeEnter,
+      builder: (context, v, _) {
+        return Text(formatter(v.round()), style: effectiveStyle);
+      },
+    );
   }
 }

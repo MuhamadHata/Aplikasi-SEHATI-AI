@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../inti/tema/design_tokens.dart';
 
 class RingProgress extends StatelessWidget {
   final double size;
@@ -29,8 +30,9 @@ class RingProgress extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final effectiveColor = color ?? Theme.of(context).colorScheme.primary;
-    final effectiveBg = backgroundColor ??
-        Theme.of(context).dividerColor.withValues(alpha: 0.15);
+    final effectiveBg = backgroundColor ?? AppColors.borderColor(context);
+    final clamped = progress.clamp(0.0, 1.0);
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
 
     return SizedBox(
       width: size,
@@ -38,15 +40,27 @@ class RingProgress extends StatelessWidget {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          CustomPaint(
-            size: Size(size, size),
-            painter: _RingPainter(
-              progress: progress.clamp(0.0, 1.0),
-              color: effectiveColor,
-              gradient: gradient,
-              backgroundColor: effectiveBg,
-              strokeWidth: strokeWidth,
+          TweenAnimationBuilder<double>(
+            tween: Tween<double>(
+              begin: reducedMotion ? clamped : 0.0,
+              end: clamped,
             ),
+            duration: reducedMotion
+                ? Duration.zero
+                : AppTokens.dataMotionAnim,
+            curve: AppTokens.easeEnter,
+            builder: (context, animatedValue, _) {
+              return CustomPaint(
+                size: Size(size, size),
+                painter: _RingPainter(
+                  progress: animatedValue,
+                  color: effectiveColor,
+                  gradient: gradient,
+                  backgroundColor: effectiveBg,
+                  strokeWidth: strokeWidth,
+                ),
+              );
+            },
           ),
           if (child != null) child!,
         ],

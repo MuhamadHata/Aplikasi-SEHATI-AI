@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../inti/l10n/app_l10n.dart';
 import '../inti/model/aging_score.dart';
 import '../inti/tema/design_tokens.dart';
 import '../penyedia/penyedia_aktivitas.dart';
@@ -70,12 +71,43 @@ class _LifestyleAgingScoreScreenState extends State<LifestyleAgingScoreScreen> {
     return const Color(0xFFEF4444);
   }
 
-  String _scoreLabel(int score) {
-    if (score >= 80) return 'Luar Biasa! 🌟';
-    if (score >= 65) return 'Baik 👍';
-    if (score >= 50) return 'Cukup ✅';
-    if (score >= 30) return 'Perlu Perbaikan ⚠️';
-    return 'Kritis – Ubah Gaya Hidup 🚨';
+  String _scoreLabel(BuildContext context, int score) {
+    if (score >= 80) return context.trPair('Luar Biasa! 🌟', 'Excellent! 🌟');
+    if (score >= 65) return context.trPair('Baik 👍', 'Good 👍');
+    if (score >= 50) return context.trPair('Cukup ✅', 'Fair ✅');
+    if (score >= 30) {
+      return context.trPair('Perlu Perbaikan ⚠️', 'Needs Improvement ⚠️');
+    }
+    return context.trPair(
+      'Kritis – Ubah Gaya Hidup 🚨',
+      'Critical – Change Lifestyle 🚨',
+    );
+  }
+
+  String _translateDeduction(BuildContext context, String d) {
+    if (!context.isEn) return d;
+    switch (d) {
+      case '-25: merokok aktif':
+        return '-25: active smoking';
+      case '-12: sering terpapar asap rokok':
+        return '-12: frequent secondhand smoke exposure';
+      case '-15: aktivitas fisik < 150 menit/minggu':
+        return '-15: physical activity < 150 min/week';
+      case '-15: minuman manis ≥ 1x/hari':
+        return '-15: sugary drinks ≥ 1x/day';
+      case '-8: minuman manis 3-6x/minggu':
+        return '-8: sugary drinks 3-6x/week';
+      case '-15: BMI obesitas (≥ 30)':
+        return '-15: obese BMI (≥ 30)';
+      case '-8: BMI overweight (25-29.9)':
+        return '-8: overweight BMI (25-29.9)';
+      case '-10: istirahat kurang':
+        return '-10: insufficient sleep';
+      case '-10: stres tidak terkelola':
+        return '-10: unmanaged stress';
+      default:
+        return d;
+    }
   }
 
   @override
@@ -88,20 +120,21 @@ class _LifestyleAgingScoreScreenState extends State<LifestyleAgingScoreScreen> {
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: theme.scaffoldBackgroundColor,
-        title: Text('Rumus Aging Score',
+        title: Text(
+            context.trPair('Rumus Aging Score', 'Aging Score Formula'),
             style: TextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w800,
                 color: theme.textTheme.titleLarge?.color)),
         actions: [
           IconButton(
-            tooltip: 'Sumber',
+            tooltip: context.trPair('Sumber', 'Sources'),
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => const ReferencesScreen(
-                  tags: ['cerdik', 'aging', 'activity', 'sugar', 'diabetes'],
-                  title: 'Sumber: Aging Score',
+                builder: (_) => ReferencesScreen(
+                  tags: const ['cerdik', 'aging', 'activity', 'sugar', 'diabetes'],
+                  title: trPair('Sumber: Aging Score', 'Sources: Aging Score'),
                 ),
               ),
             ),
@@ -110,7 +143,12 @@ class _LifestyleAgingScoreScreenState extends State<LifestyleAgingScoreScreen> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          16,
+          16,
+          24 + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
           // Definisi
           Container(
@@ -124,15 +162,21 @@ class _LifestyleAgingScoreScreenState extends State<LifestyleAgingScoreScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                const TrText(
                   'Tentang Aging Score',
+                  enText: 'About Aging Score',
                   style: TextStyle(fontWeight: FontWeight.w900),
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Skor transparan berbasis kebiasaan hidup (bukan usia biologis/diagnosis). '
-                  'Skor mulai dari 100 lalu dikurangi berdasarkan faktor risiko gaya hidup '
-                  'sesuai pedoman CERDIK dari Kemenkes RI.',
+                  context.trPair(
+                    'Skor transparan berbasis kebiasaan hidup (bukan usia biologis/diagnosis). '
+                        'Skor mulai dari 100 lalu dikurangi berdasarkan faktor risiko gaya hidup '
+                        'sesuai pedoman CERDIK dari Kemenkes RI.',
+                    'A transparent habit-based score (not biological age or a diagnosis). '
+                        'It starts at 100 and deducts penalties based on lifestyle risk factors '
+                        'aligned with Indonesian MoH CERDIK guidelines.',
+                  ),
                   style: TextStyle(
                     height: 1.4,
                     color: theme.colorScheme.onSurface.withValues(alpha: 0.75),
@@ -159,7 +203,10 @@ class _LifestyleAgingScoreScreenState extends State<LifestyleAgingScoreScreen> {
             },
           ),
           _SwitchRow(
-            label: 'Istirahat cukup (≥7 jam/hari)',
+            label: context.trPair(
+              'Istirahat cukup (≥7 jam/hari)',
+              'Adequate sleep (≥7 hrs/day)',
+            ),
             value: _sleepAdequate,
             onChanged: (v) {
               setState(() => _sleepAdequate = v);
@@ -167,7 +214,7 @@ class _LifestyleAgingScoreScreenState extends State<LifestyleAgingScoreScreen> {
             },
           ),
           _SwitchRow(
-            label: 'Stres terkelola',
+            label: context.trPair('Stres terkelola', 'Stress managed'),
             value: _stressManaged,
             onChanged: (v) {
               setState(() => _stressManaged = v);
@@ -176,7 +223,10 @@ class _LifestyleAgingScoreScreenState extends State<LifestyleAgingScoreScreen> {
           ),
           const SizedBox(height: 10),
           _SliderRow(
-            label: 'Aktivitas fisik intensitas sedang (menit/minggu)',
+            label: context.trPair(
+              'Aktivitas fisik intensitas sedang (menit/minggu)',
+              'Moderate physical activity (min/week)',
+            ),
             value: _activityMinPerWeek,
             min: 0,
             max: 300,
@@ -187,7 +237,10 @@ class _LifestyleAgingScoreScreenState extends State<LifestyleAgingScoreScreen> {
             },
           ),
           _SliderRow(
-            label: 'Minuman manis (kali/minggu)',
+            label: context.trPair(
+              'Minuman manis (kali/minggu)',
+              'Sugary drinks (times/week)',
+            ),
             value: _sugaryDrinksPerWeek,
             min: 0,
             max: 14,
@@ -198,7 +251,7 @@ class _LifestyleAgingScoreScreenState extends State<LifestyleAgingScoreScreen> {
             },
           ),
           _SliderRow(
-            label: 'BMI (IMT)',
+            label: context.trPair('BMI (IMT)', 'BMI'),
             value: _bmi,
             min: 15,
             max: 40,
@@ -226,7 +279,10 @@ class _LifestyleAgingScoreScreenState extends State<LifestyleAgingScoreScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Aging Score (Gaya Hidup)',
+                  context.trPair(
+                    'Aging Score (Gaya Hidup)',
+                    'Aging Score (Lifestyle)',
+                  ),
                   style: TextStyle(
                       fontWeight: FontWeight.w900,
                       color: theme.colorScheme.onSurface,
@@ -260,7 +316,7 @@ class _LifestyleAgingScoreScreenState extends State<LifestyleAgingScoreScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        _scoreLabel(result.score),
+                        _scoreLabel(context, result.score),
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
@@ -291,7 +347,10 @@ class _LifestyleAgingScoreScreenState extends State<LifestyleAgingScoreScreen> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
-                    '📐 Rumus: 100 − penalti merokok − penalti aktivitas − penalti minuman manis − penalti BMI − penalti tidur − penalti stres',
+                    context.trPair(
+                      '📐 Rumus: 100 − penalti merokok − penalti aktivitas − penalti minuman manis − penalti BMI − penalti tidur − penalti stres',
+                      '📐 Formula: 100 − smoking penalty − activity penalty − sugary drinks penalty − BMI penalty − sleep penalty − stress penalty',
+                    ),
                     style: TextStyle(
                         fontSize: 11,
                         height: 1.4,
@@ -301,7 +360,7 @@ class _LifestyleAgingScoreScreenState extends State<LifestyleAgingScoreScreen> {
                 ),
                 if (result.deductions.isNotEmpty) ...[
                   const SizedBox(height: 10),
-                  Text('Penalti aktif:',
+                  Text(context.trPair('Penalti aktif:', 'Active penalties:'),
                       style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 12,
@@ -310,7 +369,7 @@ class _LifestyleAgingScoreScreenState extends State<LifestyleAgingScoreScreen> {
                   ...result.deductions.map((d) => Padding(
                         padding: const EdgeInsets.only(bottom: 2),
                         child: Text(
-                          '• $d',
+                          '• ${_translateDeduction(context, d)}',
                           style: TextStyle(
                               fontSize: 12,
                               color: theme.colorScheme.onSurface
@@ -337,88 +396,128 @@ class _LifestyleAgingScoreScreenState extends State<LifestyleAgingScoreScreen> {
               child: ExpansionTile(
                 tilePadding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                title: const Text(
+                title: const TrText(
                   '📚 Dasar Ilmiah Rumus',
+                  enText: '📚 Scientific Basis',
                   style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
                 ),
                 subtitle: Text(
-                  'Tap untuk lihat penjelasan ilmiah per komponen',
+                  context.trPair(
+                    'Tap untuk lihat penjelasan ilmiah per komponen',
+                    'Tap to view scientific explanation per component',
+                  ),
                   style:
                       TextStyle(fontSize: 11, color: theme.hintColor),
                 ),
-                children: const [
+                children: [
                   Padding(
-                    padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                     child: Column(
                       children: [
                         _ScienceRow(
                           icon: Icons.health_and_safety_rounded,
-                          title: 'Merokok (−25 poin)',
-                          explanation:
-                              'Merokok merusak DNA secara epigenetik, memperpendek telomer, '
-                              'dan mempercepat penuaan sel. Ini faktor risiko terbesar yang '
-                              'dapat dikendalikan.',
-                          citations: [
+                          title: context.trPair(
+                            'Merokok (−25 poin)',
+                            'Smoking (−25 pts)',
+                          ),
+                          explanation: context.trPair(
+                            'Merokok merusak DNA secara epigenetik, memperpendek telomer, '
+                                'dan mempercepat penuaan sel. Ini faktor risiko terbesar yang '
+                                'dapat dikendalikan.',
+                            'Smoking causes epigenetic DNA damage, shortens telomeres, '
+                                'and accelerates cellular aging. It is the largest modifiable risk factor.',
+                          ),
+                          citations: const [
                             'Kemenkes RI Kawasan Tanpa Rokok, 2023',
                             'WHO Tobacco Fact Sheet, 2023',
                           ],
                         ),
                         _ScienceRow(
                           icon: Icons.health_and_safety_rounded,
-                          title: 'Aktivitas < 150 mnt/minggu (−15 poin)',
-                          explanation:
-                              'Minimal 150 menit per minggu aktivitas fisik aerobik intensitas '
-                              'sedang direkomendasikan WHO untuk mencegah penyakit kronik, '
-                              'menjaga berat badan, dan memperlambat penuaan fungsional.',
-                          citations: [
+                          title: context.trPair(
+                            'Aktivitas < 150 mnt/minggu (−15 poin)',
+                            'Activity < 150 min/week (−15 pts)',
+                          ),
+                          explanation: context.trPair(
+                            'Minimal 150 menit per minggu aktivitas fisik aerobik intensitas '
+                                'sedang direkomendasikan WHO untuk mencegah penyakit kronik, '
+                                'menjaga berat badan, dan memperlambat penuaan fungsional.',
+                            'At least 150 minutes per week of moderate-intensity aerobic physical activity '
+                                'is recommended by WHO to prevent chronic disease, maintain weight, and slow functional aging.',
+                          ),
+                          citations: const [
                             'WHO Global PA Guidelines, 2020',
                             'Kemenkes RI Pedoman AktFisik, 2020',
                           ],
                         ),
                         _ScienceRow(
                           icon: Icons.health_and_safety_rounded,
-                          title: 'Minuman manis ≥3×/minggu (−8 atau −15)',
-                          explanation:
-                              'Konsumsi gula bebas (free sugars) >10% dari total energi harian '
-                              'meningkatkan inflamasi kronik, obesitas, dan risiko DMT2. '
-                              'WHO merekomendasikan <25g gula bebas per hari.',
-                          citations: [
+                          title: context.trPair(
+                            'Minuman manis ≥3×/minggu (−8 atau −15)',
+                            'Sugary drinks ≥3×/week (−8 or −15)',
+                          ),
+                          explanation: context.trPair(
+                            'Konsumsi gula bebas (free sugars) >10% dari total energi harian '
+                                'meningkatkan inflamasi kronik, obesitas, dan risiko DMT2. '
+                                'WHO merekomendasikan <25g gula bebas per hari.',
+                            'Free sugar intake >10% of daily energy increases chronic inflammation, '
+                                'obesity, and type 2 diabetes risk. WHO recommends <25g of free sugars per day.',
+                          ),
+                          citations: const [
                             'WHO Free Sugars Guideline, 2015',
                             'Kemenkes RI Batas Gula Garam Lemak, 2020',
                           ],
                         ),
                         _ScienceRow(
                           icon: Icons.health_and_safety_rounded,
-                          title: 'BMI ≥25 (−8 poin) / ≥30 (−15 poin)',
-                          explanation:
-                              'Kelebihan berat badan (BMI 25–29.9) dan obesitas (≥30) '
-                              'dikaitkan dengan risiko lebih tinggi penyakit jantung, '
-                              'diabetes, dan beberapa jenis kanker. IMT ideal: 18.5–24.9.',
-                          citations: [
+                          title: context.trPair(
+                            'BMI ≥25 (−8 poin) / ≥30 (−15 poin)',
+                            'BMI ≥25 (−8 pts) / ≥30 (−15 pts)',
+                          ),
+                          explanation: context.trPair(
+                            'Kelebihan berat badan (BMI 25–29.9) dan obesitas (≥30) '
+                                'dikaitkan dengan risiko lebih tinggi penyakit jantung, '
+                                'diabetes, dan beberapa jenis kanker. IMT ideal: 18.5–24.9.',
+                            'Overweight (BMI 25–29.9) and obesity (≥30) are linked to higher risk '
+                                'of heart disease, diabetes, and certain cancers. Ideal BMI: 18.5–24.9.',
+                          ),
+                          citations: const [
                             'Kemenkes RI CERDIK, 2022',
                             'WHO BMI Classification, 2023',
                           ],
                         ),
                         _ScienceRow(
                           icon: Icons.health_and_safety_rounded,
-                          title: 'Tidur kurang (−10 poin)',
-                          explanation:
-                              'Tidur <7 jam per malam secara konsisten meningkatkan risiko '
-                              'diabetes tipe 2, hipertensi, dan gangguan imun. Saat tidur, '
-                              'tubuh melakukan proses reparasi sel dan konsolidasi memori.',
-                          citations: [
+                          title: context.trPair(
+                            'Tidur kurang (−10 poin)',
+                            'Insufficient sleep (−10 pts)',
+                          ),
+                          explanation: context.trPair(
+                            'Tidur <7 jam per malam secara konsisten meningkatkan risiko '
+                                'diabetes tipe 2, hipertensi, dan gangguan imun. Saat tidur, '
+                                'tubuh melakukan proses reparasi sel dan konsolidasi memori.',
+                            'Consistently sleeping <7 hours per night increases the risk of type 2 diabetes, '
+                                'hypertension, and immune dysfunction. Sleep is vital for cellular repair and memory consolidation.',
+                          ),
+                          citations: const [
                             'WHO Mental Health Action Plan, 2021',
                             'Kemenkes RI Germas Tidur Cukup, 2021',
                           ],
                         ),
                         _ScienceRow(
                           icon: Icons.health_and_safety_rounded,
-                          title: 'Stres tidak terkelola (−10 poin)',
-                          explanation:
-                              'Stres kronis meningkatkan kadar kortisol yang, jika terus-menerus '
-                              'tinggi, mempercepat penuaan seluler, melemahkan imun, dan merusak '
-                              'jaringan kardiovaskular.',
-                          citations: [
+                          title: context.trPair(
+                            'Stres tidak terkelola (−10 poin)',
+                            'Unmanaged stress (−10 pts)',
+                          ),
+                          explanation: context.trPair(
+                            'Stres kronis meningkatkan kadar kortisol yang, jika terus-menerus '
+                                'tinggi, mempercepat penuaan seluler, melemahkan imun, dan merusak '
+                                'jaringan kardiovaskular.',
+                            'Chronic stress elevates cortisol levels which, if persistently high, '
+                                'accelerate cellular aging, weaken immunity, and damage cardiovascular tissue.',
+                          ),
+                          citations: const [
                             'WHO World Mental Health Report, 2022',
                             'Kemenkes RI Kesehatan Jiwa, 2022',
                           ],
@@ -434,7 +533,10 @@ class _LifestyleAgingScoreScreenState extends State<LifestyleAgingScoreScreen> {
 
           const SizedBox(height: 10),
           Text(
-            'Catatan: gunakan ini untuk memantau kebiasaan. Untuk keluhan kesehatan/risiko penyakit, konsultasikan tenaga kesehatan.',
+            context.trPair(
+              'Catatan: gunakan ini untuk memantau kebiasaan. Untuk keluhan kesehatan/risiko penyakit, konsultasikan tenaga kesehatan.',
+              'Note: use this to track habits. For health complaints or disease risks, consult a healthcare professional.',
+            ),
             style: TextStyle(fontSize: 12, color: theme.hintColor),
           ),
           const SizedBox(height: 20),
@@ -539,7 +641,10 @@ class _SmokingStatusCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Status rokok dan paparan asap',
+            context.trPair(
+              'Status rokok dan paparan asap',
+              'Smoking & smoke exposure status',
+            ),
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w800,
@@ -552,8 +657,19 @@ class _SmokingStatusCard extends StatelessWidget {
             runSpacing: 8,
             children: options.map((option) {
               final selected = option == value;
+              final label = switch (option) {
+                ActivityProvider.smokingStatusActive => context.trPair(
+                    'Perokok Aktif',
+                    'Active Smoker',
+                  ),
+                ActivityProvider.smokingStatusPassive => context.trPair(
+                    'Perokok Pasif / Terpapar Asap',
+                    'Passive / Smoke Exposed',
+                  ),
+                _ => context.trPair('Tidak Merokok', 'Non-Smoker'),
+              };
               return ChoiceChip(
-                label: Text(ActivityProvider.smokingStatusLabelOf(option)),
+                label: Text(label),
                 selected: selected,
                 onSelected: (_) => onChanged(option),
               );

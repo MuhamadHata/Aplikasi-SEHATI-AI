@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../inti/l10n/app_l10n.dart';
 import '../penyedia/penyedia_aktivitas.dart';
 
 class _MBTIQuestion {
   final String text;
+  final String enText;
   final String dimension; // 'EI', 'SN', 'TF', 'JP'
   final bool positiveForA; // true = Agree is E/S/T/J, false = Agree is I/N/F/P
 
   const _MBTIQuestion({
     required this.text,
+    required this.enText,
     required this.dimension,
     required this.positiveForA,
   });
@@ -26,6 +29,7 @@ class MBTITestScreen extends StatefulWidget {
 class _MBTITestScreenState extends State<MBTITestScreen> {
   _MBTIStage _stage = _MBTIStage.intro;
   int _currentIdx = 0;
+  bool _isAdvancing = false;
 
   // 32 Questions (8 for each of E-I, S-N, T-F, J-P)
   final List<_MBTIQuestion> _questions = const [
@@ -33,48 +37,64 @@ class _MBTITestScreenState extends State<MBTITestScreen> {
     _MBTIQuestion(
       text:
           "Anda merasa lelah setelah menghabiskan waktu bersama banyak orang dan membutuhkan waktu sendiri untuk memulihkan energi.",
+      enText:
+          "You feel drained after spending time with many people and need alone time to recharge your energy.",
       dimension: "EI",
       positiveForA: false,
     ),
     _MBTIQuestion(
       text:
           "Anda biasanya menikmati menjadi pusat perhatian dalam suatu kelompok atau acara sosial.",
+      enText:
+          "You usually enjoy being the center of attention in a group or social gathering.",
       dimension: "EI",
       positiveForA: true,
     ),
     _MBTIQuestion(
       text:
           "Anda lebih suka memulai percakapan dengan orang baru yang baru Anda temui.",
+      enText:
+          "You prefer initiating conversations with new people you have just met.",
       dimension: "EI",
       positiveForA: true,
     ),
     _MBTIQuestion(
       text:
           "Anda lebih suka menghabiskan waktu luang sendirian dengan hobi Anda daripada berkumpul dengan teman-teman.",
+      enText:
+          "You prefer spending your free time alone with your hobbies rather than hanging out with friends.",
       dimension: "EI",
       positiveForA: false,
     ),
     _MBTIQuestion(
       text:
           "Dalam diskusi kelompok, Anda biasanya langsung mengutarakan pikiran Anda tanpa berpikir lama.",
+      enText:
+          "In group discussions, you usually speak your mind right away without overthinking.",
       dimension: "EI",
       positiveForA: true,
     ),
     _MBTIQuestion(
       text:
           "Anda merasa lebih nyaman berkomunikasi secara tertulis (chat/email) daripada berbicara langsung.",
+      enText:
+          "You feel more comfortable communicating in writing (chat/email) than talking face-to-face.",
       dimension: "EI",
       positiveForA: false,
     ),
     _MBTIQuestion(
       text:
           "Anda lebih suka bekerja di lingkungan yang tenang dan mandiri daripada tempat kerja yang dinamis dan berorientasi tim.",
+      enText:
+          "You prefer working in a quiet, independent setting rather than a dynamic, team-oriented workplace.",
       dimension: "EI",
       positiveForA: false,
     ),
     _MBTIQuestion(
       text:
           "Anda sering mencari interaksi sosial baru atau bepergian ke tempat ramai ketika sedang bosan.",
+      enText:
+          "You often seek new social interactions or head to lively places when feeling bored.",
       dimension: "EI",
       positiveForA: true,
     ),
@@ -83,48 +103,64 @@ class _MBTITestScreenState extends State<MBTITestScreen> {
     _MBTIQuestion(
       text:
           "Anda lebih tertarik pada fakta nyata dan detail praktis daripada teori atau konsep abstrak.",
+      enText:
+          "You are more interested in concrete facts and practical details than abstract theories or concepts.",
       dimension: "SN",
       positiveForA: true,
     ),
     _MBTIQuestion(
       text:
           "Anda sering membayangkan kemungkinan di masa depan dan memikirkan ide-ide visioner.",
+      enText:
+          "You often imagine future possibilities and think about visionary ideas.",
       dimension: "SN",
       positiveForA: false,
     ),
     _MBTIQuestion(
       text:
           "Saat mempelajari sesuatu, Anda lebih suka contoh konkret daripada penjelasan teoretis yang rumit.",
+      enText:
+          "When learning something new, you prefer concrete examples over complex theoretical explanations.",
       dimension: "SN",
       positiveForA: true,
     ),
     _MBTIQuestion(
       text:
           "Anda sering mencari makna mendalam di balik peristiwa atau perkataan orang lain.",
+      enText:
+          "You often look for deeper meanings behind events or what other people say.",
       dimension: "SN",
       positiveForA: false,
     ),
     _MBTIQuestion(
       text:
           "Anda lebih nyaman mengikuti metode kerja yang sudah terbukti berhasil daripada mencoba cara baru yang belum pasti.",
+      enText:
+          "You feel more comfortable following proven methods rather than trying untested new approaches.",
       dimension: "SN",
       positiveForA: true,
     ),
     _MBTIQuestion(
       text:
           "Anda sering terinspirasi oleh ide-ide kreatif dan skenario imajiner dalam pikiran Anda.",
+      enText:
+          "You are frequently inspired by creative ideas and imaginative scenarios in your mind.",
       dimension: "SN",
       positiveForA: false,
     ),
     _MBTIQuestion(
       text:
           "Anda lebih fokus pada situasi 'saat ini' dan apa yang sedang terjadi dibandingkan apa yang 'mungkin terjadi' nanti.",
+      enText:
+          "You focus more on the 'present moment' and what is happening now rather than what 'might happen' later.",
       dimension: "SN",
       positiveForA: true,
     ),
     _MBTIQuestion(
       text:
           "Anda sering berspekulasi tentang bagaimana tren global atau teknologi akan memengaruhi kehidupan di masa depan.",
+      enText:
+          "You often speculate on how global trends or technology will shape future life.",
       dimension: "SN",
       positiveForA: false,
     ),
@@ -133,48 +169,64 @@ class _MBTITestScreenState extends State<MBTITestScreen> {
     _MBTIQuestion(
       text:
           "Dalam mengambil keputusan penting, logika dan objektivitas harus diutamakan di atas perasaan pribadi.",
+      enText:
+          "When making important decisions, logic and objectivity should take priority over personal feelings.",
       dimension: "TF",
       positiveForA: true,
     ),
     _MBTIQuestion(
       text:
           "Anda sangat peka terhadap suasana hati orang lain dan mudah berempati dengan perasaan mereka.",
+      enText:
+          "You are very sensitive to others' moods and easily empathize with their feelings.",
       dimension: "TF",
       positiveForA: false,
     ),
     _MBTIQuestion(
       text:
           "Anda lebih menghargai argumen yang masuk akal daripada argumen yang emosional namun menyentuh hati.",
+      enText:
+          "You value logical arguments more than emotional yet heartwarming ones.",
       dimension: "TF",
       positiveForA: true,
     ),
     _MBTIQuestion(
       text:
           "Menjaga keharmonisan hubungan dalam kelompok lebih penting bagi Anda daripada memenangkan perdebatan.",
+      enText:
+          "Maintaining harmony in group relationships is more important to you than winning an argument.",
       dimension: "TF",
       positiveForA: false,
     ),
     _MBTIQuestion(
       text:
           "Anda cenderung bersikap analitis dan kritis ketika seseorang menceritakan masalah mereka kepada Anda.",
+      enText:
+          "You tend to be analytical and critical when someone shares their problems with you.",
       dimension: "TF",
       positiveForA: true,
     ),
     _MBTIQuestion(
       text:
           "Anda sering mengutamakan kebaikan hati dan perasaan orang lain, bahkan jika itu berarti sedikit mengabaikan aturan.",
+      enText:
+          "You often prioritize kindness and others' feelings, even if it means bending rules slightly.",
       dimension: "TF",
       positiveForA: false,
     ),
     _MBTIQuestion(
       text:
           "Bagi Anda, kejujuran langsung (blak-blakan) lebih baik daripada berputar-putar untuk melindungi perasaan seseorang.",
+      enText:
+          "To you, blunt honesty is better than beating around the bush to spare someone's feelings.",
       dimension: "TF",
       positiveForA: true,
     ),
     _MBTIQuestion(
       text:
           "Anda sering membuat keputusan besar berdasarkan intuisi moral atau apa yang terasa benar di hati Anda.",
+      enText:
+          "You often make big decisions based on moral intuition or what feels right in your heart.",
       dimension: "TF",
       positiveForA: false,
     ),
@@ -183,48 +235,64 @@ class _MBTITestScreenState extends State<MBTITestScreen> {
     _MBTIQuestion(
       text:
           "Anda lebih suka merencanakan kegiatan liburan secara mendetail daripada pergi begitu saja secara spontan.",
+      enText:
+          "You prefer planning vacation itineraries in detail rather than going spontaneously.",
       dimension: "JP",
       positiveForA: true,
     ),
     _MBTIQuestion(
       text:
           "Anda merasa lebih nyaman jika tugas diselesaikan jauh-jauh hari sebelum tenggat waktu (deadline).",
+      enText:
+          "You feel more comfortable when tasks are finished well ahead of the deadline.",
       dimension: "JP",
       positiveForA: true,
     ),
     _MBTIQuestion(
       text:
           "Anda cenderung fleksibel dan suka membiarkan pilihan Anda tetap terbuka hingga menit terakhir.",
+      enText:
+          "You tend to be flexible and like keeping your options open until the last minute.",
       dimension: "JP",
       positiveForA: false,
     ),
     _MBTIQuestion(
       text:
           "Daftar tugas harian (to-do list) yang teratur sangat membantu Anda dalam beraktivitas.",
+      enText:
+          "An organized daily to-do list greatly helps you stay productive.",
       dimension: "JP",
       positiveForA: true,
     ),
     _MBTIQuestion(
       text:
           "Anda merasa tertekan oleh jadwal yang terlalu ketat dan lebih suka bekerja dengan ritme yang spontan.",
+      enText:
+          "You feel stressed by overly strict schedules and prefer working at a spontaneous pace.",
       dimension: "JP",
       positiveForA: false,
     ),
     _MBTIQuestion(
       text:
           "Anda menikmati tantangan yang muncul secara tiba-tiba dan sering bekerja dengan baik di bawah tekanan menit-menit terakhir.",
+      enText:
+          "You enjoy sudden challenges and often perform well under last-minute pressure.",
       dimension: "JP",
       positiveForA: false,
     ),
     _MBTIQuestion(
       text:
           "Anda merasa terganggu ketika rencana yang sudah dijadwalkan matang tiba-tiba berubah.",
+      enText:
+          "You get frustrated when carefully scheduled plans suddenly change.",
       dimension: "JP",
       positiveForA: true,
     ),
     _MBTIQuestion(
       text:
           "Anda lebih senang berimprovisasi saat menghadapi situasi baru daripada mempersiapkannya secara berlebihan.",
+      enText:
+          "You prefer improvising in new situations rather than over-preparing for them.",
       dimension: "JP",
       positiveForA: false,
     ),
@@ -273,12 +341,15 @@ class _MBTITestScreenState extends State<MBTITestScreen> {
   }
 
   void _answerQuestion(int rating) {
+    if (_isAdvancing) return;
+    _isAdvancing = true;
     setState(() {
       _answers[_currentIdx] = rating;
     });
 
     // Short delay for a clean visual transition
     Future.delayed(const Duration(milliseconds: 280), () {
+      _isAdvancing = false;
       if (!mounted) return;
       if (_currentIdx < _questions.length - 1) {
         setState(() {
@@ -293,79 +364,127 @@ class _MBTITestScreenState extends State<MBTITestScreen> {
     });
   }
 
-  String _mbtiTitle(String type) {
+  String _mbtiTitle(BuildContext context, String type) {
     switch (type) {
       case 'ISTJ':
-        return 'Sang Logistik';
+        return context.trPair('Sang Logistik', 'The Logistician');
       case 'ISFJ':
-        return 'Sang Pelindung';
+        return context.trPair('Sang Pelindung', 'The Defender');
       case 'INFJ':
-        return 'Sang Advokat';
+        return context.trPair('Sang Advokat', 'The Advocate');
       case 'INTJ':
-        return 'Sang Arsitek';
+        return context.trPair('Sang Arsitek', 'The Architect');
       case 'ISTP':
-        return 'Sang Pengrajin';
+        return context.trPair('Sang Pengrajin', 'The Virtuoso');
       case 'ISFP':
-        return 'Sang Seniman';
+        return context.trPair('Sang Seniman', 'The Adventurer');
       case 'INFP':
-        return 'Sang Mediator';
+        return context.trPair('Sang Mediator', 'The Mediator');
       case 'INTP':
-        return 'Sang Logikawan';
+        return context.trPair('Sang Logikawan', 'The Logician');
       case 'ESTP':
-        return 'Sang Pengusahawan';
+        return context.trPair('Sang Pengusahawan', 'The Entrepreneur');
       case 'ESFP':
-        return 'Sang Penghibur';
+        return context.trPair('Sang Penghibur', 'The Entertainer');
       case 'ENFP':
-        return 'Sang Juru Kampanye';
+        return context.trPair('Sang Juru Kampanye', 'The Campaigner');
       case 'ENTP':
-        return 'Sang Pendebat';
+        return context.trPair('Sang Pendebat', 'The Debater');
       case 'ESTJ':
-        return 'Sang Eksekutif';
+        return context.trPair('Sang Eksekutif', 'The Executive');
       case 'ESFJ':
-        return 'Sang Konsul';
+        return context.trPair('Sang Konsul', 'The Consul');
       case 'ENFJ':
-        return 'Sang Protokoler';
+        return context.trPair('Sang Protokoler', 'The Protagonist');
       case 'ENTJ':
-        return 'Sang Komandan';
+        return context.trPair('Sang Komandan', 'The Commander');
       default:
-        return 'Tipe Tidak Dikenal';
+        return context.trPair('Tipe Tidak Dikenal', 'Unknown Type');
     }
   }
 
-  String _mbtiDescription(String type) {
+  String _mbtiDescription(BuildContext context, String type) {
     switch (type) {
       case 'ISTJ':
-        return 'Anda adalah pribadi yang praktis, faktual, andal, dan sangat teratur. Anda menjunjung tinggi kewajiban dan tanggung jawab.';
+        return context.trPair(
+          'Anda adalah pribadi yang praktis, faktual, andal, dan sangat teratur. Anda menjunjung tinggi kewajiban dan tanggung jawab.',
+          'You are practical, fact-minded, reliable, and well-organized. You strongly value duty and responsibility.',
+        );
       case 'ISFJ':
-        return 'Anda adalah pelindung yang hangat, setia, penuh perhatian, dan selalu siap membela serta melindungi orang-orang yang Anda sayangi.';
+        return context.trPair(
+          'Anda adalah pelindung yang hangat, setia, penuh perhatian, dan selalu siap membela serta melindungi orang-orang yang Anda sayangi.',
+          'You are a warm, loyal, attentive protector who is always ready to support and defend the people you care about.',
+        );
       case 'INFJ':
-        return 'Anda adalah idealis visioner yang misterius namun penuh empati. Anda senang memikirkan masa depan dan membantu sesama secara mendalam.';
+        return context.trPair(
+          'Anda adalah idealis visioner yang misterius namun penuh empati. Anda senang memikirkan masa depan dan membantu sesama secara mendalam.',
+          'You are a visionary idealist—quiet yet deeply empathetic. You enjoy reflecting on the future and helping others meaningfully.',
+        );
       case 'INTJ':
-        return 'Anda adalah pemikir strategis, mandiri, dan analitis. Anda memiliki rencana cadangan untuk segala hal dan menyukai tantangan intelektual.';
+        return context.trPair(
+          'Anda adalah pemikir strategis, mandiri, dan analitis. Anda memiliki rencana cadangan untuk segala hal dan menyukai tantangan intelektual.',
+          'You are a strategic, independent, analytical thinker. You keep backup plans for everything and enjoy intellectual challenges.',
+        );
       case 'ISTP':
-        return 'Anda adalah pemecah masalah yang praktis, fleksibel, toleran, dan senang mempelajari cara kerja berbagai benda nyata secara langsung.';
+        return context.trPair(
+          'Anda adalah pemecah masalah yang praktis, fleksibel, toleran, dan senang mempelajari cara kerja berbagai benda nyata secara langsung.',
+          'You are a practical, flexible, tolerant problem-solver who enjoys exploring hands-on how things work.',
+        );
       case 'ISFP':
-        return 'Anda adalah seniman yang ramah, berjiwa bebas, sensitif, dan sangat menikmati keindahan hidup di masa kini secara damai.';
+        return context.trPair(
+          'Anda adalah seniman yang ramah, berjiwa bebas, sensitif, dan sangat menikmati keindahan hidup di masa kini secara damai.',
+          'You are a friendly, free-spirited, sensitive artist who appreciates the beauty of the present moment peacefully.',
+        );
       case 'INFP':
-        return 'Anda adalah mediator yang idealis, puitis, altruistik, serta selalu mencari cara terbaik untuk membawa harmoni ke dunia.';
+        return context.trPair(
+          'Anda adalah mediator yang idealis, puitis, altruistik, serta selalu mencari cara terbaik untuk membawa harmoni ke dunia.',
+          'You are an idealistic, poetic, altruistic mediator always looking for the best ways to bring harmony to the world.',
+        );
       case 'INTP':
-        return 'Anda adalah penemu kreatif yang haus akan pengetahuan. Anda menyukai pemikiran logis, teori abstrak, dan analisis mendalam.';
+        return context.trPair(
+          'Anda adalah penemu kreatif yang haus akan pengetahuan. Anda menyukai pemikiran logis, teori abstrak, dan analisis mendalam.',
+          'You are an inventive thinker with an unquenchable thirst for knowledge. You enjoy logical reasoning, abstract theories, and deep analysis.',
+        );
       case 'ESTP':
-        return 'Anda adalah pengusaha yang energik, tanggap, berani mengambil risiko, serta menikmati kehidupan sosial yang dinamis.';
+        return context.trPair(
+          'Anda adalah pengusaha yang energik, tanggap, berani mengambil risiko, serta menikmati kehidupan sosial yang dinamis.',
+          'You are an energetic, perceptive entrepreneur who embraces bold risks and enjoys a dynamic social life.',
+        );
       case 'ESFP':
-        return 'Anda adalah penghibur yang spontan, ramah, antusias, dan membawa kegembiraan bagi lingkungan sekitar Anda.';
+        return context.trPair(
+          'Anda adalah penghibur yang spontan, ramah, antusias, dan membawa kegembiraan bagi lingkungan sekitar Anda.',
+          'You are a spontaneous, friendly, enthusiastic entertainer who brings joy and energy to those around you.',
+        );
       case 'ENFP':
-        return 'Anda adalah komunikator kreatif yang bersemangat bebas, ramah, berwawasan luas, dan selalu melihat potensi positif pada orang lain.';
+        return context.trPair(
+          'Anda adalah komunikator kreatif yang bersemangat bebas, ramah, berwawasan luas, dan selalu melihat potensi positif pada orang lain.',
+          'You are a free-spirited, creative communicator who is warm, open-minded, and always sees positive potential in others.',
+        );
       case 'ENTP':
-        return 'Anda adalah pendebat cerdas yang kritis, menyukai pemikiran out-of-the-box, serta senang menantang ide-ide yang sudah ada.';
+        return context.trPair(
+          'Anda adalah pendebat cerdas yang kritis, menyukai pemikiran out-of-the-box, serta senang menantang ide-ide yang sudah ada.',
+          'You are a sharp, curious thinker who loves out-of-the-box ideas and enjoys intellectually challenging existing assumptions.',
+        );
       case 'ESTJ':
-        return 'Anda adalah eksekutif yang cakap, tertib, andal, dan tegas dalam menegakkan prinsip serta mengorganisasi kelompok.';
+        return context.trPair(
+          'Anda adalah eksekutif yang cakap, tertib, andal, dan tegas dalam menegakkan prinsip serta mengorganisasi kelompok.',
+          'You are a capable, orderly, dependable executive who upholds principles and excels at organizing people and projects.',
+        );
       case 'ESFJ':
-        return 'Anda adalah konsul sosial yang populer, sangat ramah, penuh empati, dan berdedikasi tinggi untuk melayani komunitas Anda.';
+        return context.trPair(
+          'Anda adalah konsul sosial yang populer, sangat ramah, penuh empati, dan berdedikasi tinggi untuk melayani komunitas Anda.',
+          'You are a caring, social, empathetic connector deeply dedicated to supporting and serving your community.',
+        );
       case 'ENFJ':
-        return 'Anda adalah pemimpin karismatik, inspiratif, dan persuasif. Anda memiliki kemampuan alami untuk membantu orang lain bertumbuh.';
+        return context.trPair(
+          'Anda adalah pemimpin karismatik, inspiratif, dan persuasif. Anda memiliki kemampuan alami untuk membantu orang lain bertumbuh.',
+          'You are a charismatic, inspiring, persuasive leader with a natural gift for helping others grow.',
+        );
       case 'ENTJ':
-        return 'Anda adalah komandan berani, berkemauan keras, strategis, dan pemimpin alami yang andal dalam memecahkan masalah berskala besar.';
+        return context.trPair(
+          'Anda adalah komandan berani, berkemauan keras, strategis, dan pemimpin alami yang andal dalam memecahkan masalah berskala besar.',
+          'You are a bold, strong-willed, strategic commander and natural leader skilled at solving large-scale challenges.',
+        );
       default:
         return '';
     }
@@ -380,9 +499,9 @@ class _MBTITestScreenState extends State<MBTITestScreen> {
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text(
-          'Tes Kepribadian MBTI',
-          style: TextStyle(fontWeight: FontWeight.w800, fontFamily: 'Poppins'),
+        title: Text(
+          context.trPair('Tes Kepribadian MBTI', 'MBTI Personality Test'),
+          style: const TextStyle(fontWeight: FontWeight.w800, fontFamily: 'Poppins'),
         ),
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -443,7 +562,10 @@ class _MBTITestScreenState extends State<MBTITestScreen> {
                   ),
                   const SizedBox(height: 24),
                   Text(
-                    'Kenali Kepribadian Anda 🧠',
+                    context.trPair(
+                      'Kenali Kepribadian Anda 🧠',
+                      'Discover Your Personality 🧠',
+                    ),
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 22,
@@ -456,7 +578,10 @@ class _MBTITestScreenState extends State<MBTITestScreen> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 10.0),
                     child: Text(
-                      'Tes ini terdiri dari 32 pertanyaan tertarget untuk menganalisis kecenderungan psikologis Anda dalam 4 dimensi kepribadian Myers-Briggs (MBTI).\n\nJawablah secara jujur dan pilih pilihan yang paling menggambarkan diri Anda.',
+                      context.trPair(
+                        'Tes ini terdiri dari 32 pertanyaan tertarget untuk menganalisis kecenderungan psikologis Anda dalam 4 dimensi kepribadian Myers-Briggs (MBTI).\n\nJawablah secara jujur dan pilih pilihan yang paling menggambarkan diri Anda.',
+                        'This test consists of 32 targeted questions to analyze your psychological tendencies across the 4 Myers-Briggs (MBTI) personality dimensions.\n\nAnswer honestly and choose the option that best describes you.',
+                      ),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 14,
@@ -481,9 +606,9 @@ class _MBTITestScreenState extends State<MBTITestScreen> {
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12)),
                       ),
-                      child: const Text(
-                        'Mulai Tes',
-                        style: TextStyle(
+                      child: Text(
+                        context.trPair('Mulai Tes', 'Start Test'),
+                        style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
                             fontFamily: 'Poppins'),
@@ -513,7 +638,10 @@ class _MBTITestScreenState extends State<MBTITestScreen> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Pertanyaan ${_currentIdx + 1} dari ${_questions.length}',
+              context.trPair(
+                'Pertanyaan ${_currentIdx + 1} dari ${_questions.length}',
+                'Question ${_currentIdx + 1} of ${_questions.length}',
+              ),
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
@@ -543,13 +671,13 @@ class _MBTITestScreenState extends State<MBTITestScreen> {
             valueColor: AlwaysStoppedAnimation(primary),
           ),
         ),
-        const SizedBox(height: 36),
+        const SizedBox(height: 20),
 
         // Question Card
         Expanded(
           child: Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: isDark
@@ -571,11 +699,10 @@ class _MBTITestScreenState extends State<MBTITestScreen> {
                 ),
               ],
             ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  q.text,
+            child: Center(
+              child: SingleChildScrollView(
+                child: Text(
+                  context.isEn ? q.enText : q.text,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 18,
@@ -585,34 +712,34 @@ class _MBTITestScreenState extends State<MBTITestScreen> {
                     fontFamily: 'Poppins',
                   ),
                 ),
-              ],
+              ),
             ),
           ),
         ),
-        const SizedBox(height: 40),
+        const SizedBox(height: 24),
 
         // Likert Scale Circles
         Column(
           children: [
-            const Row(
+            Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text('Setuju',
-                    style: TextStyle(
+                Text(context.trPair('Setuju', 'Agree'),
+                    style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: Color(0xFF10B981),
                         fontFamily: 'Poppins')),
-                Spacer(),
-                Text('Netral',
-                    style: TextStyle(
+                const Spacer(),
+                Text(context.trPair('Netral', 'Neutral'),
+                    style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: Colors.grey,
                         fontFamily: 'Poppins')),
-                Spacer(),
-                Text('Tidak Setuju',
-                    style: TextStyle(
+                const Spacer(),
+                Text(context.trPair('Tidak Setuju', 'Disagree'),
+                    style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: Colors.redAccent,
@@ -671,8 +798,8 @@ class _MBTITestScreenState extends State<MBTITestScreen> {
                   });
                 },
                 icon: const Icon(Icons.arrow_back_rounded, size: 16),
-                label: const Text('Sebelumnya',
-                    style: TextStyle(
+                label: Text(context.trPair('Sebelumnya', 'Previous'),
+                    style: const TextStyle(
                         fontFamily: 'Poppins', fontWeight: FontWeight.w600)),
               )
             else
@@ -692,8 +819,8 @@ class _MBTITestScreenState extends State<MBTITestScreen> {
                   }
                 },
                 icon: const Icon(Icons.arrow_forward_rounded, size: 16),
-                label: const Text('Berikutnya',
-                    style: TextStyle(
+                label: Text(context.trPair('Berikutnya', 'Next'),
+                    style: const TextStyle(
                         fontFamily: 'Poppins', fontWeight: FontWeight.w600)),
               ),
           ],
@@ -742,8 +869,8 @@ class _MBTITestScreenState extends State<MBTITestScreen> {
   }
 
   Widget _buildResultView(Color primary, bool isDark) {
-    final title = _mbtiTitle(_mbtiResult);
-    final desc = _mbtiDescription(_mbtiResult);
+    final title = _mbtiTitle(context, _mbtiResult);
+    final desc = _mbtiDescription(context, _mbtiResult);
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
@@ -766,9 +893,12 @@ class _MBTITestScreenState extends State<MBTITestScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
-            'Kepribadian Anda adalah:',
-            style: TextStyle(
+          Text(
+            context.trPair(
+              'Kepribadian Anda adalah:',
+              'Your personality type is:',
+            ),
+            style: const TextStyle(
                 fontSize: 14,
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w500),
@@ -825,7 +955,10 @@ class _MBTITestScreenState extends State<MBTITestScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Rincian Karakteristik:',
+                context.trPair(
+                  'Rincian Karakteristik:',
+                  'Trait Breakdown:',
+                ),
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
@@ -836,8 +969,8 @@ class _MBTITestScreenState extends State<MBTITestScreen> {
               const SizedBox(height: 16),
               // EI Bar
               _buildDimensionChart(
-                leftLabel: 'Introvert (I)',
-                rightLabel: 'Ekstrovert (E)',
+                leftLabel: context.trPair('Introvert (I)', 'Introvert (I)'),
+                rightLabel: context.trPair('Ekstrovert (E)', 'Extravert (E)'),
                 percentageLeft: 100 - _pctE,
                 percentageRight: _pctE,
                 colorLeft: Colors.indigo,
@@ -846,8 +979,8 @@ class _MBTITestScreenState extends State<MBTITestScreen> {
               const SizedBox(height: 16),
               // SN Bar
               _buildDimensionChart(
-                leftLabel: 'Intuisi (N)',
-                rightLabel: 'Sensorik (S)',
+                leftLabel: context.trPair('Intuisi (N)', 'Intuitive (N)'),
+                rightLabel: context.trPair('Sensorik (S)', 'Sensing (S)'),
                 percentageLeft: 100 - _pctS,
                 percentageRight: _pctS,
                 colorLeft: Colors.deepPurple,
@@ -856,8 +989,8 @@ class _MBTITestScreenState extends State<MBTITestScreen> {
               const SizedBox(height: 16),
               // TF Bar
               _buildDimensionChart(
-                leftLabel: 'Perasa (F)',
-                rightLabel: 'Pemikir (T)',
+                leftLabel: context.trPair('Perasa (F)', 'Feeling (F)'),
+                rightLabel: context.trPair('Pemikir (T)', 'Thinking (T)'),
                 percentageLeft: 100 - _pctT,
                 percentageRight: _pctT,
                 colorLeft: Colors.pinkAccent,
@@ -866,8 +999,8 @@ class _MBTITestScreenState extends State<MBTITestScreen> {
               const SizedBox(height: 16),
               // JP Bar
               _buildDimensionChart(
-                leftLabel: 'Spontan (P)',
-                rightLabel: 'Terencana (J)',
+                leftLabel: context.trPair('Spontan (P)', 'Perceiving (P)'),
+                rightLabel: context.trPair('Terencana (J)', 'Judging (J)'),
                 percentageLeft: 100 - _pctJ,
                 percentageRight: _pctJ,
                 colorLeft: Colors.cyan,
@@ -890,8 +1023,10 @@ class _MBTITestScreenState extends State<MBTITestScreen> {
                 if (!mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text(
-                        'Kepribadian $_mbtiResult berhasil disimpan ke profil!'),
+                    content: Text(trPair(
+                      'Kepribadian $_mbtiResult berhasil disimpan ke profil!',
+                      'Personality $_mbtiResult saved to profile!',
+                    )),
                   ),
                 );
                 Navigator.pop(context);
@@ -900,9 +1035,9 @@ class _MBTITestScreenState extends State<MBTITestScreen> {
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12)),
               ),
-              child: const Text(
-                'Simpan ke Profil',
-                style: TextStyle(
+              child: Text(
+                context.trPair('Simpan ke Profil', 'Save to Profile'),
+                style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                     fontFamily: 'Poppins'),
@@ -928,19 +1063,29 @@ class _MBTITestScreenState extends State<MBTITestScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              '$leftLabel (${percentageLeft.round()}%)',
-              style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  fontFamily: 'Poppins'),
+            Flexible(
+              child: Text(
+                '$leftLabel (${percentageLeft.round()}%)',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    fontFamily: 'Poppins'),
+              ),
             ),
-            Text(
-              '(${percentageRight.round()}%) $rightLabel',
-              style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  fontFamily: 'Poppins'),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                '(${percentageRight.round()}%) $rightLabel',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.end,
+                style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    fontFamily: 'Poppins'),
+              ),
             ),
           ],
         ),

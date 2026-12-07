@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '''../../inti/tema/ikon_mapper.dart''';
+import '../../inti/tema/ikon_mapper.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter_map/flutter_map.dart' as fm;
@@ -9,6 +9,7 @@ import 'dart:io';
 import 'package:flutter/rendering.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:sehati_ai/inti/l10n/app_l10n.dart';
 import '../../penyedia/penyedia_aktivitas.dart';
 import '../../inti/model/catatan_aktivitas.dart';
 import 'layar_detail_aktivitas.dart';
@@ -59,7 +60,7 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
         backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
         elevation: 0,
         title: Text(
-          'Riwayat Aktivitas',
+          context.trPair('Riwayat Aktivitas', 'Activity History'),
           style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                     fontFamily: 'Poppins',
                     fontWeight: FontWeight.w700,
@@ -98,7 +99,8 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
                     ),
                     const SizedBox(height: 20),
                     Text(
-                      'Belum Ada Riwayat Aktivitas',
+                      context.trPair('Belum Ada Riwayat Aktivitas',
+                          'No Activity History Yet'),
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
@@ -109,7 +111,10 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Mulai bergerak, minum air, atau lakukan olahraga untuk mulai merekam progres harian Anda!',
+                      context.trPair(
+                        'Mulai bergerak, minum air, atau lakukan olahraga untuk mulai merekam progres harian Anda!',
+                        'Start moving, drinking water, or working out to start recording your daily progress!',
+                      ),
                       style: TextStyle(
                         fontSize: 13,
                         color: isDark ? Colors.white60 : const Color(0xFF64748B),
@@ -121,9 +126,9 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
                     ElevatedButton.icon(
                       onPressed: () => Navigator.pop(context),
                       icon: const Icon(Icons.play_arrow_rounded),
-                      label: const Text(
-                        'Mulai Aktivitas',
-                        style: TextStyle(fontWeight: FontWeight.w700),
+                      label: Text(
+                        context.trPair('Mulai Aktivitas', 'Start Activity'),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Theme.of(context).colorScheme.primary,
@@ -149,7 +154,8 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
                     children: [
                       Expanded(
                         child: _TabButton(
-                          label: 'Per Hari (${sortedDates.length})',
+                          label: context.trPair('Per Hari (${sortedDates.length})',
+                              'Daily (${sortedDates.length})'),
                           isActive: _selectedTab == 0,
                           onPressed: () => setState(() => _selectedTab = 0),
                         ),
@@ -157,7 +163,9 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: _TabButton(
-                          label: 'Semua Catatan (${history.length})',
+                          label: context.trPair(
+                              'Semua Catatan (${history.length})',
+                              'All Records (${history.length})'),
                           isActive: _selectedTab == 1,
                           onPressed: () => setState(() => _selectedTab = 1),
                         ),
@@ -168,7 +176,15 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
                 Expanded(
                   child: _selectedTab == 0
                       ? ListView.separated(
-                          padding: const EdgeInsets.all(16),
+                          physics: const BouncingScrollPhysics(
+                            parent: AlwaysScrollableScrollPhysics(),
+                          ),
+                          padding: EdgeInsets.fromLTRB(
+                            16,
+                            16,
+                            16,
+                            28 + MediaQuery.paddingOf(context).bottom,
+                          ),
                           itemCount: sortedDates.length,
                           separatorBuilder: (_, __) =>
                               const SizedBox(height: 14),
@@ -181,7 +197,9 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
                       : (history.isEmpty
                           ? Center(
                               child: Text(
-                                'Belum ada catatan olahraga GPS tersimpan.',
+                                context.trPair(
+                                    'Belum ada catatan olahraga GPS tersimpan.',
+                                    'No GPS workout records saved yet.'),
                                 style: TextStyle(
                                   color: isDark ? Colors.white54 : const Color(0xFF64748B),
                                   fontSize: 13,
@@ -189,7 +207,15 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
                               ),
                             )
                           : ListView.separated(
-                              padding: const EdgeInsets.all(16),
+                              physics: const BouncingScrollPhysics(
+                                parent: AlwaysScrollableScrollPhysics(),
+                              ),
+                              padding: EdgeInsets.fromLTRB(
+                                16,
+                                16,
+                                16,
+                                28 + MediaQuery.paddingOf(context).bottom,
+                              ),
                               itemCount: history.length,
                               separatorBuilder: (_, __) =>
                                   const SizedBox(height: 14),
@@ -318,7 +344,9 @@ class _DailyCardState extends State<_DailyCard> {
     }
 
     final dateObj = DateTime.parse(widget.dateKey);
-    final dayFormat = DateFormat('EEEE, dd MMMM yyyy', 'id_ID');
+    final isEn = context.isEn;
+    final dayFormat =
+        DateFormat('EEEE, dd MMMM yyyy', isEn ? 'en_US' : 'id_ID');
     final dayStr = dayFormat.format(dateObj);
 
     SleepRecord? sleepRecord;
@@ -372,18 +400,24 @@ class _DailyCardState extends State<_DailyCard> {
                           children: [
                             Row(
                               children: [
-                                Text(
-                                  isToday ? 'Hari Ini' : dayStr,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleMedium
-                                      ?.copyWith(
-                                        fontWeight: FontWeight.w800,
-                                        fontFamily: 'Poppins',
-                                        color: isToday
-                                            ? Theme.of(context).primaryColor
-                                            : null,
-                                      ),
+                                Flexible(
+                                  child: Text(
+                                    isToday
+                                        ? context.trPair('Hari Ini', 'Today')
+                                        : dayStr,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.w800,
+                                          fontFamily: 'Poppins',
+                                          color: isToday
+                                              ? Theme.of(context).primaryColor
+                                              : null,
+                                        ),
+                                  ),
                                 ),
                                 if (targetsMet > 0) ...[
                                   const SizedBox(width: 8),
@@ -397,7 +431,8 @@ class _DailyCardState extends State<_DailyCard> {
                                           color: Colors.green.withValues(alpha: 0.3)),
                                     ),
                                     child: Text(
-                                      '$targetsMet/3 Target',
+                                      context.trPair('$targetsMet/3 Target',
+                                          '$targetsMet/3 Targets'),
                                       style: const TextStyle(
                                         fontSize: 10,
                                         fontWeight: FontWeight.w700,
@@ -410,7 +445,10 @@ class _DailyCardState extends State<_DailyCard> {
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              '${widget.records.length} aktivitas olahraga • $waterAchieved/$waterTarget gelas air',
+                              context.trPair(
+                                '${widget.records.length} aktivitas olahraga • $waterAchieved/$waterTarget gelas air',
+                                '${widget.records.length} workouts • $waterAchieved/$waterTarget glasses of water',
+                              ),
                               style: Theme.of(context)
                                   .textTheme
                                   .bodySmall
@@ -444,29 +482,29 @@ class _DailyCardState extends State<_DailyCard> {
 
                   // Progress Bars for Targets
                   _TargetProgressRow(
-                    label: 'Langkah',
+                    label: context.trPair('Langkah', 'Steps'),
                     icon: '👟',
                     achieved: stepsAchieved,
                     target: stepTarget,
-                    unit: 'langkah',
+                    unit: context.trPair('langkah', 'steps'),
                     color: Colors.blue,
                   ),
                   const SizedBox(height: 10),
                   _TargetProgressRow(
-                    label: 'Air Minum',
+                    label: context.trPair('Air Minum', 'Water Intake'),
                     icon: '💧',
                     achieved: waterAchieved,
                     target: waterTarget,
-                    unit: 'gelas',
+                    unit: context.trPair('gelas', 'glasses'),
                     color: Colors.cyan,
                   ),
                   const SizedBox(height: 10),
                   _TargetProgressRow(
-                    label: 'Kalori Masuk',
+                    label: context.trPair('Kalori Masuk', 'Calories In'),
                     icon: '🔥',
                     achieved: caloriesConsumed,
                     target: calorieTarget,
-                    unit: 'kkal',
+                    unit: context.trPair('kkal', 'kcal'),
                     color: Colors.orange,
                   ),
 
@@ -476,12 +514,15 @@ class _DailyCardState extends State<_DailyCard> {
                     const SizedBox(height: 16),
 
                     // Exercises Section
-                    const _SectionHeader(
-                        title: 'Olahraga', icon: Icons.fitness_center_rounded),
+                    _SectionHeader(
+                        title: context.trPair('Olahraga', 'Workouts'),
+                        icon: Icons.fitness_center_rounded),
                     const SizedBox(height: 10),
                     if (widget.records.isEmpty)
-                      const _EmptySection(
-                          text: 'Tidak ada aktivitas olahraga tercatat')
+                      _EmptySection(
+                          text: context.trPair(
+                              'Tidak ada aktivitas olahraga tercatat',
+                              'No workout activities recorded'))
                     else
                       Column(
                         children: widget.records
@@ -496,8 +537,9 @@ class _DailyCardState extends State<_DailyCard> {
                     const SizedBox(height: 18),
 
                     // Food Section
-                    const _SectionHeader(
-                        title: 'Makanan & Minuman',
+                    _SectionHeader(
+                        title: context.trPair(
+                            'Makanan & Minuman', 'Food & Drinks'),
                         icon: Icons.restaurant_rounded),
                     const SizedBox(height: 10),
                     if (displayFoodLogs.isNotEmpty)
@@ -508,33 +550,38 @@ class _DailyCardState extends State<_DailyCard> {
                       )
                     else if (caloriesConsumed > 0)
                       _SummaryRow(
-                        label: 'Total Asupan Kalori',
-                        value: '$caloriesConsumed kkal',
+                        label: context.trPair(
+                            'Total Asupan Kalori', 'Total Calorie Intake'),
+                        value: context.trPair(
+                            '$caloriesConsumed kkal', '$caloriesConsumed kcal'),
                         icon: '🍽️',
                         isDark: isDark,
                       )
                     else
-                      const _EmptySection(
-                          text: 'Tidak ada data makanan tercatat'),
+                      _EmptySection(
+                          text: context.trPair('Tidak ada data makanan tercatat',
+                              'No food data recorded')),
 
                     const SizedBox(height: 18),
 
                     // Sleep Section
-                    const _SectionHeader(
-                        title: 'Tidur & Pemulihan',
+                    _SectionHeader(
+                        title: context.trPair(
+                            'Tidur & Pemulihan', 'Sleep & Recovery'),
                         icon: Icons.bedtime_rounded),
                     const SizedBox(height: 10),
                     if (sleepRecord != null)
                       _SummaryRow(
-                        label: 'Durasi Tidur',
+                        label: context.trPair('Durasi Tidur', 'Sleep Duration'),
                         value:
                             '${sleepRecord.durationLabel} (${sleepRecord.bedtimeLabel} - ${sleepRecord.wakeLabel})',
                         icon: '🌙',
                         isDark: isDark,
                       )
                     else
-                      const _EmptySection(
-                          text: 'Tidak ada data tidur tercatat'),
+                      _EmptySection(
+                          text: context.trPair('Tidak ada data tidur tercatat',
+                              'No sleep data recorded')),
                   ],
                 ],
               ),
@@ -676,7 +723,7 @@ class _FoodLogRow extends StatelessWidget {
             ),
           ),
           Text(
-            '${log.calories} kkal',
+            context.trPair('${log.calories} kkal', '${log.calories} kcal'),
             style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
@@ -755,25 +802,38 @@ class _DailyRecordRow extends StatelessWidget {
     required this.isDark,
   });
 
-  String _formatTime(DateTime dt) {
-    return DateFormat('HH:mm', 'id_ID').format(dt);
+  String _formatTime(DateTime dt, bool isEn) {
+    return DateFormat('HH:mm', isEn ? 'en_US' : 'id_ID').format(dt);
   }
 
-  String _getActivityLabel(String type) {
+  String _getActivityLabel(BuildContext context, String type) {
     final lower = type.toLowerCase();
-    if (lower.contains('lari trail')) return '🌲 Trail';
-    if (lower.contains('lari')) return '🏃 Lari';
-    if (lower.contains('sepeda')) return '🚴 Sepeda';
-    if (lower.contains('renang') || lower.contains('swim')) return '🏊 Renang';
+    if (lower.contains('lari trail') || lower.contains('trail run')) {
+      return '🌲 Trail';
+    }
+    if (lower.contains('sepeda trail')) {
+      return context.trPair('🚵 Sepeda Trail', '🚵 Trail Cycling');
+    }
+    if (lower.contains('lari')) return context.trPair('🏃 Lari', '🏃 Run');
+    if (lower.contains('sepeda') || lower.contains('cycling')) {
+      return context.trPair('🚴 Sepeda', '🚴 Cycling');
+    }
+    if (lower.contains('renang') || lower.contains('swim')) {
+      return context.trPair('🏊 Renang', '🏊 Swim');
+    }
     if (lower.contains('gym')) return '🏋️ Gym';
     if (lower.contains('yoga')) return '🧘 Yoga';
     if (lower.contains('zumba')) return '💃 Zumba';
     if (lower.contains('pilates')) return '🤸 Pilates';
     if (lower.contains('crossfit')) return '🔥 CrossFit';
-    if (lower.contains('lompat tali') || lower.contains('skipping')) return '🪢 Skipping';
+    if (lower.contains('lompat tali') || lower.contains('skipping')) {
+      return '🪢 Skipping';
+    }
     if (lower.contains('badminton')) return '🏸 Badminton';
     if (lower.contains('tennis')) return '🎾 Tennis';
-    if (lower.contains('basket')) return '🏀 Basket';
+    if (lower.contains('basket')) {
+      return context.trPair('🏀 Basket', '🏀 Basketball');
+    }
     if (lower.contains('futsal')) return '⚽ Futsal';
     if (lower.contains('hiking')) return '🥾 Hiking';
     return '🚶 $type';
@@ -781,11 +841,18 @@ class _DailyRecordRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final formatter = NumberFormat('#,###', 'id_ID');
+    final isEn = context.isEn;
+    final formatter = NumberFormat('#,###', isEn ? 'en_US' : 'id_ID');
     final isDistance = record.distanceKm > 0;
     final statSubtitle = isDistance
-        ? '${record.distanceKm.toStringAsFixed(2)} km • ${formatter.format(record.steps)} langkah'
-        : '${(record.durationSeconds / 60).round()} menit durasi';
+        ? context.trPair(
+            '${record.distanceKm.toStringAsFixed(2)} km • ${formatter.format(record.steps)} langkah',
+            '${record.distanceKm.toStringAsFixed(2)} km • ${formatter.format(record.steps)} steps',
+          )
+        : context.trPair(
+            '${(record.durationSeconds / 60).round()} menit durasi',
+            '${(record.durationSeconds / 60).round()} min duration',
+          );
 
     return Material(
       color: Colors.transparent,
@@ -815,13 +882,13 @@ class _DailyRecordRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _formatTime(record.date),
+                      _formatTime(record.date, isEn),
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
                     ),
                     Text(
-                      _getActivityLabel(record.type),
+                      _getActivityLabel(context, record.type),
                       style: Theme.of(context).textTheme.labelSmall,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -838,7 +905,8 @@ class _DailyRecordRow extends StatelessWidget {
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                     Text(
-                      '${formatter.format(record.calories)} kkal',
+                      context.trPair('${formatter.format(record.calories)} kkal',
+                          '${formatter.format(record.calories)} kcal'),
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
                             color: Theme.of(context).primaryColor,
                             fontWeight: FontWeight.w700,
@@ -890,13 +958,17 @@ class _HistoryCardState extends State<_HistoryCard> {
       await SharePlus.instance.share(
         ShareParams(
           files: [XFile(imagePath)],
-          text: 'Cek aktivitas saya di SEHATI-AI App!',
+          text: trPair(
+            'Cek aktivitas saya di SEHATI-AI App!',
+            'Check out my activity on the SEHATI-AI App!',
+          ),
         ),
       );
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Gagal membagikan: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(trPair(
+                'Gagal membagikan: $e', 'Failed to share: $e'))));
       }
     } finally {
       if (mounted) {
@@ -905,11 +977,29 @@ class _HistoryCardState extends State<_HistoryCard> {
     }
   }
 
-  String _getTimeOfDay(DateTime dt) {
-    if (dt.hour >= 5 && dt.hour < 11) return 'Pagi';
-    if (dt.hour >= 11 && dt.hour < 14) return 'Siang';
-    if (dt.hour >= 14 && dt.hour < 18) return 'Sore';
-    return 'Malam';
+  String _getTimeOfDay(DateTime dt, bool isEn) {
+    if (dt.hour >= 5 && dt.hour < 11) return isEn ? 'Morning' : 'Pagi';
+    if (dt.hour >= 11 && dt.hour < 14) return isEn ? 'Afternoon' : 'Siang';
+    if (dt.hour >= 14 && dt.hour < 18) return isEn ? 'Evening' : 'Sore';
+    return isEn ? 'Night' : 'Malam';
+  }
+
+  String _localizedType(BuildContext context, String type) {
+    final lower = type.toLowerCase();
+    if (lower == 'lari') return context.trPair('Lari', 'Run');
+    if (lower == 'bersepeda' || lower == 'sepeda') {
+      return context.trPair('Bersepeda', 'Cycling');
+    }
+    if (lower == 'sepeda trail') {
+      return context.trPair('Sepeda Trail', 'Trail Cycling');
+    }
+    if (lower == 'trail run' || lower == 'lari trail') return 'Trail Run';
+    if (lower == 'hiking') return 'Hiking';
+    if (lower.contains('renang')) return context.trPair('Renang', 'Swimming');
+    if (lower.contains('basket')) {
+      return context.trPair('Basket', 'Basketball');
+    }
+    return type;
   }
 
   String _formatPace(double paceMinPerKm) {
@@ -922,17 +1012,22 @@ class _HistoryCardState extends State<_HistoryCard> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final dateFormat = DateFormat('dd MMMM yyyy \'pukul\' HH.mm', 'id_ID');
+    final isEn = context.isEn;
+    final dateFormat = DateFormat(
+      isEn ? "dd MMMM yyyy 'at' HH.mm" : "dd MMMM yyyy 'pukul' HH.mm",
+      isEn ? 'en_US' : 'id_ID',
+    );
     final dateStr = dateFormat.format(widget.record.date);
-    final timeOfDay = _getTimeOfDay(widget.record.date);
+    final timeOfDay = _getTimeOfDay(widget.record.date, isEn);
     final isAI = widget.record.type == 'Latihan AI';
-    final formatter = NumberFormat('#,###', 'id_ID');
+    final formatter = NumberFormat('#,###', isEn ? 'en_US' : 'id_ID');
 
     String title;
     if (isAI) {
-      title = 'Latihan AI $timeOfDay';
+      title = context.trPair('Latihan AI $timeOfDay', '$timeOfDay AI Workout');
     } else {
-      title = '${widget.record.type} $timeOfDay';
+      final typeLabel = _localizedType(context, widget.record.type);
+      title = isEn ? '$timeOfDay $typeLabel' : '$typeLabel $timeOfDay';
     }
 
     return RepaintBoundary(
@@ -968,7 +1063,7 @@ class _HistoryCardState extends State<_HistoryCard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Anda',
+                        context.trPair('Anda', 'You'),
                         style:
                             Theme.of(context).textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.w700,
@@ -1002,23 +1097,29 @@ class _HistoryCardState extends State<_HistoryCard> {
               children: [
                 if (!isAI && widget.record.distanceKm > 0)
                   Expanded(
-                      child: _HistoryStatCol('Jarak',
+                      child: _HistoryStatCol(
+                          context.trPair('Jarak', 'Distance'),
                           '${widget.record.distanceKm.toStringAsFixed(2)} km')),
                 if (!isAI && widget.record.steps > 0)
                   Expanded(
                       child: _HistoryStatCol(
-                          'Langkah', formatter.format(widget.record.steps))),
+                          context.trPair('Langkah', 'Steps'),
+                          formatter.format(widget.record.steps))),
                 if (!isAI && widget.record.averagePace > 0)
                   Expanded(
                       child: _HistoryStatCol(
                           'Pace', _formatPace(widget.record.averagePace))),
                 if (isAI || widget.record.distanceKm == 0)
                   Expanded(
-                      child: _HistoryStatCol('Durasi',
+                      child: _HistoryStatCol(
+                          context.trPair('Durasi', 'Duration'),
                           '${(widget.record.durationSeconds / 60).round()} min')),
                 Expanded(
-                    child: _HistoryStatCol('Kalori',
-                        '${formatter.format(widget.record.calories)} kkal')),
+                    child: _HistoryStatCol(
+                        context.trPair('Kalori', 'Calories'),
+                        context.trPair(
+                            '${formatter.format(widget.record.calories)} kkal',
+                            '${formatter.format(widget.record.calories)} kcal'))),
               ],
             ),
             const SizedBox(height: 16),
@@ -1046,15 +1147,19 @@ class _HistoryCardState extends State<_HistoryCard> {
                       ),
                       child: const Text('🌟', style: TextStyle(fontSize: 21)),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Aktivitas yang luar biasa!',
+                        context.trPair(
+                            'Aktivitas yang luar biasa!', 'Awesome activity!'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
                               fontWeight: FontWeight.w600,
                             ),
                       ),
                     ),
+                    const SizedBox(width: 6),
                     OutlinedButton(
                       onPressed: () {
                         Navigator.push(
@@ -1071,14 +1176,15 @@ class _HistoryCardState extends State<_HistoryCard> {
                             BorderSide(color: Theme.of(context).primaryColor),
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12)),
+                        visualDensity: VisualDensity.compact,
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 0),
+                            horizontal: 10, vertical: 4),
                       ),
-                      child: const Text('Detail',
-                          style: TextStyle(
-                              fontWeight: FontWeight.bold, fontSize: 13)),
+                      child: Text(context.trPair('Detail', 'Details'),
+                          style: const TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 12)),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 4),
                     TextButton(
                       onPressed: _shareActivity,
                       style: TextButton.styleFrom(
@@ -1089,8 +1195,8 @@ class _HistoryCardState extends State<_HistoryCard> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 14, vertical: 0),
                       ),
-                      child: const Text('Bagikan',
-                          style: TextStyle(
+                      child: Text(context.trPair('Bagikan', 'Share'),
+                          style: const TextStyle(
                               fontWeight: FontWeight.bold, fontSize: 13)),
                     ),
                   ],

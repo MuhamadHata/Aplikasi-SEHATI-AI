@@ -3,21 +3,13 @@
 // Berisi logika bisnis, pemanggilan API, dan fungsi inti aplikasi.
 // ==========================================
 
-import 'dart:convert';
-import 'package:http/http.dart' as http;
+import '../l10n/app_l10n.dart';
+import 'layanan_gemini.dart';
 
-/// Groq API Service — Fast LLM calls using Groq's API.
-/// Replace [apiKey] with your actual Groq API key from console.groq.com
+/// Groq API Service — delegates to Hybrid AI (`GeminiService`) with automatic
+/// key loading (`ai_config.json` / `--dart-define`) and provider failover.
 class GroqService {
-  static const String _baseUrl =
-      'https://api.groq.com/openai/v1/chat/completions';
-
-  // Groq API Key dikonfigurasi via environment variable atau asset config
-  static const String _apiKey =
-      String.fromEnvironment('NUBI_GROQ_KEYS', defaultValue: '');
-
-  // Model options: llama3-8b-8192, llama3-70b-8192, mixtral-8x7b-32768, gemma-7b-it
-  static const String _defaultModel = 'llama3-8b-8192';
+  static const String _defaultModel = 'openai/gpt-oss-120b';
 
   /// Chat completion with anti-hallucination system prompt
   static Future<String> chat({
@@ -26,63 +18,66 @@ class GroqService {
     String model = _defaultModel,
     double temperature = 0.4,
   }) async {
-    final effectiveSystem = systemPrompt ??
-        '''Anda adalah SEHATI-AI, asisten kesehatan dan kebugaran pribadi dalam bahasa Indonesia.
+    final baseSystem = systemPrompt ??
+        (AppL10n.isEnglish
+            ? '''You are SEHATI-AI, a personal health and fitness assistant.
+Strict rules:
+1. ONLY answer questions related to health, nutrition, exercise, and fitness.
+2. Politely decline questions outside these topics.
+3. DO NOT fabricate medical data or calorie numbers you are not confident about.
+4. Always recommend consulting a doctor for serious medical issues.
+5. Answer concisely, clearly, and practically. Use relevant emojis.
+6. DO NOT hallucinate non-existent food, medication, or supplement names.'''
+            : '''Anda adalah SEHATI-AI, asisten kesehatan dan kebugaran pribadi dalam bahasa Indonesia.
 Aturan ketat:
 1. HANYA jawab pertanyaan terkait kesehatan, nutrisi, olahraga, dan kebugaran.
 2. Jika ditanya di luar topik tersebut, tolak dengan sopan.
 3. TIDAK boleh membuat data medis atau angka kalori yang tidak Anda yakini kebenarannya.
 4. Selalu sarankan konsultasi dokter untuk masalah medis serius.
 5. Jawab dengan singkat, jelas, dan praktis. Gunakan emoji yang relevan.
-6. JANGAN hallucinate nama makanan, obat, atau suplemen yang tidak ada.''';
-
-    if (_apiKey.isEmpty) {
-      return 'Groq API Key belum dikonfigurasi. Harap tentukan via --dart-define=NUBI_GROQ_KEYS=...';
-    }
+6. JANGAN hallucinate nama makanan, obat, atau suplemen yang tidak ada.''');
+    final effectiveSystem = '$baseSystem\n\n${AppL10n.aiLanguageDirective()}';
 
     try {
-      final response = await http.post(
-        Uri.parse(_baseUrl),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $_apiKey',
-        },
-        body: jsonEncode({
-          'model': model,
-          'messages': [
-            {'role': 'system', 'content': effectiveSystem},
-            {'role': 'user', 'content': userMessage},
-          ],
-          'temperature': temperature,
-          'max_tokens': 1024,
-          'top_p': 0.9,
-        }),
+      final result = await GeminiService.instance.generateText(
+        userMessage,
+        systemPrompt: effectiveSystem,
       );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        return data['choices'][0]['message']['content'] as String;
-      } else if (response.statusCode == 401) {
-        return 'Error: API key tidak valid. Harap periksa konfigurasi Groq API key Anda.';
-      } else {
-        final errData = jsonDecode(response.body);
-        return 'Error Groq API: ${errData['error']?['message'] ?? response.statusCode}';
+      if (result != null && result.trim().isNotEmpty) {
+        return result.trim();
       }
+      return trPair(
+        'Layanan AI belum merespons. Silakan coba lagi beberapa saat.',
+        'AI service did not respond. Please try again shortly.',
+      );
     } catch (e) {
-      return 'Koneksi gagal: $e. Pastikan perangkat terhubung ke internet.';
+      return trPair(
+        'Koneksi gagal: $e. Pastikan perangkat terhubung ke internet.',
+        'Connection failed: $e. Please ensure your device is connected to the internet.',
+      );
     }
   }
 
   /// Quick food analysis — estimates nutrition from food name + portion
   static Future<String> analyzeFoodNutrition(String foodDescription) async {
     return chat(
-      userMessage: 'Analisis nilai gizi singkat untuk: $foodDescription\n'
-          'Format jawaban:\n'
-          '🍽️ [Nama Makanan]\n'
-          '⚡ Kalori: ~X kkal\n'
-          '🥩 Protein: ~Xg | 🍞 Karbo: ~Xg | 🧈 Lemak: ~Xg\n'
-          '💡 Tips: [1 kalimat saran]\n'
-          'Jika tidak yakin, tulis "estimasi kasar" dan berikan range.',
+      userMessage: AppL10n.isEnglish
+          ? 'Briefly analyze the nutritional value of: $foodDescription\n'
+              'Response format:\n'
+              '🍽️ [Food Name]\n'
+              '⚡ Calories: ~X kcal\n'
+              '🥩 Protein: ~Xg | 🍞 Carbs: ~Xg | 🧈 Fat: ~Xg\n'
+              '💡 Tips: [1 sentence tip]\n'
+              'If unsure, write "rough estimate" and provide a range.\n'
+              '${AppL10n.aiLanguageDirective()}'
+          : 'Analisis nilai gizi singkat untuk: $foodDescription\n'
+              'Format jawaban:\n'
+              '🍽️ [Nama Makanan]\n'
+              '⚡ Kalori: ~X kkal\n'
+              '🥩 Protein: ~Xg | 🍞 Karbo: ~Xg | 🧈 Lemak: ~Xg\n'
+              '💡 Tips: [1 kalimat saran]\n'
+              'Jika tidak yakin, tulis "estimasi kasar" dan berikan range.\n'
+              '${AppL10n.aiLanguageDirective()}',
       temperature: 0.2,
     );
   }
@@ -94,11 +89,19 @@ Aturan ketat:
     required int daysPerWeek,
   }) async {
     return chat(
-      userMessage: 'Buat rencana olahraga mingguan singkat untuk:\n'
-          '- Program diet: $dietProgram\n'
-          '- IMT: ${bmi.toStringAsFixed(1)}\n'
-          '- Frekuensi: $daysPerWeek hari/minggu\n'
-          'Berikan jadwal singkat dengan durasi dan tipe latihan.',
+      userMessage: AppL10n.isEnglish
+          ? 'Create a brief weekly exercise plan for:\n'
+              '- Diet program: $dietProgram\n'
+              '- BMI: ${bmi.toStringAsFixed(1)}\n'
+              '- Frequency: $daysPerWeek days/week\n'
+              'Provide a concise schedule with duration and exercise types.\n'
+              '${AppL10n.aiLanguageDirective()}'
+          : 'Buat rencana olahraga mingguan singkat untuk:\n'
+              '- Program diet: $dietProgram\n'
+              '- IMT: ${bmi.toStringAsFixed(1)}\n'
+              '- Frekuensi: $daysPerWeek hari/minggu\n'
+              'Berikan jadwal singkat dengan durasi dan tipe latihan.\n'
+              '${AppL10n.aiLanguageDirective()}',
       temperature: 0.3,
     );
   }
@@ -106,12 +109,17 @@ Aturan ketat:
   /// Beauty & health skin analysis
   static Future<String> analyzeSkinHealth(String skinDescription) async {
     return chat(
-      userMessage:
-          'Tips singkat perawatan untuk kondisi kulit: $skinDescription\n'
-          'Berikan: 1) Kemungkinan penyebab, 2) Rekomendasi perawatan alami, 3) Kapan ke dokter.',
+      userMessage: AppL10n.isEnglish
+          ? 'Brief skincare tips for skin condition: $skinDescription\n'
+              'Provide: 1) Possible causes, 2) Natural care recommendations, 3) When to see a doctor.\n'
+              '${AppL10n.aiLanguageDirective()}'
+          : 'Tips singkat perawatan untuk kondisi kulit: $skinDescription\n'
+              'Berikan: 1) Kemungkinan penyebab, 2) Rekomendasi perawatan alami, 3) Kapan ke dokter.\n'
+              '${AppL10n.aiLanguageDirective()}',
       temperature: 0.3,
     );
   }
 
-  static bool get isConfigured => _apiKey != 'YOUR_GROQ_API_KEY_HERE';
+  static bool get isConfigured =>
+      GeminiService.instance.currentProviderLabel != 'None';
 }

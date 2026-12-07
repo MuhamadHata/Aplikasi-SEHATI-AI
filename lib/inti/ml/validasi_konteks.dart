@@ -11,6 +11,7 @@
 
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
+import '../l10n/app_l10n.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Hasil validasi konteks
@@ -210,22 +211,25 @@ class ValidasiKonteks {
 
     // ── Guard 1: Accelerometer shake detection ──────────────────────────
     if (_isShakeDetected || isRecentShake || isMLShake) {
-      return const ContextValidationResult.rejected(
-        rejectionReason: 'Goyangan HP terdeteksi',
+      return ContextValidationResult.rejected(
+        rejectionReason: trPair('Goyangan HP terdeteksi', 'Phone shake detected'),
       );
     }
 
     // ── Guard 2: Stillness lock ─────────────────────────────────────
     if (_isStillnessLocked) {
-      return const ContextValidationResult.rejected(
-        rejectionReason: 'Pengguna terdeteksi diam',
+      return ContextValidationResult.rejected(
+        rejectionReason: trPair('Pengguna terdeteksi diam', 'User detected stationary'),
       );
     }
 
     // ── Guard 3: Activity tidak mendukung langkah ──────────────────────
     if (mlActivity == 'stationary' || mlActivity == 'cycling') {
-      return const ContextValidationResult.rejected(
-        rejectionReason: 'Aktivitas tidak mendukung langkah kaki',
+      return ContextValidationResult.rejected(
+        rejectionReason: trPair(
+          'Aktivitas tidak mendukung langkah kaki',
+          'Activity does not support step counting',
+        ),
       );
     }
 
@@ -233,8 +237,8 @@ class ValidasiKonteks {
     if (_lastStepTime != null) {
       final intervalMs = now.difference(_lastStepTime!).inMilliseconds;
       if (intervalMs < _minStepIntervalMs && rawDelta > 1) {
-        return const ContextValidationResult.rejected(
-          rejectionReason: 'Interval terlalu cepat',
+        return ContextValidationResult.rejected(
+          rejectionReason: trPair('Interval terlalu cepat', 'Interval too fast'),
         );
       }
     }
@@ -244,8 +248,8 @@ class ValidasiKonteks {
       (t) => now.difference(t) > _burstWindow,
     );
     if (_recentSteps.length >= _maxStepsPerWindow) {
-      return const ContextValidationResult.rejected(
-        rejectionReason: 'Burst detected',
+      return ContextValidationResult.rejected(
+        rejectionReason: trPair('Lonjakan tidak wajar terdeteksi', 'Burst detected'),
         validSteps: 1,
       );
     }
@@ -255,7 +259,10 @@ class ValidasiKonteks {
       final expected = expectedStepsFromGps;
       if (rawDelta > expected * 3) {
         return ContextValidationResult.rejected(
-          rejectionReason: 'Langkah tidak korelasi dengan GPS',
+          rejectionReason: trPair(
+            'Langkah tidak korelasi dengan GPS',
+            'Steps do not correlate with GPS',
+          ),
           validSteps: math.min(rawDelta, expected),
         );
       }

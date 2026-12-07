@@ -8,6 +8,10 @@ import 'package:latlong2/latlong.dart' hide Path;
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
+import 'package:intl/intl.dart';
+import 'package:sehati_ai/inti/l10n/app_l10n.dart';
+import '../../inti/tema/design_tokens.dart';
+import '../../inti/tema/ui_komponen.dart';
 import '../../penyedia/penyedia_aktivitas.dart';
 import '../../inti/model/catatan_aktivitas.dart';
 import '../inti/layanan/layanan_rute_cerdas.dart';
@@ -23,13 +27,23 @@ enum JenisAktivitas {
 }
 
 extension JenisAktivitasExt on JenisAktivitas {
-  String get label {
+  String get dbType {
     switch (this) {
       case JenisAktivitas.lari: return 'Lari';
       case JenisAktivitas.sepeda: return 'Bersepeda';
       case JenisAktivitas.hiking: return 'Hiking';
       case JenisAktivitas.trailRun: return 'Trail Run';
       case JenisAktivitas.sepedaTrail: return 'Sepeda Trail';
+    }
+  }
+
+  String get label {
+    switch (this) {
+      case JenisAktivitas.lari: return trPair('Lari', 'Run');
+      case JenisAktivitas.sepeda: return trPair('Bersepeda', 'Cycling');
+      case JenisAktivitas.hiking: return 'Hiking';
+      case JenisAktivitas.trailRun: return 'Trail Run';
+      case JenisAktivitas.sepedaTrail: return trPair('Sepeda Trail', 'Trail Cycling');
     }
   }
 
@@ -46,20 +60,27 @@ extension JenisAktivitasExt on JenisAktivitas {
   Color get color {
     switch (this) {
       case JenisAktivitas.lari: return const Color(0xFFFC5200);
-      case JenisAktivitas.sepeda: return const Color(0xFF2563EB);
+      case JenisAktivitas.sepeda: return const Color(0xFF0284C7);
       case JenisAktivitas.hiking: return const Color(0xFF78350F);
       case JenisAktivitas.trailRun: return const Color(0xFF059669);
-      case JenisAktivitas.sepedaTrail: return const Color(0xFF7C3AED);
+      case JenisAktivitas.sepedaTrail: return const Color(0xFFEA580C);
     }
   }
 
   String get subtitle {
     switch (this) {
-      case JenisAktivitas.lari: return 'Jalur aspal & perkotaan';
-      case JenisAktivitas.sepeda: return 'Jalan raya & lintasan datar';
-      case JenisAktivitas.hiking: return 'Gunung & jalur alam terbuka';
-      case JenisAktivitas.trailRun: return 'Jalur alam & perbukitan';
-      case JenisAktivitas.sepedaTrail: return 'Off-road & medan menantang';
+      case JenisAktivitas.lari:
+        return trPair('Jalur aspal & perkotaan', 'Asphalt & urban routes');
+      case JenisAktivitas.sepeda:
+        return trPair('Jalan raya & lintasan datar', 'Roads & flat tracks');
+      case JenisAktivitas.hiking:
+        return trPair('Gunung & jalur alam terbuka',
+            'Mountains & open nature trails');
+      case JenisAktivitas.trailRun:
+        return trPair('Jalur alam & perbukitan', 'Nature trails & hills');
+      case JenisAktivitas.sepedaTrail:
+        return trPair(
+            'Off-road & medan menantang', 'Off-road & challenging terrain');
     }
   }
 
@@ -86,10 +107,10 @@ extension JenisAktivitasExt on JenisAktivitas {
   String get primaryMetric {
     switch (this) {
       case JenisAktivitas.lari: return 'Pace';
-      case JenisAktivitas.sepeda: return 'Kecepatan';
-      case JenisAktivitas.hiking: return 'Elevasi';
+      case JenisAktivitas.sepeda: return trPair('Kecepatan', 'Speed');
+      case JenisAktivitas.hiking: return trPair('Elevasi', 'Elevation');
       case JenisAktivitas.trailRun: return 'Pace';
-      case JenisAktivitas.sepedaTrail: return 'Kecepatan';
+      case JenisAktivitas.sepedaTrail: return trPair('Kecepatan', 'Speed');
     }
   }
 }
@@ -128,7 +149,7 @@ class _ActivityScreenState extends State<ActivityScreen>
         automaticallyImplyLeading: false,
         titleSpacing: 20,
         title: Text(
-          'Aktivitas',
+          context.trPair('Aktivitas', 'Activity'),
           style: TextStyle(
             fontWeight: FontWeight.w800,
             fontFamily: 'Poppins',
@@ -149,7 +170,7 @@ class _ActivityScreenState extends State<ActivityScreen>
               ),
             ),
             child: Image.asset(
-              'assets/images/logo_brin.png',
+              'assets/images/logo_brin.webp',
               fit: BoxFit.contain,
             ),
           ),
@@ -158,7 +179,8 @@ class _ActivityScreenState extends State<ActivityScreen>
             padding: const EdgeInsets.only(right: 8),
             child: IconButton(
               icon: Icon(Icons.history_rounded, color: primary, size: 26),
-              tooltip: 'Riwayat Aktivitas',
+              tooltip:
+                  context.trPair('Riwayat Aktivitas', 'Activity History'),
               onPressed: () => Navigator.pushNamed(context, '/activity-history'),
             ),
           ),
@@ -195,10 +217,15 @@ class _ActivityScreenState extends State<ActivityScreen>
                     isDark ? Colors.white60 : const Color(0xFF64748B),
                 labelPadding: EdgeInsets.zero,
                 tabs: [
-                  _buildNavTab(icon: Icons.flash_on_rounded, label: 'Aktivitas'),
-                  _buildNavTab(emoji: '👟', label: 'Langkah'),
-                  _buildNavTab(emoji: '💧', label: 'Air'),
-                  _buildNavTab(emoji: '🍽️', label: 'Makanan'),
+                  _buildNavTab(
+                      icon: Icons.flash_on_rounded,
+                      label: context.trPair('Aktivitas', 'Activity')),
+                  _buildNavTab(
+                      emoji: '👟', label: context.trPair('Langkah', 'Steps')),
+                  _buildNavTab(
+                      emoji: '💧', label: context.trPair('Air', 'Water')),
+                  _buildNavTab(
+                      emoji: '🍽️', label: context.trPair('Makanan', 'Food')),
                 ],
               ),
             ),
@@ -286,61 +313,82 @@ class _StepCounterTabState extends State<_StepCounterTab> {
             : '--';
 
         return SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          physics: const BouncingScrollPhysics(
+            parent: AlwaysScrollableScrollPhysics(),
+          ),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
           child: Column(
             children: [
               // ── Main Step Circular Ring Card (Image 4) ──
               Container(
                 width: double.infinity,
                 padding:
-                    const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
+                    const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                  borderRadius: BorderRadius.circular(24),
+                  color: isDark ? AppColors.darkSurface : AppColors.surfaceContainer,
+                  borderRadius: BorderRadius.circular(AppTokens.radiusMd),
                   border: Border.all(
-                    color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
+                    color: AppColors.borderColor(context),
                   ),
-                  boxShadow: isDark
-                      ? []
-                      : [
-                          BoxShadow(
-                            color:
-                                const Color(0xFF0F172A).withValues(alpha: 0.04),
-                            blurRadius: 16,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
+                  boxShadow: AppColors.subtleShadow(context),
                 ),
                 child: Column(
                   children: [
-                    // Hollow Progress Ring
+                    // Hollow Progress Ring (600ms calibrated 0 -> target motion)
                     SizedBox(
                       width: 210,
                       height: 210,
-                      child: CustomPaint(
-                        painter: _StepRingPainter(
-                          progress: progress,
-                          primaryColor: const Color(0xFF0284C7),
-                          isDark: isDark,
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween<double>(
+                          begin: MediaQuery.disableAnimationsOf(context)
+                              ? progress
+                              : 0.0,
+                          end: progress,
                         ),
+                        duration: MediaQuery.disableAnimationsOf(context)
+                            ? Duration.zero
+                            : AppTokens.dataMotionAnim,
+                        curve: AppTokens.easeEnter,
+                        builder: (context, animProg, child) {
+                          return CustomPaint(
+                            painter: _StepRingPainter(
+                              progress: animProg,
+                              primaryColor: isDark
+                                  ? AppColors.darkPrimaryBright
+                                  : AppColors.primary,
+                              isDark: isDark,
+                            ),
+                            child: child,
+                          );
+                        },
                         child: Center(
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(
-                                '$steps',
-                                style: TextStyle(
-                                  fontSize: 48,
-                                  fontWeight: FontWeight.w900,
-                                  fontFamily: 'Poppins',
-                                  color: isDark
-                                      ? Colors.white
-                                      : const Color(0xFF0F172A),
-                                  letterSpacing: -1,
+                              Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 24),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    '$steps',
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      fontSize: 48,
+                                      fontWeight: FontWeight.w900,
+                                      fontFamily: 'Poppins',
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                      color: isDark
+                                          ? Colors.white
+                                          : const Color(0xFF0F172A),
+                                      letterSpacing: -1,
+                                    ),
+                                  ),
                                 ),
                               ),
                               Text(
-                                'langkah',
+                                context.trPair('langkah', 'steps'),
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w500,
@@ -365,7 +413,10 @@ class _StepCounterTabState extends State<_StepCounterTab> {
                                   ),
                                 ),
                                 child: Text(
-                                  isResting ? 'Istirahat' : 'Aktif Melangkah',
+                                  isResting
+                                      ? context.trPair('Istirahat', 'Resting')
+                                      : context.trPair(
+                                          'Aktif Melangkah', 'Active Walking'),
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
@@ -381,13 +432,24 @@ class _StepCounterTabState extends State<_StepCounterTab> {
                       ),
                     ),
                     const SizedBox(height: 18),
-                    Text(
-                      'Target: $stepTarget langkah',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color:
-                            isDark ? Colors.white60 : const Color(0xFF64748B),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          context.trPair('Target: $stepTarget langkah',
+                              'Target: $stepTarget steps'),
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            fontFeatures: const [
+                              FontFeature.tabularFigures(),
+                            ],
+                            color:
+                                isDark ? Colors.white60 : const Color(0xFF64748B),
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 22),
@@ -401,93 +463,130 @@ class _StepCounterTabState extends State<_StepCounterTab> {
 
                     // 3 Stat Columns (Image 4)
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
                         // Column 1: Kalori
-                        Column(
-                          children: [
-                            const Text('🔥', style: TextStyle(fontSize: 20)),
-                            const SizedBox(height: 4),
-                            Text(
-                              '$calFromSteps kkal',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                fontFamily: 'Poppins',
-                                color: isDark
-                                    ? Colors.white
-                                    : const Color(0xFF0F172A),
-                              ),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: Column(
+                              children: [
+                                const Text('🔥',
+                                    style: TextStyle(fontSize: 20)),
+                                const SizedBox(height: 4),
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    context.trPair(
+                                        '$calFromSteps kkal',
+                                        '$calFromSteps kcal'),
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                      fontFamily: 'Poppins',
+                                      color: isDark
+                                          ? Colors.white
+                                          : const Color(0xFF0F172A),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  context.trPair('Kalori', 'Calories'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: isDark
+                                        ? Colors.white54
+                                        : const Color(0xFF64748B),
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Kalori',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: isDark
-                                    ? Colors.white54
-                                    : const Color(0xFF64748B),
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
 
                         // Column 2: Jarak
-                        Column(
-                          children: [
-                            const Text('〰️', style: TextStyle(fontSize: 20)),
-                            const SizedBox(height: 4),
-                            Text(
-                              '${distKm.toStringAsFixed(2)} km',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                fontFamily: 'Poppins',
-                                color: isDark
-                                    ? Colors.white
-                                    : const Color(0xFF0F172A),
-                              ),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: Column(
+                              children: [
+                                const Text('〰️',
+                                    style: TextStyle(fontSize: 20)),
+                                const SizedBox(height: 4),
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    '${distKm.toStringAsFixed(2)} km',
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                      fontFamily: 'Poppins',
+                                      color: isDark
+                                          ? Colors.white
+                                          : const Color(0xFF0F172A),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  context.trPair('Jarak', 'Distance'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: isDark
+                                        ? Colors.white54
+                                        : const Color(0xFF64748B),
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Jarak',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: isDark
-                                    ? Colors.white54
-                                    : const Color(0xFF64748B),
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
 
                         // Column 3: Cadence
-                        Column(
-                          children: [
-                            const Text('🏃', style: TextStyle(fontSize: 20)),
-                            const SizedBox(height: 4),
-                            Text(
-                              '$cadence spm',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                fontFamily: 'Poppins',
-                                color: isDark
-                                    ? Colors.white
-                                    : const Color(0xFF0F172A),
-                              ),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: Column(
+                              children: [
+                                const Text('🏃',
+                                    style: TextStyle(fontSize: 20)),
+                                const SizedBox(height: 4),
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    '$cadence spm',
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                      fontFamily: 'Poppins',
+                                      color: isDark
+                                          ? Colors.white
+                                          : const Color(0xFF0F172A),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Cadence',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: isDark
+                                        ? Colors.white54
+                                        : const Color(0xFF64748B),
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Cadence',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: isDark
-                                    ? Colors.white54
-                                    : const Color(0xFF64748B),
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
                       ],
                     ),
@@ -501,21 +600,12 @@ class _StepCounterTabState extends State<_StepCounterTab> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                  borderRadius: BorderRadius.circular(22),
+                  color: isDark ? AppColors.darkSurface : AppColors.surfaceContainer,
+                  borderRadius: BorderRadius.circular(AppTokens.radiusMd),
                   border: Border.all(
-                    color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
+                    color: AppColors.borderColor(context),
                   ),
-                  boxShadow: isDark
-                      ? []
-                      : [
-                          BoxShadow(
-                            color:
-                                const Color(0xFF0F172A).withValues(alpha: 0.04),
-                            blurRadius: 14,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
+                  boxShadow: AppColors.subtleShadow(context),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -524,74 +614,77 @@ class _StepCounterTabState extends State<_StepCounterTab> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'Target Harian',
+                          context.trPair('Target Harian', 'Daily Target'),
                           style: TextStyle(
                             fontSize: 15,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             fontFamily: 'Poppins',
                             color: isDark
-                                ? Colors.white
-                                : const Color(0xFF0F172A),
+                                ? AppColors.darkTextPrimary
+                                : AppColors.textPrimary,
                           ),
                         ),
                         Text(
                           '${(progress * 100).round()}%',
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w900,
-                            fontFamily: 'Poppins',
-                            color: Color(0xFF0284C7),
+                          style: AppTypography.tabular(
+                            TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              fontFamily: 'Poppins',
+                              color: isDark
+                                  ? AppColors.darkPrimaryBright
+                                  : AppColors.primary,
+                            ),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: LinearProgressIndicator(
-                        value: progress,
-                        minHeight: 10,
-                        backgroundColor: isDark
-                            ? const Color(0xFF334155)
-                            : const Color(0xFFE2E8F0),
-                        valueColor: const AlwaysStoppedAnimation<Color>(
-                            Color(0xFF0284C7)),
-                      ),
+                    const SizedBox(height: AppTokens.rowGap),
+                    WarmClinicalProgressBar(
+                      value: progress,
+                      color: isDark
+                          ? AppColors.darkPrimaryBright
+                          : AppColors.primary,
+                      height: 10,
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppTokens.medium),
 
-                    // Preset Buttons: 2K, 5K, 7K, 10K (Image 4)
+                    // Preset Buttons: 2K, 5K, 7K, 10K
                     Row(
                       children: _stepPresets.map((preset) {
                         final isSelected = preset == stepTarget;
+                        final activeColor = isDark
+                            ? AppColors.darkPrimaryBright
+                            : AppColors.primary;
                         return Expanded(
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 4),
-                            child: InkWell(
+                            child: WarmClinicalTapScale(
                               onTap: () async {
                                 await context
                                     .read<ActivityProvider>()
                                     .updateStepTarget(preset);
                               },
-                              borderRadius: BorderRadius.circular(12),
+                              minHeight: AppTokens.touchMin,
                               child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 200),
+                                duration: AppTokens.smallAnim,
+                                curve: AppTokens.easeState,
                                 padding:
-                                    const EdgeInsets.symmetric(vertical: 12),
+                                    const EdgeInsets.symmetric(vertical: 11),
                                 decoration: BoxDecoration(
                                   color: isSelected
-                                      ? const Color(0xFFE0F2FE)
+                                      ? AppColors.primaryTint.withValues(
+                                          alpha: isDark ? 0.16 : 1.0)
                                       : (isDark
-                                          ? const Color(0xFF0F172A)
-                                          : Colors.white),
-                                  borderRadius: BorderRadius.circular(12),
+                                          ? AppColors.darkSurfaceAlt
+                                          : AppColors.surfaceContainer),
+                                  borderRadius: BorderRadius.circular(
+                                      AppTokens.radiusSm),
                                   border: Border.all(
                                     color: isSelected
-                                        ? const Color(0xFF0284C7)
-                                        : (isDark
-                                            ? Colors.white12
-                                            : const Color(0xFFCBD5E1)),
-                                    width: isSelected ? 1.8 : 1.0,
+                                        ? activeColor
+                                        : AppColors.borderColor(context),
+                                    width: isSelected ? 1.5 : 1.0,
                                   ),
                                 ),
                                 child: Center(
@@ -599,22 +692,23 @@ class _StepCounterTabState extends State<_StepCounterTab> {
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       if (isSelected) ...[
-                                        const Icon(Icons.check_rounded,
-                                            size: 16,
-                                            color: Color(0xFF0284C7)),
+                                        Icon(Icons.check_rounded,
+                                            size: 15, color: activeColor),
                                         const SizedBox(width: 4),
                                       ],
                                       Text(
                                         '${preset ~/ 1000}K',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w800,
-                                          fontSize: 13,
-                                          fontFamily: 'Poppins',
-                                          color: isSelected
-                                              ? const Color(0xFF0284C7)
-                                              : (isDark
-                                                  ? Colors.white70
-                                                  : const Color(0xFF475569)),
+                                        style: AppTypography.tabular(
+                                          TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 13,
+                                            fontFamily: 'Poppins',
+                                            color: isSelected
+                                                ? activeColor
+                                                : (isDark
+                                                    ? AppColors.darkTextSecondary
+                                                    : AppColors.textMuted),
+                                          ),
                                         ),
                                       ),
                                     ],
@@ -644,11 +738,16 @@ class _StepCounterTabState extends State<_StepCounterTab> {
                       onPressed: () =>
                           Navigator.pushNamed(context, '/gait-analysis'),
                       icon: const Icon(Icons.directions_walk_rounded, size: 18),
-                      label: const Text('Gait Analysis',
-                          style: TextStyle(
-                              fontSize: 12,
-                              fontFamily: 'Poppins',
-                              fontWeight: FontWeight.w700)),
+                      label: const Text(
+                        'Gait Analysis',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontFamily: 'Poppins',
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -662,11 +761,16 @@ class _StepCounterTabState extends State<_StepCounterTab> {
                       onPressed: () =>
                           Navigator.pushNamed(context, '/step-calculator'),
                       icon: const Icon(Icons.calculate_outlined, size: 18),
-                      label: const Text('Kalkulator',
-                          style: TextStyle(
-                              fontSize: 12,
-                              fontFamily: 'Poppins',
-                              fontWeight: FontWeight.w700)),
+                      label: Text(
+                        context.trPair('Kalkulator', 'Calculator'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontFamily: 'Poppins',
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -827,8 +931,10 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
       if (!serviceEnabled) {
         if (mounted) {
           setState(() {
-            _locationError =
-                'Layanan lokasi dinonaktifkan.\nAktifkan GPS di pengaturan perangkat Anda.';
+            _locationError = trPair(
+              'Layanan lokasi dinonaktifkan.\nAktifkan GPS di pengaturan perangkat Anda.',
+              'Location service is disabled.\nEnable GPS in your device settings.',
+            );
             _locationLoading = false;
           });
         }
@@ -843,8 +949,10 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
           perm == LocationPermission.denied) {
         if (mounted) {
           setState(() {
-            _locationError =
-                'Izin lokasi ditolak.\nBuka Pengaturan → Izin Aplikasi untuk mengaktifkannya.';
+            _locationError = trPair(
+              'Izin lokasi ditolak.\nBuka Pengaturan → Izin Aplikasi untuk mengaktifkannya.',
+              'Location permission denied.\nOpen Settings → App Permissions to enable it.',
+            );
             _locationLoading = false;
           });
         }
@@ -903,7 +1011,10 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
     } catch (e) {
       if (mounted) {
         setState(() {
-          _locationError = 'Gagal mendeteksi lokasi GPS: $e';
+          _locationError = trPair(
+            'Gagal mendeteksi lokasi GPS: $e',
+            'Failed to detect GPS location: $e',
+          );
           _locationLoading = false;
         });
       }
@@ -917,7 +1028,10 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Menghubungkan jalur rute GPS "${route.name}"...'),
+          content: Text(trPair(
+            'Menghubungkan jalur rute GPS "${route.name}"...',
+            'Connecting GPS route "${route.name}"...',
+          )),
           duration: const Duration(seconds: 2),
           backgroundColor: const Color(0xFF1A73E8),
           behavior: SnackBarBehavior.floating,
@@ -1035,6 +1149,25 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
     return path;
   }
 
+  String _localizedDifficulty(String diff) {
+    switch (diff) {
+      case 'Mudah':
+        return trPair('Mudah', 'Easy');
+      case 'Menengah':
+        return trPair('Menengah', 'Moderate');
+      case 'Menantang':
+        return trPair('Menantang', 'Challenging');
+      case 'Mudah - Menengah':
+        return trPair('Mudah - Menengah', 'Easy - Moderate');
+      case 'Santai':
+        return trPair('Santai', 'Casual');
+      case 'Sedang':
+        return trPair('Sedang', 'Moderate');
+      default:
+        return diff;
+    }
+  }
+
   List<RecommendedRoute> _getNearbyRoutes(LatLng origin, JenisAktivitas jenis) {
     final lat = origin.latitude;
     final lng = origin.longitude;
@@ -1046,15 +1179,23 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
       return [
         RecommendedRoute(
           id: 'route_track_400m',
-          name: 'Loop Lapangan 400m ($_selectedTrackLaps Putaran)',
-          type: 'Lari Lapangan',
+          name: trPair(
+            'Loop Lapangan 400m ($_selectedTrackLaps Putaran)',
+            '400m Track Loop ($_selectedTrackLaps Laps)',
+          ),
+          type: trPair('Lari Lapangan', 'Track Run'),
           distanceKm: trackDist,
           estMinutes: trackEstMin,
-          terrain: 'Lintasan Tartan / Rumput Lapangan',
+          terrain: trPair(
+            'Lintasan Tartan / Rumput Lapangan',
+            'Tartan Track / Field Grass',
+          ),
           elevationGainM: 0,
           difficulty: 'Mudah',
-          description:
-              'Rute oval standar atletik 400m yang berputar di dalam lapangan. 100% aman, 0% risiko kendaraan, bebas jalan raya.',
+          description: trPair(
+            'Rute oval standar atletik 400m yang berputar di dalam lapangan. 100% aman, 0% risiko kendaraan, bebas jalan raya.',
+            'Standard 400m oval athletic track loop inside the field. 100% safe, 0% vehicle risk, highway-free.',
+          ),
           waypoints: SmartRouteService.generateAthleticTrackLoop(
             origin,
             laps: _selectedTrackLaps,
@@ -1066,15 +1207,23 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
         ),
         RecommendedRoute(
           id: 'route_safe_residential',
-          name: 'Loop Pemukiman & Gang Santai',
-          type: 'Lari Santai',
+          name: trPair(
+            'Loop Pemukiman & Gang Santai',
+            'Relaxed Neighborhood & Alley Loop',
+          ),
+          type: trPair('Lari Santai', 'Easy Run'),
           distanceKm: 1.5,
           estMinutes: 10,
-          terrain: 'Jalan Lingkungan & Paving Perumahan',
+          terrain: trPair(
+            'Jalan Lingkungan & Paving Perumahan',
+            'Neighborhood Streets & Paved Paths',
+          ),
           elevationGainM: 5,
           difficulty: 'Mudah',
-          description:
-              'Rute santai melingkar di sekeliling blok perumahan dan jalan lingkungan terdekat. Terhindar dari jalan raya utama.',
+          description: trPair(
+            'Rute santai melingkar di sekeliling blok perumahan dan jalan lingkungan terdekat. Terhindar dari jalan raya utama.',
+            'Relaxed loop around nearby residential blocks and neighborhood streets. Away from main highways.',
+          ),
           waypoints: [
             origin,
             LatLng(lat + 0.0012, lng + 0.0010),
@@ -1086,15 +1235,23 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
         ),
         RecommendedRoute(
           id: 'route_circuit_2',
-          name: 'Sirkuit Interval Lingkungan 2.8K',
-          type: 'Lari Tempo',
+          name: trPair(
+            'Sirkuit Interval Lingkungan 2.8K',
+            '2.8K Neighborhood Interval Circuit',
+          ),
+          type: trPair('Lari Tempo', 'Tempo Run'),
           distanceKm: 2.8,
           estMinutes: 18,
-          terrain: 'Jalan Lingkungan Sekunder',
+          terrain: trPair(
+            'Jalan Lingkungan Sekunder',
+            'Secondary Neighborhood Roads',
+          ),
           elevationGainM: 15,
           difficulty: 'Menengah',
-          description:
-              'Lintasan melingkar jalan pemukiman sekunder minim kendaraan ramai, ideal untuk melatih ritme nafas.',
+          description: trPair(
+            'Lintasan melingkar jalan pemukiman sekunder minim kendaraan ramai, ideal untuk melatih ritme nafas.',
+            'Circular secondary residential path with minimal traffic, ideal for pacing and breathing rhythm.',
+          ),
           waypoints: [
             origin,
             LatLng(lat + 0.0022, lng + 0.0018),
@@ -1106,15 +1263,23 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
         ),
         RecommendedRoute(
           id: 'route_endurance_3',
-          name: 'Tantangan 5K Endurance',
-          type: 'Lari Jarak Jauh',
+          name: trPair(
+            'Tantangan 5K Endurance',
+            '5K Endurance Challenge',
+          ),
+          type: trPair('Lari Jarak Jauh', 'Long Distance Run'),
           distanceKm: 5.1,
           estMinutes: 31,
-          terrain: 'Kombinasi Aspal Halus & Tanjakan Ringan',
+          terrain: trPair(
+            'Kombinasi Aspal Halus & Tanjakan Ringan',
+            'Smooth Asphalt & Gentle Hills',
+          ),
           elevationGainM: 42,
           difficulty: 'Menengah',
-          description:
-              'Target jarak 5K untuk pembakaran kalori optimal dan peningkatan stamina kardiovaskular.',
+          description: trPair(
+            'Target jarak 5K untuk pembakaran kalori optimal dan peningkatan stamina kardiovaskular.',
+            '5K distance target for optimal calorie burn and cardiovascular stamina boost.',
+          ),
           waypoints: [
             origin,
             LatLng(lat - 0.0042, lng + 0.0048),
@@ -1132,15 +1297,20 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
       return [
         RecommendedRoute(
           id: 'route_loop_bike',
-          name: 'Loop Sepeda Kota Santai',
-          type: 'Sepeda',
+          name: trPair('Loop Sepeda Kota Santai', 'Casual City Bike Loop'),
+          type: trPair('Sepeda', 'Cycling'),
           distanceKm: 4.2,
           estMinutes: 12,
-          terrain: 'Aspal Halus & Jalur Sepeda',
+          terrain: trPair(
+            'Aspal Halus & Jalur Sepeda',
+            'Smooth Asphalt & Bike Lanes',
+          ),
           elevationGainM: 14,
           difficulty: 'Mudah',
-          description:
-              'Rute melingkar aman dan nyaman yang berawal serta berakhir tepat di posisi Anda saat ini.',
+          description: trPair(
+            'Rute melingkar aman dan nyaman yang berawal serta berakhir tepat di posisi Anda saat ini.',
+            'Safe and comfortable loop starting and ending right at your current location.',
+          ),
           waypoints: [
             origin,
             LatLng(lat + 0.0038, lng + 0.0032),
@@ -1152,15 +1322,23 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
         ),
         RecommendedRoute(
           id: 'route_circuit_bike',
-          name: 'Sirkuit Akselerasi & Sprint',
-          type: 'Sepeda',
+          name: trPair(
+            'Sirkuit Akselerasi & Sprint',
+            'Acceleration & Sprint Circuit',
+          ),
+          type: trPair('Sepeda', 'Cycling'),
           distanceKm: 6.5,
           estMinutes: 18,
-          terrain: 'Jalan Raya & Lintasan Terbuka',
+          terrain: trPair(
+            'Jalan Raya & Lintasan Terbuka',
+            'Main Roads & Open Track',
+          ),
           elevationGainM: 26,
           difficulty: 'Menengah',
-          description:
-              'Lintasan terbuka minim persimpangan, ideal untuk melatih cadence gowes dan konsistensi kecepatan.',
+          description: trPair(
+            'Lintasan terbuka minim persimpangan, ideal untuk melatih cadence gowes dan konsistensi kecepatan.',
+            'Open track with minimal intersections, ideal for pedaling cadence and speed consistency.',
+          ),
           waypoints: [
             origin,
             LatLng(lat + 0.0068, lng + 0.0052),
@@ -1172,15 +1350,23 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
         ),
         RecommendedRoute(
           id: 'route_endurance_bike',
-          name: 'Rute Gowes Jarak Jauh 10K',
-          type: 'Sepeda',
+          name: trPair(
+            'Rute Gowes Jarak Jauh 10K',
+            '10K Endurance Cycling Route',
+          ),
+          type: trPair('Sepeda', 'Cycling'),
           distanceKm: 10.2,
           estMinutes: 28,
-          terrain: 'Kombinasi Aspal & Tanjakan Ringan',
+          terrain: trPair(
+            'Kombinasi Aspal & Tanjakan Ringan',
+            'Smooth Asphalt & Gentle Climbs',
+          ),
           elevationGainM: 48,
           difficulty: 'Menengah',
-          description:
-              'Target jarak gowes 10K untuk pembakaran kalori maksimal dan latihan ketahanan kardiovaskular.',
+          description: trPair(
+            'Target jarak gowes 10K untuk pembakaran kalori maksimal dan latihan ketahanan kardiovaskular.',
+            '10K cycling target for maximum calorie burn and cardiovascular endurance training.',
+          ),
           waypoints: [
             origin,
             LatLng(lat - 0.0052, lng + 0.0062),
@@ -1202,15 +1388,20 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
       return [
         RecommendedRoute(
           id: 'route_trail_authentic',
-          name: 'Jalur Pendakian ${spot.name}',
+          name: trPair(
+            'Jalur Pendakian ${spot.name}',
+            '${spot.name} Hiking Trail',
+          ),
           type: jenis.label,
           distanceKm: 4.8,
           estMinutes: 80,
           terrain: spot.terrain,
           elevationGainM: (spot.elevationM * 0.35).round(),
           difficulty: spot.difficulty,
-          description:
-              '${spot.description}\n(Spot terverifikasi: ~${hikingCheck.distanceToNearestKm.toStringAsFixed(1)} km dari posisi Anda)',
+          description: trPair(
+            '${spot.description}\n(Spot terverifikasi: ~${hikingCheck.distanceToNearestKm.toStringAsFixed(1)} km dari posisi Anda)',
+            '${spot.description}\n(Verified spot: ~${hikingCheck.distanceToNearestKm.toStringAsFixed(1)} km from your location)',
+          ),
           waypoints: [
             LatLng(spot.lat, spot.lng),
             LatLng(spot.lat + 0.0032, spot.lng + 0.0026),
@@ -1222,15 +1413,23 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
         ),
         RecommendedRoute(
           id: 'route_trail_ridge',
-          name: 'Sirkuit Punggungan Alam & Tanjakan',
+          name: trPair(
+            'Sirkuit Punggungan Alam & Tanjakan',
+            'Nature Ridge & Climb Circuit',
+          ),
           type: jenis.label,
           distanceKm: 6.2,
           estMinutes: 110,
-          terrain: 'Tanah Padat, Akar Pohon & Tanjakan',
+          terrain: trPair(
+            'Tanah Padat, Akar Pohon & Tanjakan',
+            'Packed Dirt, Tree Roots & Climbs',
+          ),
           elevationGainM: (spot.elevationM * 0.55).round(),
           difficulty: 'Menantang',
-          description:
-              'Tantangan elevasi alami dengan kontur variatif di kawasan perbukitan hijau.',
+          description: trPair(
+            'Tantangan elevasi alami dengan kontur variatif di kawasan perbukitan hijau.',
+            'Natural elevation challenge with varied contours across green hilly terrain.',
+          ),
           waypoints: [
             LatLng(spot.lat, spot.lng),
             LatLng(spot.lat + 0.0045, spot.lng - 0.0055),
@@ -1243,15 +1442,12 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
       ];
     } else {
       // Area Perkotaan / Pemukiman:
-      // Jangan membuat rute fiktif di atas jalan perumahan.
-      // List rute dikembalikan kosong sehingga antarmuka menampilkan opsi 'Buat Rute Sendiri'
-      // dan daftar Pos Pendakian resmi terdekat.
       return const <RecommendedRoute>[];
     }
   }
 
   void _startTracking() {
-    context.read<ActivityProvider>().startTracking(_selectedJenis.label);
+    context.read<ActivityProvider>().startTracking(_selectedJenis.dbType);
   }
 
   void _pauseTracking() => context.read<ActivityProvider>().pauseTracking();
@@ -1270,14 +1466,17 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
       builder: (context) => AlertDialog(
         backgroundColor: Theme.of(context).colorScheme.surface,
         title: Text(
-          'Aktivitas Terhenti?',
+          trPair('Aktivitas Terhenti?', 'Activity Paused?'),
           style: TextStyle(
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w700,
               color: Theme.of(context).textTheme.titleLarge?.color),
         ),
         content: Text(
-          'Kami mendeteksi Anda berhenti bergerak.\nIngin melanjutkan atau menyelesaikan sesi ini?',
+          trPair(
+            'Kami mendeteksi Anda berhenti bergerak.\nIngin melanjutkan atau menyelesaikan sesi ini?',
+            'We detected you stopped moving.\nWould you like to resume or finish this session?',
+          ),
           style: TextStyle(
             color: Theme.of(context).textTheme.bodyMedium?.color,
           ),
@@ -1285,7 +1484,7 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Selesai'),
+            child: Text(trPair('Selesai', 'Finish')),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
@@ -1293,8 +1492,8 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
               backgroundColor: Theme.of(context).colorScheme.primary,
               foregroundColor: Colors.white,
             ),
-            child: const Text('Lanjut',
-                style: TextStyle(fontWeight: FontWeight.bold)),
+            child: Text(trPair('Lanjut', 'Resume'),
+                style: const TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -1318,12 +1517,15 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
     final distanceKm = provider.activeDistanceKm;
     final seconds = provider.activeSeconds;
     final calories = provider.activeCalories;
-    final type = provider.activeType;
+    final typeLabel = _selectedJenis.label;
     final isCycling = _selectedJenis.isCycling;
 
     final paceStr = _formatPace(provider.averagePaceMinPerKm);
-    final avgSpeedStr = '${provider.averageSpeedKmh.toStringAsFixed(1)} km/j';
-    final maxSpeedStr = '${provider.maxSpeedKmh.toStringAsFixed(1)} km/j';
+    final speedUnit = trPair('km/j', 'km/h');
+    final avgSpeedStr =
+        '${provider.averageSpeedKmh.toStringAsFixed(1)} $speedUnit';
+    final maxSpeedStr =
+        '${provider.maxSpeedKmh.toStringAsFixed(1)} $speedUnit';
     final stepsStr = '${provider.activeEstimatedSteps}';
 
     await provider.stopTracking();
@@ -1340,7 +1542,10 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Sesi $type Selesai!',
+                  trPair(
+                    'Sesi $typeLabel Selesai!',
+                    '$typeLabel Session Complete!',
+                  ),
                   style: TextStyle(
                     fontFamily: 'Poppins',
                     fontWeight: FontWeight.w800,
@@ -1354,27 +1559,128 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _ResultRow('Jarak', '${distanceKm.toStringAsFixed(2)} km'),
-              _ResultRow('Waktu', _formatTime(seconds)),
-              _ResultRow('Kalori', '$calories kkal'),
+              _ResultRow(trPair('Jarak', 'Distance'),
+                  '${distanceKm.toStringAsFixed(2)} km'),
+              _ResultRow(trPair('Waktu', 'Time'), _formatTime(seconds)),
+              _ResultRow(trPair('Kalori', 'Calories'),
+                  trPair('$calories kkal', '$calories kcal')),
               if (isCycling) ...[
-                _ResultRow('Kecepatan Rata-rata', avgSpeedStr),
-                _ResultRow('Kecepatan Maksimal', maxSpeedStr),
+                _ResultRow(
+                    trPair('Kecepatan Rata-rata', 'Average Speed'), avgSpeedStr),
+                _ResultRow(
+                    trPair('Kecepatan Maksimal', 'Max Speed'), maxSpeedStr),
               ] else ...[
-                _ResultRow('Pace Rata-rata', paceStr),
-                _ResultRow('Estimasi Langkah', stepsStr),
+                _ResultRow(trPair('Pace Rata-rata', 'Average Pace'), paceStr),
+                _ResultRow(trPair('Estimasi Langkah', 'Est. Steps'), stepsStr),
               ],
             ],
           ),
           actions: [
+            if (provider.history.isNotEmpty &&
+                provider.history.first.route.length >= 2)
+              TextButton.icon(
+                onPressed: () {
+                  final lastSession = provider.history.first;
+                  final nameCtrl = TextEditingController(
+                    text: trPair(
+                      'Rute ${lastSession.type} ${DateFormat('dd MMM').format(lastSession.date)}',
+                      '$typeLabel Route ${DateFormat('dd MMM').format(lastSession.date)}',
+                    ),
+                  );
+                  showDialog(
+                    context: context,
+                    builder: (dlgCtx) => AlertDialog(
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18)),
+                      title: Row(
+                        children: [
+                          const Icon(Icons.star_rounded,
+                              color: Colors.amber, size: 24),
+                          const SizedBox(width: 8),
+                          Text(
+                              trPair('Simpan Rute Favorit',
+                                  'Save Favorite Route'),
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 16)),
+                        ],
+                      ),
+                      content: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            trPair(
+                              'Simpan jalur ini sebagai Rute Favorit agar bisa dipandu sebagai Ghost Route lain waktu.',
+                              'Save this path as a Favorite Route so it can guide you as a Ghost Route next time.',
+                            ),
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                          const SizedBox(height: 12),
+                          TextField(
+                            controller: nameCtrl,
+                            decoration: InputDecoration(
+                              labelText: trPair('Nama Rute', 'Route Name'),
+                              hintText: trPair(
+                                'Misal: Rute Pagi Lapangan',
+                                'e.g., Morning Field Route',
+                              ),
+                              border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12)),
+                            ),
+                          ),
+                        ],
+                      ),
+                      actions: [
+                        TextButton(
+                            onPressed: () => Navigator.pop(dlgCtx),
+                            child: Text(trPair('Batal', 'Cancel'))),
+                        ElevatedButton(
+                          onPressed: () async {
+                            final name = nameCtrl.text.trim();
+                            Navigator.pop(dlgCtx);
+                            await provider.toggleFavoriteRoute(lastSession.id,
+                                customName: name.isNotEmpty ? name : null);
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(trPair(
+                                    'Rute "$name" berhasil disimpan sebagai Rute Favorit!',
+                                    'Route "$name" saved as a Favorite Route!',
+                                  )),
+                                  backgroundColor: const Color(0xFF10B981),
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
+                            }
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.amber.shade700,
+                            foregroundColor: Colors.white,
+                          ),
+                          child: Text(trPair('Simpan', 'Save')),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.star_rounded,
+                    color: Colors.amber, size: 20),
+                label: Text(
+                  trPair('Simpan Rute', 'Save Route'),
+                  style: const TextStyle(
+                      fontWeight: FontWeight.bold, color: Colors.amber),
+                ),
+              ),
             ElevatedButton(
               onPressed: () => Navigator.pop(context),
               style: ElevatedButton.styleFrom(
                 backgroundColor: _selectedJenis.color,
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
               ),
-              child: const Text('Tutup', style: TextStyle(fontWeight: FontWeight.bold)),
+              child: Text(trPair('Tutup', 'Close'),
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
             ),
           ],
         ),
@@ -1450,7 +1756,7 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
               ),
               const SizedBox(height: 18),
               Text(
-                'Pilih Aktivitas Olahraga',
+                trPair('Pilih Aktivitas Olahraga', 'Choose Sport Activity'),
                 style: TextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 18,
@@ -1460,7 +1766,10 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
               ),
               const SizedBox(height: 4),
               Text(
-                'Sesuaikan olahraga untuk metrik dan kalkulasi akurat',
+                trPair(
+                  'Sesuaikan olahraga untuk metrik dan kalkulasi akurat',
+                  'Match your activity for accurate metrics and calculations',
+                ),
                 style: TextStyle(
                   fontSize: 12,
                   color: isDark ? Colors.white60 : const Color(0xFF64748B),
@@ -1574,10 +1883,14 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
             });
 
             final stepTexts = [
-              '📡 Mengunci koordinat GPS akurat...',
-              '🏘️ Menganalisis lingkungan sekitar (pemukiman & gang)...',
-              '🛡️ Menyaring jalan raya utama & memeriksa kontur alam...',
-              '✨ Menyesuaikan opsi rute dengan posisi Anda...',
+              trPair('📡 Mengunci koordinat GPS akurat...',
+                  '📡 Locking accurate GPS coordinates...'),
+              trPair('🏘️ Menganalisis lingkungan sekitar (pemukiman & gang)...',
+                  '🏘️ Analyzing surroundings (neighborhoods & paths)...'),
+              trPair('🛡️ Menyaring jalan raya utama & memeriksa kontur alam...',
+                  '🛡️ Filtering main highways & checking terrain contours...'),
+              trPair('✨ Menyesuaikan opsi rute dengan posisi Anda...',
+                  '✨ Tailoring route options to your location...'),
             ];
 
             return AlertDialog(
@@ -1607,7 +1920,8 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                   ),
                   const SizedBox(height: 20),
                   Text(
-                    'Memindai Area Sekitar...',
+                    trPair('Memindai Area Sekitar...',
+                        'Scanning Nearby Area...'),
                     style: TextStyle(
                       fontFamily: 'Poppins',
                       fontWeight: FontWeight.w800,
@@ -1707,7 +2021,10 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Pilihan Rute ${_selectedJenis.label}',
+                              trPair(
+                                'Pilihan Rute ${_selectedJenis.label}',
+                                '${_selectedJenis.label} Route Options',
+                              ),
                               style: TextStyle(
                                 fontFamily: 'Poppins',
                                 fontSize: 17,
@@ -1717,8 +2034,14 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                             ),
                             Text(
                               _currentPos != null
-                                  ? 'GPS Terkunci • Rute disesuaikan dengan lingkungan Anda'
-                                  : 'GPS mencari posisi... • Menampilkan rute adaptif',
+                                  ? trPair(
+                                      'GPS Terkunci • Rute disesuaikan dengan lingkungan Anda',
+                                      'GPS Locked • Routes tailored to your surroundings',
+                                    )
+                                  : trPair(
+                                      'GPS mencari posisi... • Menampilkan rute adaptif',
+                                      'Searching GPS... • Showing adaptive routes',
+                                    ),
                               style: TextStyle(
                                 fontSize: 11,
                                 color: isDark ? Colors.white60 : const Color(0xFF64748B),
@@ -1745,12 +2068,12 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                       ),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color: const Color(0xFF3B82F6),
+                        color: const Color(0xFF0284C7),
                         width: 1.5,
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF3B82F6).withValues(alpha: 0.15),
+                          color: const Color(0xFF0284C7).withValues(alpha: 0.15),
                           blurRadius: 8,
                           offset: const Offset(0, 2),
                         ),
@@ -1764,7 +2087,7 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                             Container(
                               padding: const EdgeInsets.all(7),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF3B82F6),
+                                color: const Color(0xFF0284C7),
                                 borderRadius: BorderRadius.circular(9),
                               ),
                               child: const Icon(Icons.edit_road_rounded,
@@ -1778,7 +2101,8 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                                   Row(
                                     children: [
                                       Text(
-                                        'Buat Rute Sendiri',
+                                        trPair('Buat Rute Sendiri',
+                                            'Create Your Own Route'),
                                         style: TextStyle(
                                           fontFamily: 'Poppins',
                                           fontWeight: FontWeight.w800,
@@ -1790,12 +2114,13 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFF2563EB),
+                                          color: const Color(0xFF0D9488),
                                           borderRadius: BorderRadius.circular(6),
                                         ),
-                                        child: const Text(
-                                          '★ Pilihan Utama',
-                                          style: TextStyle(
+                                        child: Text(
+                                          trPair('★ Pilihan Utama',
+                                              '★ Top Choice'),
+                                          style: const TextStyle(
                                             color: Colors.white,
                                             fontSize: 9,
                                             fontWeight: FontWeight.bold,
@@ -1806,7 +2131,10 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    'Bebas lewati gang & jalan mana pun',
+                                    trPair(
+                                      'Bebas lewati gang & jalan mana pun',
+                                      'Freely explore any path or street',
+                                    ),
                                     style: TextStyle(
                                       fontSize: 10.5,
                                       color: isDark ? Colors.white70 : const Color(0xFF1E40AF),
@@ -1819,7 +2147,10 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'GPS akan menggambar garis jejak nyata secara live mengikuti ke mana pun langkah Anda bergerak tanpa batasan template jalur.',
+                          trPair(
+                            'GPS akan menggambar garis jejak nyata secara live mengikuti ke mana pun langkah Anda bergerak tanpa batasan template jalur.',
+                            'GPS will draw your live trail wherever you move without being limited to preset route templates.',
+                          ),
                           style: TextStyle(
                             fontSize: 10.5,
                             color: isDark ? Colors.white70 : const Color(0xFF334155),
@@ -1836,22 +2167,26 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                                 _selectedRoute = null; // Reset template route to use pure free tracking
                               });
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                      'Mode Rekam Rute Sendiri aktif! Tekan tombol Play (▶️) di bawah dan mulai melangkah.'),
-                                  backgroundColor: Color(0xFF2563EB),
+                                SnackBar(
+                                  content: Text(trPair(
+                                    'Mode Rekam Rute Sendiri aktif! Tekan tombol Play (▶️) di bawah dan mulai melangkah.',
+                                    'Free Route Recording active! Tap Play (▶️) below and start moving.',
+                                  )),
+                                  backgroundColor: const Color(0xFF0D9488),
                                   behavior: SnackBarBehavior.floating,
-                                  duration: Duration(seconds: 3),
+                                  duration: const Duration(seconds: 3),
                                 ),
                               );
                             },
                             icon: const Icon(Icons.play_circle_fill_rounded, size: 16),
-                            label: const Text(
-                              'Gunakan Mode Rekam Bebas',
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5),
+                            label: Text(
+                              trPair('Gunakan Mode Rekam Bebas',
+                                  'Use Free Recording Mode'),
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 11.5),
                             ),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF2563EB),
+                              backgroundColor: const Color(0xFF0D9488),
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(vertical: 8),
                               shape: RoundedRectangleBorder(
@@ -1862,6 +2197,244 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                         ),
                       ],
                     ),
+                  ),
+
+                  // ─── KARTU RUTE FAVORIT SAYA (GHOST ROUTE) ───────────────────
+                  Builder(
+                    builder: (favCtx) {
+                      final favRoutes =
+                          favCtx.watch<ActivityProvider>().favoriteRoutes;
+                      if (favRoutes.isEmpty) return const SizedBox.shrink();
+
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 14),
+                        padding: const EdgeInsets.all(13),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: isDark
+                                ? [
+                                    const Color(0xFF78350F),
+                                    const Color(0xFF1E293B)
+                                  ]
+                                : [
+                                    const Color(0xFFFFFBEB),
+                                    const Color(0xFFFEF3C7)
+                                  ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: Colors.amber.shade600,
+                            width: 1.5,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.amber.withValues(alpha: 0.15),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(6),
+                                  decoration: BoxDecoration(
+                                    color: Colors.amber.shade700,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: const Icon(Icons.star_rounded,
+                                      color: Colors.white, size: 18),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        trPair(
+                                          'Rute Favorit Saya (${favRoutes.length})',
+                                          'My Favorite Routes (${favRoutes.length})',
+                                        ),
+                                        style: TextStyle(
+                                          fontFamily: 'Poppins',
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 13,
+                                          color: isDark
+                                              ? Colors.white
+                                              : const Color(0xFF92400E),
+                                        ),
+                                      ),
+                                      Text(
+                                        trPair(
+                                          'Panduan jejak (Ghost Route) dari rekaman Anda',
+                                          'Trail guide (Ghost Route) from your past recordings',
+                                        ),
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          color: isDark
+                                              ? Colors.white70
+                                              : const Color(0xFFB45309),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            SizedBox(
+                              height: 90,
+                              child: ListView.separated(
+                                scrollDirection: Axis.horizontal,
+                                itemCount: favRoutes.length,
+                                separatorBuilder: (_, __) =>
+                                    const SizedBox(width: 8),
+                                itemBuilder: (ctx, i) {
+                                  final fav = favRoutes[i];
+                                  final isCurrentSelected =
+                                      _selectedRoute?.id == 'fav_${fav.id}';
+                                  return Container(
+                                    width: 200,
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                      color: isDark
+                                          ? const Color(0xFF0F172A)
+                                          : Colors.white,
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: isCurrentSelected
+                                            ? Colors.amber.shade700
+                                            : (isDark
+                                                ? Colors.white12
+                                                : Colors.black12),
+                                        width: isCurrentSelected ? 2 : 1,
+                                      ),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          fav.customName ??
+                                              trPair(
+                                                'Rute ${fav.type} ${DateFormat('dd MMM').format(fav.date)}',
+                                                '${fav.type} Route ${DateFormat('dd MMM').format(fav.date)}',
+                                              ),
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 11.5,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        Text(
+                                          trPair(
+                                            '${fav.distanceKm.toStringAsFixed(2)} km • ${(fav.durationSeconds ~/ 60)} mnt',
+                                            '${fav.distanceKm.toStringAsFixed(2)} km • ${(fav.durationSeconds ~/ 60)} min',
+                                          ),
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            color: isDark
+                                                ? Colors.white60
+                                                : Colors.black54,
+                                          ),
+                                        ),
+                                        SizedBox(
+                                          width: double.infinity,
+                                          height: 26,
+                                          child: ElevatedButton(
+                                            onPressed: () {
+                                              final favLabel = trPair(
+                                                  'Rute Favorit',
+                                                  'Favorite Route');
+                                              final ghostRoute =
+                                                  RecommendedRoute(
+                                                id: 'fav_${fav.id}',
+                                                name:
+                                                    '⭐ ${fav.customName ?? favLabel}',
+                                                type: fav.type,
+                                                distanceKm: fav.distanceKm,
+                                                estMinutes: (fav
+                                                            .durationSeconds /
+                                                        60)
+                                                    .round(),
+                                                terrain: trPair(
+                                                    'Rute Favorit Pribadi',
+                                                    'Personal Favorite Route'),
+                                                elevationGainM: 10,
+                                                difficulty: fav.distanceKm > 5
+                                                    ? 'Sedang'
+                                                    : 'Santai',
+                                                description: trPair(
+                                                  'Rute hasil rekaman mandiri Anda sebelumnya.',
+                                                  'Route from your previous self-recorded session.',
+                                                ),
+                                                waypoints: fav.route,
+                                              );
+                                              setState(() {
+                                                _selectedRoute = ghostRoute;
+                                              });
+                                              Navigator.pop(modalCtx);
+                                              if (fav.route.isNotEmpty) {
+                                                _mapController.move(
+                                                    fav.route.first, 15);
+                                              }
+                                              final shortFav = trPair(
+                                                  'Favorit', 'Favorite');
+                                              ScaffoldMessenger.of(context)
+                                                  .showSnackBar(
+                                                SnackBar(
+                                                  content: Text(trPair(
+                                                    'Ghost Route "${fav.customName ?? shortFav}" diaktifkan! Garis biru akan memandu Anda.',
+                                                    'Ghost Route "${fav.customName ?? shortFav}" activated! The blue line will guide you.',
+                                                  )),
+                                                  backgroundColor:
+                                                      const Color(0xFF10B981),
+                                                  behavior:
+                                                      SnackBarBehavior.floating,
+                                                ),
+                                              );
+                                            },
+                                            style: ElevatedButton.styleFrom(
+                                              padding: EdgeInsets.zero,
+                                              backgroundColor: isCurrentSelected
+                                                  ? Colors.amber.shade700
+                                                  : const Color(0xFF0D9488),
+                                              foregroundColor: Colors.white,
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(6),
+                                              ),
+                                            ),
+                                            child: Text(
+                                              isCurrentSelected
+                                                  ? trPair('Aktif', 'Active')
+                                                  : trPair('Pilih Panduan',
+                                                      'Use Guide'),
+                                              style: const TextStyle(
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.bold),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
                   ),
 
                   // ─── Pilihan Putaran Lap Khusus Mode Lari Lapangan ─────────────
@@ -1883,9 +2456,10 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                               const Icon(Icons.stadium_rounded,
                                   color: Color(0xFF10B981), size: 18),
                               const SizedBox(width: 8),
-                              const Text(
-                                'Mode Lapangan Atletik (400m Track)',
-                                style: TextStyle(
+                              Text(
+                                trPair('Mode Lapangan Atletik (400m Track)',
+                                    'Athletic Track Mode (400m Track)'),
+                                style: const TextStyle(
                                     fontWeight: FontWeight.w700, fontSize: 12.5),
                               ),
                               const Spacer(),
@@ -1896,9 +2470,9 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                                   color: const Color(0xFF10B981),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
-                                child: const Text(
-                                  '0% Jalan Raya',
-                                  style: TextStyle(
+                                child: Text(
+                                  trPair('0% Jalan Raya', '0% Traffic'),
+                                  style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 9,
                                       fontWeight: FontWeight.bold),
@@ -1908,7 +2482,10 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'Rute oval berputar di dalam lapangan tanpa keluar ke jalan raya. Pilih putaran:',
+                            trPair(
+                              'Rute oval berputar di dalam lapangan tanpa keluar ke jalan raya. Pilih putaran:',
+                              'Oval loop inside the field without entering main roads. Choose laps:',
+                            ),
                             style: TextStyle(
                               fontSize: 11,
                               color: isDark ? Colors.white70 : const Color(0xFF475569),
@@ -2001,15 +2578,18 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Row(
+                          Row(
                             children: [
-                              Icon(Icons.location_city_rounded,
+                              const Icon(Icons.location_city_rounded,
                                   color: Color(0xFFD97706), size: 20),
-                              SizedBox(width: 8),
+                              const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  'Deteksi Lokasi: Kawasan Pemukiman / Perkotaan',
-                                  style: TextStyle(
+                                  trPair(
+                                    'Deteksi Lokasi: Kawasan Pemukiman / Perkotaan',
+                                    'Location Detected: Residential / Urban Area',
+                                  ),
+                                  style: const TextStyle(
                                       fontWeight: FontWeight.w800,
                                       fontSize: 13,
                                       color: Color(0xFFB45309)),
@@ -2019,7 +2599,10 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'Lokasi Anda berada di kawasan pemukiman (~${hikingStatus.distanceToNearestKm.toStringAsFixed(1)} km dari kaki ${hikingStatus.nearestSpot?.name ?? 'gunung'}).\n\nJalur pendakian alami tidak dapat dibuat di atas jalan perumahan. Untuk berolahraga di sekitar sini, gunakan Mode Rekam Rute Sendiri di atas. Jika ingin mendaki, Anda dapat melihat rute resmi di Basecamp berikut:',
+                            trPair(
+                              'Lokasi Anda berada di kawasan pemukiman (~${hikingStatus.distanceToNearestKm.toStringAsFixed(1)} km dari kaki ${hikingStatus.nearestSpot?.name ?? 'gunung'}).\n\nJalur pendakian alami tidak dapat dibuat di atas jalan perumahan. Untuk berolahraga di sekitar sini, gunakan Mode Rekam Rute Sendiri di atas. Jika ingin mendaki, Anda dapat melihat rute resmi di Basecamp berikut:',
+                              'You are in a residential area (~${hikingStatus.distanceToNearestKm.toStringAsFixed(1)} km from ${hikingStatus.nearestSpot?.name ?? 'the mountain'}).\n\nNatural hiking trails cannot be generated over residential streets. To work out nearby, use Free Route Recording above. If you want to hike, view official routes at these basecamps:',
+                            ),
                             style: TextStyle(
                                 fontSize: 11,
                                 color: isDark ? Colors.white70 : const Color(0xFF78350F),
@@ -2036,17 +2619,23 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                                       _selectedRoute = null;
                                     });
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                            'Mode Rekam Rute Sendiri aktif! Tekan Play (▶️) untuk mulai melangkah.'),
-                                        backgroundColor: Color(0xFF2563EB),
-                                        duration: Duration(seconds: 3),
+                                      SnackBar(
+                                        content: Text(trPair(
+                                          'Mode Rekam Rute Sendiri aktif! Tekan Play (▶️) untuk mulai melangkah.',
+                                          'Free Route Recording active! Tap Play (▶️) to start moving.',
+                                        )),
+                                        backgroundColor: const Color(0xFF0D9488),
+                                        duration: const Duration(seconds: 3),
                                       ),
                                     );
                                   },
                                   icon: const Icon(Icons.edit_road_rounded, size: 15),
-                                  label: const Text('Rekam Bebas di Sini',
-                                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+                                  label: Text(
+                                      trPair('Rekam Bebas di Sini',
+                                          'Free Record Here'),
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 11)),
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: isDark ? Colors.white : const Color(0xFF92400E),
                                     side: BorderSide(
@@ -2069,8 +2658,12 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                                     _showRouteRecommendationModal(context, isDark);
                                   },
                                   icon: const Icon(Icons.directions_run_rounded, size: 15),
-                                  label: const Text('Ganti ke Mode Lari',
-                                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+                                  label: Text(
+                                      trPair('Ganti ke Mode Lari',
+                                          'Switch to Run Mode'),
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 11)),
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: const Color(0xFFD97706),
                                     foregroundColor: Colors.white,
@@ -2091,7 +2684,10 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Text(
-                        'Destinasi Hiking Terdekat dari Posisi Anda:',
+                        trPair(
+                          'Destinasi Hiking Terdekat dari Posisi Anda:',
+                          'Nearest Hiking Destinations from Your Location:',
+                        ),
                         style: TextStyle(
                           fontFamily: 'Poppins',
                           fontWeight: FontWeight.w700,
@@ -2134,13 +2730,13 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFF2563EB).withValues(alpha: 0.12),
+                                        color: const Color(0xFF0D9488).withValues(alpha: 0.12),
                                         borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: Text(
                                         '~${dest.distanceKm.toStringAsFixed(1)} km',
                                         style: const TextStyle(
-                                            color: Color(0xFF2563EB),
+                                            color: Color(0xFF0D9488),
                                             fontWeight: FontWeight.bold,
                                             fontSize: 10.5),
                                       ),
@@ -2168,7 +2764,8 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                                   children: [
                                     _buildMiniBadge(Icons.landscape_rounded, '+${dest.elevationM}m', isDark),
                                     const SizedBox(width: 6),
-                                    _buildMiniBadge(Icons.terrain_rounded, dest.difficulty, isDark),
+                                    _buildMiniBadge(Icons.terrain_rounded,
+                                        _localizedDifficulty(dest.difficulty), isDark),
                                   ],
                                 ),
                                 const SizedBox(height: 10),
@@ -2178,15 +2775,19 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                                     onPressed: () {
                                       final mountainRoute = RecommendedRoute(
                                         id: 'dest_${dest.id}',
-                                        name: 'Jalur ${dest.name}',
-                                        type: 'Hiking Gunung',
+                                        name: trPair('Jalur ${dest.name}',
+                                            '${dest.name} Trail'),
+                                        type: trPair(
+                                            'Hiking Gunung', 'Mountain Hiking'),
                                         distanceKm: 5.2,
                                         estMinutes: 95,
                                         terrain: dest.terrain,
                                         elevationGainM: (dest.elevationM * 0.35).round(),
                                         difficulty: dest.difficulty,
-                                        description:
-                                            '${dest.description}\n(Jarak dari lokasi Anda: ~${dest.distanceKm.toStringAsFixed(1)} km)',
+                                        description: trPair(
+                                          '${dest.description}\n(Jarak dari lokasi Anda: ~${dest.distanceKm.toStringAsFixed(1)} km)',
+                                          '${dest.description}\n(Distance from your location: ~${dest.distanceKm.toStringAsFixed(1)} km)',
+                                        ),
                                         waypoints: [
                                           LatLng(dest.lat, dest.lng),
                                           LatLng(dest.lat + 0.0035, dest.lng + 0.0028),
@@ -2200,8 +2801,12 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                                       _selectAndDisplayRoute(mountainRoute);
                                     },
                                     icon: const Icon(Icons.map_rounded, size: 16),
-                                    label: const Text('Tampilkan Rute Gunung di Peta',
-                                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                    label: Text(
+                                        trPair('Tampilkan Rute Gunung di Peta',
+                                            'Show Mountain Route on Map'),
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 12)),
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: const Color(0xFF78350F),
                                       foregroundColor: Colors.white,
@@ -2231,12 +2836,12 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                             padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
                               color: isCurrentActive
-                                  ? const Color(0xFF0F52BA).withValues(alpha: isDark ? 0.2 : 0.08)
+                                  ? const Color(0xFF0D9488).withValues(alpha: isDark ? 0.2 : 0.08)
                                   : (isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC)),
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(
                                 color: isCurrentActive
-                                    ? const Color(0xFF0F52BA)
+                                    ? const Color(0xFF0D9488)
                                     : (isDark ? Colors.white10 : const Color(0xFFE2E8F0)),
                                 width: isCurrentActive ? 2 : 1,
                               ),
@@ -2270,7 +2875,7 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                                         borderRadius: BorderRadius.circular(8),
                                       ),
                                       child: Text(
-                                        r.difficulty,
+                                        _localizedDifficulty(r.difficulty),
                                         style: TextStyle(
                                           fontSize: 10,
                                           fontWeight: FontWeight.w700,
@@ -2294,21 +2899,24 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                                     if (r.isTrackLoop)
                                       _buildSafetyBadge(
                                         Icons.stadium_rounded,
-                                        'Loop Lapangan 400m',
+                                        trPair('Loop Lapangan 400m',
+                                            '400m Track Loop'),
                                         const Color(0xFF10B981),
                                         isDark,
                                       ),
                                     if (r.isSafeFromHighway)
                                       _buildSafetyBadge(
                                         Icons.verified_user_rounded,
-                                        'Bebas Jalan Raya',
+                                        trPair('Bebas Jalan Raya',
+                                            'Traffic-Free'),
                                         const Color(0xFF0284C7),
                                         isDark,
                                       )
                                     else
                                       _buildSafetyBadge(
                                         Icons.warning_rounded,
-                                        'Jalan Raya & Tanjakan',
+                                        trPair('Jalan Raya & Tanjakan',
+                                            'Main Roads & Hills'),
                                         const Color(0xFFF59E0B),
                                         isDark,
                                       ),
@@ -2327,7 +2935,11 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                                   children: [
                                     _buildMiniBadge(Icons.straighten_rounded, '${r.distanceKm} km', isDark),
                                     const SizedBox(width: 8),
-                                    _buildMiniBadge(Icons.timer_outlined, '~${r.estMinutes} mnt', isDark),
+                                    _buildMiniBadge(
+                                        Icons.timer_outlined,
+                                        trPair('~${r.estMinutes} mnt',
+                                            '~${r.estMinutes} min'),
+                                        isDark),
                                     const SizedBox(width: 8),
                                     _buildMiniBadge(Icons.landscape_rounded, '+${r.elevationGainM}m', isDark),
                                   ],
@@ -2345,13 +2957,18 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                                       size: 18,
                                     ),
                                     label: Text(
-                                      isCurrentActive ? 'Rute Aktif di Peta' : 'Pilih & Tampilkan di Peta',
+                                      isCurrentActive
+                                          ? trPair('Rute Aktif di Peta',
+                                              'Active Route on Map')
+                                          : trPair(
+                                              'Pilih & Tampilkan di Peta',
+                                              'Select & Show on Map'),
                                       style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                                     ),
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: isCurrentActive
                                           ? const Color(0xFF059669)
-                                          : const Color(0xFF0F52BA),
+                                          : const Color(0xFF0D9488),
                                       foregroundColor: Colors.white,
                                       padding: const EdgeInsets.symmetric(vertical: 10),
                                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -2461,20 +3078,48 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
         if (dietRec != null)
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             color: primaryColor.withValues(alpha: 0.12),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.local_fire_department,
-                    color: primaryColor, size: 16),
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Icon(Icons.local_fire_department,
+                      color: primaryColor, size: 16),
+                ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
-                    '🥗 Diet Aktif: $dietRec',
-                    style: TextStyle(
-                        fontSize: 12,
-                        color: primaryColor,
-                        fontWeight: FontWeight.w600),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        context.trPair(
+                          '🥗 Diet ${provider.activeDietProgram}: $dietRec',
+                          '🥗 ${provider.activeDietProgram} Diet: $dietRec',
+                        ),
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: primaryColor,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      if (provider.dietFoodRecommendation != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          context.trPair(
+                            '🍽️ Saran makanan: ${provider.dietFoodRecommendation}',
+                            '🍽️ Food tip: ${provider.dietFoodRecommendation}',
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            color: isDark ? Colors.white70 : Colors.black87,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ],
@@ -2629,11 +3274,11 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                         ),
                       ],
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        SizedBox(
+                        const SizedBox(
                           width: 16,
                           height: 16,
                           child: CircularProgressIndicator(
@@ -2641,10 +3286,12 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                             color: Color(0xFF1A73E8),
                           ),
                         ),
-                        SizedBox(width: 10),
+                        const SizedBox(width: 10),
                         Text(
-                          'Menghubungkan jalur jalan raya GPS...',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                          context.trPair('Menghubungkan jalur jalan raya GPS...',
+                              'Connecting GPS road route...'),
+                          style: const TextStyle(
+                              fontSize: 12, fontWeight: FontWeight.w600),
                         ),
                       ],
                     ),
@@ -2712,8 +3359,8 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                             minimumSize: Size.zero,
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
-                          child: const Text('Coba Lagi',
-                              style: TextStyle(
+                          child: Text(context.trPair('Coba Lagi', 'Retry'),
+                              style: const TextStyle(
                                   fontSize: 12, fontWeight: FontWeight.bold)),
                         ),
                       ],
@@ -2740,12 +3387,12 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                         ),
                       ],
                       border: Border.all(
-                          color: const Color(0xFF2563EB).withValues(alpha: 0.3)),
+                          color: const Color(0xFF0D9488).withValues(alpha: 0.3)),
                     ),
                     child: Row(
                       children: [
                         const Icon(Icons.alt_route_rounded,
-                            color: Color(0xFF2563EB), size: 22),
+                            color: Color(0xFF0D9488), size: 22),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Column(
@@ -2818,7 +3465,10 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                'Mode: Rekam Rute Sendiri (Bebas)',
+                                context.trPair(
+                                  'Mode: Rekam Rute Sendiri (Bebas)',
+                                  'Mode: Free Route Recording',
+                                ),
                                 style: TextStyle(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 12,
@@ -2826,7 +3476,10 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                                 ),
                               ),
                               Text(
-                                'Tekan ▶️ lalu bergerak; GPS otomatis menggambar rute di gang/jalan Anda.',
+                                context.trPair(
+                                  'Tekan ▶️ lalu bergerak; GPS otomatis menggambar rute di gang/jalan Anda.',
+                                  'Tap ▶️ and move; GPS automatically draws your route along your path.',
+                                ),
                                 style: TextStyle(
                                   fontSize: 10.5,
                                   color: isDark ? Colors.white60 : const Color(0xFF64748B),
@@ -2949,8 +3602,10 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                     _currentPos == null) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text(
-                          'Mencari sinyal GPS untuk ${_selectedJenis.label}... Sesi dimulai.'),
+                      content: Text(trPair(
+                        'Mencari sinyal GPS untuk ${_selectedJenis.label}... Sesi dimulai.',
+                        'Searching GPS signal for ${_selectedJenis.label}... Session started.',
+                      )),
                       backgroundColor: Colors.orange,
                       duration: const Duration(seconds: 2),
                     ),
@@ -3005,17 +3660,17 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                           width: 50,
                           height: 50,
                           decoration: BoxDecoration(
-                            color: const Color(0xFF2563EB).withValues(alpha: 0.14),
+                            color: const Color(0xFF0D9488).withValues(alpha: 0.14),
                             shape: BoxShape.circle,
                             border: Border.all(
-                                color: const Color(0xFF2563EB), width: 2),
+                                color: const Color(0xFF0D9488), width: 2),
                           ),
                           child: const Icon(Icons.radar_rounded,
-                              color: Color(0xFF2563EB), size: 26),
+                              color: Color(0xFF0D9488), size: 26),
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'Pindai Rute',
+                          context.trPair('Pindai Rute', 'Scan Routes'),
                           style: TextStyle(
                             fontFamily: 'Poppins',
                             fontWeight: FontWeight.w700,
@@ -3110,7 +3765,9 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      provider.isPaused ? 'Dijeda' : 'Merekam',
+                      provider.isPaused
+                          ? context.trPair('Dijeda', 'Paused')
+                          : context.trPair('Merekam', 'Recording'),
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -3146,21 +3803,21 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                   _StatBox(
                     emoji: '📍',
                     value: '${distanceKm.toStringAsFixed(2)} km',
-                    label: 'Jarak',
+                    label: context.trPair('Jarak', 'Distance'),
                     isDark: isDark,
                   ),
                   _StatBox(
                     emoji: '🚴',
                     value:
-                        '${provider.currentSpeedKmh.toStringAsFixed(1)} km/j',
-                    label: 'Kecepatan Live',
+                        '${provider.currentSpeedKmh.toStringAsFixed(1)} ${context.trPair('km/j', 'km/h')}',
+                    label: context.trPair('Kecepatan Live', 'Live Speed'),
                     isDark: isDark,
                   ),
                   _StatBox(
                     emoji: '⚡',
                     value:
-                        '${provider.averageSpeedKmh.toStringAsFixed(1)} km/j',
-                    label: 'Kecepatan Avg',
+                        '${provider.averageSpeedKmh.toStringAsFixed(1)} ${context.trPair('km/j', 'km/h')}',
+                    label: context.trPair('Kecepatan Avg', 'Avg Speed'),
                     isDark: isDark,
                   ),
                 ],
@@ -3171,14 +3828,16 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                 children: [
                   _StatBox(
                     emoji: '🚀',
-                    value: '${provider.maxSpeedKmh.toStringAsFixed(1)} km/j',
-                    label: 'Kecepatan Max',
+                    value:
+                        '${provider.maxSpeedKmh.toStringAsFixed(1)} ${context.trPair('km/j', 'km/h')}',
+                    label: context.trPair('Kecepatan Max', 'Max Speed'),
                     isDark: isDark,
                   ),
                   _StatBox(
                     emoji: '🔥',
-                    value: '${provider.activeCalories} kkal',
-                    label: 'Kalori',
+                    value: context.trPair('${provider.activeCalories} kkal',
+                        '${provider.activeCalories} kcal'),
+                    label: context.trPair('Kalori', 'Calories'),
                     isDark: isDark,
                   ),
                 ],
@@ -3191,7 +3850,7 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                   _StatBox(
                     emoji: '📍',
                     value: '${distanceKm.toStringAsFixed(2)} km',
-                    label: 'Jarak',
+                    label: context.trPair('Jarak', 'Distance'),
                     isDark: isDark,
                   ),
                   _StatBox(
@@ -3203,7 +3862,7 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                   _StatBox(
                     emoji: '⏱️',
                     value: _formatPace(provider.averagePaceMinPerKm),
-                    label: 'Pace Avg',
+                    label: context.trPair('Pace Avg', 'Avg Pace'),
                     isDark: isDark,
                   ),
                 ],
@@ -3215,13 +3874,14 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                   _StatBox(
                     emoji: '👟',
                     value: '${provider.activeEstimatedSteps}',
-                    label: 'Langkah',
+                    label: context.trPair('Langkah', 'Steps'),
                     isDark: isDark,
                   ),
                   _StatBox(
                     emoji: '🔥',
-                    value: '${provider.activeCalories} kkal',
-                    label: 'Kalori',
+                    value: context.trPair('${provider.activeCalories} kkal',
+                        '${provider.activeCalories} kcal'),
+                    label: context.trPair('Kalori', 'Calories'),
                     isDark: isDark,
                   ),
                 ],
@@ -3242,7 +3902,9 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                         size: 22,
                       ),
                       label: Text(
-                        provider.isPaused ? 'Lanjut' : 'Jeda',
+                        provider.isPaused
+                            ? context.trPair('Lanjut', 'Resume')
+                            : context.trPair('Jeda', 'Pause'),
                         style: const TextStyle(
                             fontSize: 15, fontWeight: FontWeight.w700),
                       ),
@@ -3265,9 +3927,9 @@ class _ActivityMapTabState extends State<_ActivityMapTab>
                     child: ElevatedButton.icon(
                       onPressed: _stopTracking,
                       icon: const Icon(Icons.stop_rounded, size: 22),
-                      label: const Text(
-                        'Selesai',
-                        style: TextStyle(
+                      label: Text(
+                        context.trPair('Selesai', 'Finish'),
+                        style: const TextStyle(
                             fontSize: 15, fontWeight: FontWeight.w700),
                       ),
                       style: ElevatedButton.styleFrom(
@@ -3543,17 +4205,17 @@ class _WaterTabState extends State<_WaterTab>
     String hydLevel;
     Color hydColor;
     if (progress < 0.35) {
-      hydLevel = 'Butuh Minum Air';
+      hydLevel = context.trPair('Butuh Minum Air', 'Needs Water');
       hydColor = const Color(0xFFEF4444);
     } else if (progress < 0.65) {
-      hydLevel = 'Cukup Terhidrasi';
+      hydLevel = context.trPair('Cukup Terhidrasi', 'Fairly Hydrated');
       hydColor = const Color(0xFFF59E0B);
     } else if (progress < 0.90) {
-      hydLevel = 'Terhidrasi Baik';
+      hydLevel = context.trPair('Terhidrasi Baik', 'Well Hydrated');
       hydColor = const Color(0xFF10B981);
     } else {
-      hydLevel = 'Sangat Terhidrasi';
-      hydColor = const Color(0xFF0284C7);
+      hydLevel = context.trPair('Sangat Terhidrasi', 'Optimally Hydrated');
+      hydColor = AppColors.hydration;
     }
 
     return RefreshIndicator(
@@ -3571,7 +4233,7 @@ class _WaterTabState extends State<_WaterTab>
                   width: 44,
                   height: 44,
                   child: Image.asset(
-                    'assets/images/maskot_nubi_drink.png',
+                    'assets/images/maskot_nubi_drink.webp',
                     fit: BoxFit.contain,
                     errorBuilder: (_, __, ___) => const Icon(
                         Icons.water_drop_rounded,
@@ -3607,7 +4269,10 @@ class _WaterTabState extends State<_WaterTab>
                             ],
                     ),
                     child: Text(
-                      'Yuk minum air! Tubuh butuh hidrasi agar tetap segar dan sehat. 💧',
+                      context.trPair(
+                        'Yuk minum air! Tubuh butuh hidrasi agar tetap segar dan sehat. 💧',
+                        'Let\'s drink water! Your body needs hydration to stay fresh and healthy. 💧',
+                      ),
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -3684,7 +4349,10 @@ class _WaterTabState extends State<_WaterTab>
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'dari ${targetLiters.toStringAsFixed(1)} L (~$target gelas)',
+                    context.trPair(
+                      'dari ${targetLiters.toStringAsFixed(1)} L (~$target gelas)',
+                      'of ${targetLiters.toStringAsFixed(1)} L (~$target glasses)',
+                    ),
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
@@ -3762,10 +4430,12 @@ class _WaterTabState extends State<_WaterTab>
                       final ap = context.read<ActivityProvider>();
                       if (!ap.canDrinkWaterNow) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                                'Mode puasa aktif: catat minum saat waktu berbuka/sahur.'),
-                            duration: Duration(seconds: 3),
+                          SnackBar(
+                            content: Text(trPair(
+                              'Sedang ${ap.fastingInfo.nameId}: catat minum saat waktu berbuka/sahur.',
+                              'Currently observing ${ap.fastingInfo.nameEn}: log water during iftar/suhoor.',
+                            )),
+                            duration: const Duration(seconds: 3),
                           ),
                         );
                         return;
@@ -3773,8 +4443,10 @@ class _WaterTabState extends State<_WaterTab>
                       ap.addWater();
                     },
                     icon: const Icon(Icons.water_drop_rounded, size: 20),
-                    label: const Text('+ 250 ml (1 Gelas)',
-                        style: TextStyle(
+                    label: Text(
+                        context.trPair(
+                            '+ 250 ml (1 Gelas)', '+ 250 ml (1 Glass)'),
+                        style: const TextStyle(
                             fontWeight: FontWeight.w800, fontSize: 14)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF0284C7),
@@ -3792,7 +4464,18 @@ class _WaterTabState extends State<_WaterTab>
                   child: ElevatedButton(
                     onPressed: () {
                       final ap = context.read<ActivityProvider>();
-                      if (!ap.canDrinkWaterNow) return;
+                      if (!ap.canDrinkWaterNow) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(trPair(
+                              'Sedang ${ap.fastingInfo.nameId}: catat minum saat waktu berbuka/sahur.',
+                              'Currently observing ${ap.fastingInfo.nameEn}: log water during iftar/suhoor.',
+                            )),
+                            duration: const Duration(seconds: 3),
+                          ),
+                        );
+                        return;
+                      }
                       ap.addWater();
                       ap.addWater();
                     },
@@ -3986,107 +4669,311 @@ class _NutritionSummaryCard extends StatelessWidget {
       totalCaffeine += log.caffeineMg;
     }
     final calorieTarget = context.watch<ActivityProvider>().calorieTarget;
-    final progress = calorieTarget > 0
-        ? (totalCalories / calorieTarget).clamp(0.0, 1.0)
-        : 0.0;
-    final isOver = totalCalories > calorieTarget && calorieTarget > 0;
+    final safeTarget = calorieTarget > 0 ? calorieTarget : 2000;
+    final progress = (totalCalories / safeTarget).clamp(0.0, 1.0);
+    final isOver = totalCalories > safeTarget;
+    final remaining = (safeTarget - totalCalories).abs();
+    final ringColor = isOver ? const Color(0xFFF97316) : primaryColor;
+
+    // Target makro proporsional harian (~25% protein, ~50% karbo, ~25% lemak)
+    final proteinTarget = (safeTarget * 0.25 / 4.0).clamp(40.0, 250.0);
+    final carbsTarget = (safeTarget * 0.50 / 4.0).clamp(100.0, 450.0);
+    final fatTarget = (safeTarget * 0.25 / 9.0).clamp(30.0, 150.0);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
       child: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: isOver
-                ? [Colors.red.withValues(alpha: 0.12), Colors.orange.withValues(alpha: 0.08)]
-                : [primaryColor.withValues(alpha: 0.10), primaryColor.withValues(alpha: 0.04)],
+            colors: isDark
+                ? [const Color(0xFF1E293B), const Color(0xFF0F172A)]
+                : isOver
+                    ? [const Color(0xFFFFF7ED), Colors.white]
+                    : [const Color(0xFFF5F3FF), Colors.white],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(22),
           border: Border.all(
             color: isOver
-                ? Colors.orange.withValues(alpha: 0.4)
-                : primaryColor.withValues(alpha: 0.2),
+                ? Colors.orange.withValues(alpha: 0.45)
+                : primaryColor.withValues(alpha: isDark ? 0.28 : 0.18),
           ),
+          boxShadow: [
+            BoxShadow(
+              color: ringColor.withValues(alpha: isDark ? 0.12 : 0.08),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
         ),
-        padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'Ringkasan Nutrisi Hari Ini',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontFamily: 'Poppins',
-                    fontSize: 14,
-                    color: isDark ? Colors.white : Colors.black87,
-                  ),
-                ),
-                if (isOver)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: Colors.orange.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(8),
+                Expanded(
+                  child: Text(
+                    context.trPair(
+                        'Ringkasan Nutrisi Hari Ini', 'Today\'s Nutrition Summary'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontFamily: 'Poppins',
+                      fontSize: 14,
+                      color: isDark ? Colors.white : const Color(0xFF0F172A),
                     ),
-                    child: const Text('⚠️ Over',
-                        style: TextStyle(
-                            fontSize: 11,
-                            color: Colors.orange,
-                            fontWeight: FontWeight.w700)),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: LinearProgressIndicator(
-                    value: progress,
-                    minHeight: 8,
-                    backgroundColor:
-                        isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                        isOver ? Colors.orange : primaryColor),
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  '$totalCalories${calorieTarget > 0 ? " / $calorieTarget" : ""} kkal',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: isOver ? Colors.orange : primaryColor,
-                    fontWeight: FontWeight.w700,
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
+                  decoration: BoxDecoration(
+                    color: (isOver ? Colors.orange : const Color(0xFF10B981))
+                        .withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    isOver
+                        ? context.trPair('⚠️ +$remaining kkal', '⚠️ +$remaining kcal')
+                        : context.trPair('Sisa $remaining kkal', '$remaining kcal left'),
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      color: isOver ? Colors.orange.shade700 : const Color(0xFF059669),
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 14),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                _MacroSummaryItem(label: 'Protein', value: '${totalProtein.toStringAsFixed(1)}g',  color: Colors.indigo,  emoji: '💪'),
-                _MacroSummaryItem(label: 'Karbo',   value: '${totalCarbs.toStringAsFixed(1)}g',    color: Colors.orange,  emoji: '🌾'),
-                _MacroSummaryItem(label: 'Lemak',   value: '${totalFat.toStringAsFixed(1)}g',      color: Colors.pink,    emoji: '🫐'),
-                _MacroSummaryItem(label: 'Serat',   value: '${totalFiber.toStringAsFixed(1)}g',    color: Colors.teal,    emoji: '🥦'),
+                // Ring Kalori Harian
+                SizedBox(
+                  width: 86,
+                  height: 86,
+                  child: CustomPaint(
+                    painter: _CalorieRingPainter(
+                      progress: progress,
+                      trackColor: isDark
+                          ? const Color(0xFF334155)
+                          : const Color(0xFFE2E8F0),
+                      activeColor: ringColor,
+                    ),
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '$totalCalories',
+                            style: TextStyle(
+                              fontFamily: 'Poppins',
+                              fontWeight: FontWeight.w900,
+                              fontSize: 16,
+                              height: 1.05,
+                              color: isDark ? Colors.white : const Color(0xFF0F172A),
+                            ),
+                          ),
+                          Text(
+                            '/ $safeTarget',
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                              color: isDark ? Colors.white54 : const Color(0xFF64748B),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                // 3 Progress Bar Makronutrisi Utama
+                Expanded(
+                  child: Column(
+                    children: [
+                      _MacroProgressBar(
+                        label: '💪 Protein',
+                        grams: totalProtein,
+                        target: proteinTarget,
+                        color: const Color(0xFF4F46E5),
+                        isDark: isDark,
+                      ),
+                      const SizedBox(height: 8),
+                      _MacroProgressBar(
+                        label: context.trPair('🌾 Karbohidrat', '🌾 Carbs'),
+                        grams: totalCarbs,
+                        target: carbsTarget,
+                        color: const Color(0xFFF59E0B),
+                        isDark: isDark,
+                      ),
+                      const SizedBox(height: 8),
+                      _MacroProgressBar(
+                        label: context.trPair('🫐 Lemak', '🫐 Fat'),
+                        grams: totalFat,
+                        target: fatTarget,
+                        color: const Color(0xFFEC4899),
+                        isDark: isDark,
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 14),
+            Divider(
+              height: 1,
+              color: Theme.of(context).dividerColor.withValues(alpha: 0.14),
+            ),
+            const SizedBox(height: 12),
+            // 4 Kartu Mikro-Nutrisi Simetris
             Row(
               children: [
-                _MacroSummaryItem(label: 'Gula',   value: '${totalSugar.toStringAsFixed(1)}g', color: Colors.purple, emoji: '🍬'),
-                _MacroSummaryItem(label: 'Kafein', value: '${totalCaffeine}mg',                 color: Colors.brown,  emoji: '☕'),
-                _MacroSummaryItem(label: 'Porsi',  value: '${logs.length}x',                   color: Colors.green,  emoji: '🍱'),
-                const Expanded(child: SizedBox()),
+                _MacroSummaryItem(
+                  label: context.trPair('Serat', 'Fiber'),
+                  value: '${totalFiber.toStringAsFixed(1)}g',
+                  color: const Color(0xFF0D9488),
+                  emoji: '🥦',
+                ),
+                const SizedBox(width: 6),
+                _MacroSummaryItem(
+                  label: context.trPair('Gula', 'Sugar'),
+                  value: '${totalSugar.toStringAsFixed(1)}g',
+                  color: const Color(0xFF9333EA),
+                  emoji: '🍬',
+                ),
+                const SizedBox(width: 6),
+                _MacroSummaryItem(
+                  label: context.trPair('Kafein', 'Caffeine'),
+                  value: '${totalCaffeine}mg',
+                  color: const Color(0xFF92400E),
+                  emoji: '☕',
+                ),
+                const SizedBox(width: 6),
+                _MacroSummaryItem(
+                  label: context.trPair('Porsi', 'Items'),
+                  value: '${logs.length}x',
+                  color: const Color(0xFF16A34A),
+                  emoji: '🍱',
+                ),
               ],
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _CalorieRingPainter extends CustomPainter {
+  final double progress;
+  final Color trackColor;
+  final Color activeColor;
+
+  const _CalorieRingPainter({
+    required this.progress,
+    required this.trackColor,
+    required this.activeColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (size.width / 2) - 6;
+    const stroke = 8.5;
+
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..color = trackColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke,
+    );
+
+    if (progress > 0) {
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radius),
+        -math.pi / 2,
+        2 * math.pi * progress,
+        false,
+        Paint()
+          ..color = activeColor
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = stroke,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _CalorieRingPainter old) =>
+      old.progress != progress ||
+      old.activeColor != activeColor ||
+      old.trackColor != trackColor;
+}
+
+class _MacroProgressBar extends StatelessWidget {
+  final String label;
+  final double grams;
+  final double target;
+  final Color color;
+  final bool isDark;
+
+  const _MacroProgressBar({
+    required this.label,
+    required this.grams,
+    required this.target,
+    required this.color,
+    required this.isDark,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final ratio = target > 0 ? (grams / target).clamp(0.0, 1.0) : 0.0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: isDark ? Colors.white70 : const Color(0xFF334155),
+                ),
+              ),
+            ),
+            Text(
+              '${grams.toStringAsFixed(0)}g',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 3.5),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(5),
+          child: LinearProgressIndicator(
+            value: ratio,
+            minHeight: 6,
+            backgroundColor:
+                isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+            valueColor: AlwaysStoppedAnimation<Color>(color),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -4101,16 +4988,43 @@ class _MacroSummaryItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Expanded(
-      child: Column(
-        children: [
-          Text(emoji, style: const TextStyle(fontSize: 16)),
-          const SizedBox(height: 2),
-          Text(value, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: color)),
-          Text(label,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: isDark ? 0.14 : 0.08),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: color.withValues(alpha: 0.2)),
+        ),
+        child: Column(
+          children: [
+            Text(emoji, style: const TextStyle(fontSize: 15)),
+            const SizedBox(height: 2),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                value,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: color,
+                ),
+              ),
+            ),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                  fontSize: 10, color: Theme.of(context).textTheme.bodySmall?.color)),
-        ],
+                fontSize: 9.5,
+                fontWeight: FontWeight.w600,
+                color: isDark ? Colors.white60 : const Color(0xFF64748B),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -4142,18 +5056,53 @@ class _FoodLogCard extends StatelessWidget {
   final Color primaryColor;
   final VoidCallback onTap;
   final VoidCallback onDelete;
+  final VoidCallback? onQuickRepeat;
 
   const _FoodLogCard({
     required this.log,
     required this.primaryColor,
     required this.onTap,
     required this.onDelete,
+    this.onQuickRepeat,
   });
+
+  ({String label, String emoji, Color color}) _mealMeta(
+      BuildContext context, String mealType) {
+    switch (mealType) {
+      case 'sarapan':
+        return (
+          label: context.trPair('Sarapan', 'Breakfast'),
+          emoji: '🌅',
+          color: const Color(0xFFD97706),
+        );
+      case 'siang':
+      case 'makan_siang':
+        return (
+          label: context.trPair('Siang', 'Lunch'),
+          emoji: '☀️',
+          color: const Color(0xFF059669),
+        );
+      case 'malam':
+      case 'makan_malam':
+        return (
+          label: context.trPair('Malam', 'Dinner'),
+          emoji: '🌙',
+          color: const Color(0xFF4F46E5),
+        );
+      default:
+        return (
+          label: context.trPair('Camilan', 'Snack'),
+          emoji: '🍪',
+          color: const Color(0xFFEC4899),
+        );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final hasPhoto = log.photoPath != null && log.photoPath!.isNotEmpty;
+    final meal = _mealMeta(context, log.mealType);
 
     return Dismissible(
       key: ValueKey('${log.foodName}_${log.time}'),
@@ -4162,18 +5111,18 @@ class _FoodLogCard extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 10),
         decoration: BoxDecoration(
           color: Colors.redAccent.withValues(alpha: 0.15),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(color: Colors.redAccent.withValues(alpha: 0.3)),
         ),
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
-        child: const Column(
+        child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.delete_outline, color: Colors.redAccent),
-            SizedBox(height: 4),
-            Text('Hapus',
-                style: TextStyle(
+            const Icon(Icons.delete_outline, color: Colors.redAccent),
+            const SizedBox(height: 4),
+            Text(context.trPair('Hapus', 'Delete'),
+                style: const TextStyle(
                     color: Colors.redAccent,
                     fontSize: 11,
                     fontWeight: FontWeight.w600)),
@@ -4184,147 +5133,197 @@ class _FoodLogCard extends StatelessWidget {
         onDelete();
         return false;
       },
-      child: Card(
+      child: Container(
         margin: const EdgeInsets.only(bottom: 10),
-        clipBehavior: Clip.antiAlias,
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
-        elevation: 2,
-        shadowColor: Colors.black.withValues(alpha: 0.06),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              children: [
-                // Food Photo or Emoji
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: hasPhoto ? Colors.transparent : primaryColor.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: hasPhoto
-                      ? ClipRRect(
-                          borderRadius: BorderRadius.circular(14),
-                          child: Image.file(
-                            File(log.photoPath!),
-                            width: 52,
-                            height: 52,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Center(
-                              child: Text(log.emoji, style: const TextStyle(fontSize: 26)),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF1E293B) : Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: meal.color.withValues(alpha: isDark ? 0.25 : 0.16),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.16 : 0.04),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(13),
+              child: Row(
+                children: [
+                  // Food Photo or Emoji dalam frame tint
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      gradient: hasPhoto
+                          ? null
+                          : LinearGradient(
+                              colors: [
+                                meal.color.withValues(alpha: 0.18),
+                                primaryColor.withValues(alpha: 0.08),
+                              ],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
                             ),
-                          ),
-                        )
-                      : Center(
-                          child: Text(log.emoji, style: const TextStyle(fontSize: 26)),
-                        ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              log.foodName,
-                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          if (hasPhoto)
-                            Icon(
-                              Icons.photo_camera,
-                              size: 14,
-                              color: primaryColor.withValues(alpha: 0.5),
-                            ),
-                        ],
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: meal.color.withValues(alpha: 0.25),
                       ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Text('⏰ ${log.time}',
+                    ),
+                    child: hasPhoto
+                        ? ClipRRect(
+                            borderRadius: BorderRadius.circular(13),
+                            child: Image.file(
+                              File(log.photoPath!),
+                              width: 52,
+                              height: 52,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Center(
+                                child: Text(log.emoji, style: const TextStyle(fontSize: 26)),
+                              ),
+                            ),
+                          )
+                        : Center(
+                            child: Text(log.emoji, style: const TextStyle(fontSize: 26)),
+                          ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                log.foodName,
+                                style: const TextStyle(
+                                  fontFamily: 'Poppins',
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 14.5,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (hasPhoto)
+                              Icon(
+                                Icons.photo_camera,
+                                size: 14,
+                                color: primaryColor.withValues(alpha: 0.55),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              '⏰ ${log.time}',
                               style: TextStyle(
-                                  fontSize: 12,
-                                  color: Theme.of(context).textTheme.bodySmall?.color)),
-                          if (log.mealType != 'camilan') ...[
-                            const SizedBox(width: 8),
+                                fontSize: 11.5,
+                                color: Theme.of(context).textTheme.bodySmall?.color,
+                              ),
+                            ),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 7, vertical: 2),
                               decoration: BoxDecoration(
-                                color: primaryColor.withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(6),
+                                color: meal.color.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
-                                _getMealLabel(log.mealType),
+                                '${meal.emoji} ${meal.label}',
                                 style: TextStyle(
                                   fontSize: 10,
-                                  color: primaryColor,
-                                  fontWeight: FontWeight.w600,
+                                  color: meal.color,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ),
                           ],
+                        ),
+                        if (log.protein > 0 || log.carbs > 0 || log.fat > 0) ...[
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 5,
+                            runSpacing: 4,
+                            children: [
+                              if (log.protein > 0)
+                                _InlineMacro('💪 ${log.protein.toStringAsFixed(0)}g', Colors.indigo),
+                              if (log.carbs > 0)
+                                _InlineMacro('🌾 ${log.carbs.toStringAsFixed(0)}g', Colors.orange),
+                              if (log.fat > 0)
+                                _InlineMacro('🫐 ${log.fat.toStringAsFixed(0)}g', Colors.pink),
+                            ],
+                          ),
                         ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        '${log.calories}',
+                        style: TextStyle(
+                          color: primaryColor,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 18,
+                          fontFamily: 'Poppins',
+                        ),
                       ),
-                      if (log.protein > 0 || log.carbs > 0 || log.fat > 0) ...[
-                        const SizedBox(height: 6),
-                        Row(
-                          children: [
-                            if (log.protein > 0)
-                              _InlineMacro('💪 ${log.protein.toStringAsFixed(0)}g', Colors.indigo),
-                            if (log.carbs > 0) ...[
-                              const SizedBox(width: 6),
-                              _InlineMacro('🌾 ${log.carbs.toStringAsFixed(0)}g', Colors.orange),
-                            ],
-                            if (log.fat > 0) ...[
-                              const SizedBox(width: 6),
-                              _InlineMacro('🫐 ${log.fat.toStringAsFixed(0)}g', Colors.pink),
-                            ],
-                          ],
+                      Text(
+                        context.trPair('kkal', 'kcal'),
+                        style: TextStyle(
+                          color: primaryColor.withValues(alpha: 0.72),
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      if (onQuickRepeat != null) ...[
+                        const SizedBox(height: 4),
+                        InkWell(
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: onQuickRepeat,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: primaryColor.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              '+1',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                color: primaryColor,
+                              ),
+                            ),
+                          ),
                         ),
                       ],
                     ],
                   ),
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      '${log.calories}',
-                      style: TextStyle(
-                          color: primaryColor,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 18,
-                          fontFamily: 'Poppins'),
-                    ),
-                    Text('kkal',
-                        style: TextStyle(
-                            color: primaryColor.withValues(alpha: 0.7),
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600)),
-                  ],
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
       ),
     );
-  }
-
-  String _getMealLabel(String mealType) {
-    switch (mealType) {
-      case 'sarapan': return '🍳';
-      case 'makan_siang': return '🍗';
-      case 'makan_malam': return '🌙';
-      default: return '🍪';
-    }
   }
 }
 
@@ -4332,103 +5331,513 @@ class _FoodLogCard extends StatelessWidget {
 class _FoodLogTab extends StatelessWidget {
   const _FoodLogTab();
 
+  String _currentMealType() {
+    final h = DateTime.now().hour;
+    if (h >= 4 && h < 10) return 'sarapan';
+    if (h >= 10 && h < 15) return 'siang';
+    if (h >= 17 && h < 22) return 'malam';
+    return 'camilan';
+  }
+
+  void _quickLogPreset(
+    BuildContext context, {
+    required String name,
+    required int calories,
+    required String emoji,
+    double protein = 0,
+    double carbs = 0,
+    double fat = 0,
+    double sugar = 0,
+    int caffeineMg = 0,
+  }) {
+    final ap = context.read<ActivityProvider>();
+    final ok = ap.addFoodLog(
+          name,
+          calories,
+          emoji: emoji,
+          protein: protein,
+          carbs: carbs,
+          fat: fat,
+          sugarGrams: sugar,
+          caffeineMg: caffeineMg,
+          serving: context.trPair('1 porsi cepat', '1 quick serving'),
+          mealType: _currentMealType(),
+        );
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: ok ? const Color(0xFF10B981) : Colors.orange.shade800,
+        content: Text(
+          ok
+              ? context.trPair(
+                  '✅ $name (+$calories kkal) ditambahkan!',
+                  '✅ $name (+$calories kcal) logged!',
+                )
+              : context.trPair(
+                  '${ap.fastingInfo.nameId} aktif — catat saat berbuka/sahur.',
+                  '${ap.fastingInfo.nameEn} active — log during iftar/suhoor.',
+                ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<ActivityProvider>();
     final logs = provider.foodLogs;
     final primaryColor = Theme.of(context).colorScheme.primary;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return RefreshIndicator(
       onRefresh: () => context.read<ActivityProvider>().refresh(),
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
-          // ── Header Row ──
+          // ── Unified Header + Action Hero ──
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    '🍽️ Log Makanan',
-                    style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        fontFamily: 'Poppins',
-                        color: Theme.of(context).textTheme.titleLarge?.color),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              context.trPair('🍽️ Log Makanan', '🍽️ Food Log'),
+                              style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
+                                fontFamily: 'Poppins',
+                                color: Theme.of(context).textTheme.titleLarge?.color,
+                              ),
+                            ),
+                            Text(
+                              logs.isEmpty
+                                  ? context.trPair(
+                                      'Rakit piringmu atau scan 1 detik dengan AI',
+                                      'Build your plate or scan in 1s with AI',
+                                    )
+                                  : context.trPair(
+                                      '${logs.length} menu tercatat hari ini • Tetap konsisten!',
+                                      '${logs.length} meal(s) logged today • Keep going!',
+                                    ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: isDark ? Colors.white60 : const Color(0xFF64748B),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  ElevatedButton.icon(
-                    onPressed: () => Navigator.pushNamed(context, '/food-scan'),
-                    icon: const Icon(Icons.camera_alt, size: 16),
-                    label: const Text('Scan'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: primaryColor,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      textStyle: const TextStyle(fontSize: 13),
+                  const SizedBox(height: 12),
+
+                  if (provider.activeDietProgram != null) ...[
+                    Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            const Color(0xFF10B981)
+                                .withValues(alpha: isDark ? 0.18 : 0.10),
+                            primaryColor
+                                .withValues(alpha: isDark ? 0.14 : 0.06),
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: const Color(0xFF10B981).withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Text('🥗', style: TextStyle(fontSize: 18)),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  context.trPair(
+                                    'Diet Aktif: ${provider.activeDietProgram} (${provider.calorieTarget} kkal)',
+                                    'Active Diet: ${provider.activeDietProgram} (${provider.calorieTarget} kcal)',
+                                  ),
+                                  style: TextStyle(
+                                    fontFamily: 'Poppins',
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: isDark
+                                        ? Colors.white
+                                        : const Color(0xFF065F46),
+                                  ),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () {
+                                  provider.cancelDietProgram();
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      behavior: SnackBarBehavior.floating,
+                                      content: Text(context.trPair(
+                                        'Program diet dibatalkan.',
+                                        'Diet program cancelled.',
+                                      )),
+                                    ),
+                                  );
+                                },
+                                style: TextButton.styleFrom(
+                                  minimumSize: Size.zero,
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8, vertical: 4),
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  foregroundColor: Colors.redAccent,
+                                ),
+                                child: Text(
+                                  context.trPair('Batal Diet', 'Cancel Diet'),
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (provider.dietFoodRecommendation != null) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              '🍽️ ${context.trPair('Rekomendasi Makanan:', 'Food Tip:')} ${provider.dietFoodRecommendation}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: isDark
+                                    ? Colors.white.withValues(alpha: 0.85)
+                                    : const Color(0xFF1E293B),
+                                height: 1.35,
+                              ),
+                            ),
+                          ],
+                          if (provider.dietActivityRecommendation != null) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              '🏃 ${context.trPair('Saran Aktivitas:', 'Activity Tip:')} ${provider.dietActivityRecommendation}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: isDark
+                                    ? Colors.white70
+                                    : const Color(0xFF334155),
+                                height: 1.35,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                  // Primary Gradient Visual Builder Card CTA
+                  Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () =>
+                          Navigator.pushNamed(context, '/input-manual-makanan'),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 14),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                          boxShadow: AppColors.subtleShadow(context),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.2),
+                                borderRadius: BorderRadius.circular(13),
+                              ),
+                              child: const Center(
+                                child: Text('🍽️', style: TextStyle(fontSize: 22)),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    context.trPair(
+                                      'Rakit Piring & Gelas Visual',
+                                      'Visual Plate & Drink Log',
+                                    ),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontFamily: 'Poppins',
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                  Text(
+                                    context.trPair(
+                                      'Makanan pokok, lauk-pauk, sayur, buah, minuman & jajanan',
+                                      'Staple food, protein dishes, veggies, fruits, drinks & snacks',
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: Colors.white.withValues(alpha: 0.88),
+                                      fontSize: 11.5,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Icon(Icons.arrow_forward_ios_rounded,
+                                color: Colors.white, size: 16),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+
+                  // Symmetric Secondary Actions (Scan Kamera AI & Manual)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _FoodActionTile(
+                          emoji: '📷',
+                          title: context.trPair('Scan Kamera AI', 'AI Food Scan'),
+                          accent: AppColors.primary,
+                          isDark: isDark,
+                          onTap: () => Navigator.pushNamed(context, '/food-scan'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _FoodActionTile(
+                          emoji: '📝',
+                          title: context.trPair('Manual', 'Manual'),
+                          accent: const Color(0xFFEA580C),
+                          isDark: isDark,
+                          onTap: () =>
+                              Navigator.pushNamed(context, '/input-manual-makanan'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Strip 1-Tap Catat Kilat agar tidak malas mengisi
+                  Text(
+                    context.trPair('⚡ Catat Kilat 1-Tap:', '⚡ Quick 1-Tap Log:'),
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? Colors.white60 : const Color(0xFF64748B),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  SizedBox(
+                    height: 36,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      children: [
+                        _QuickFoodChip(
+                          label: context.trPair('💧 +Air 250ml', '💧 +250ml Water'),
+                          color: const Color(0xFF0284C7),
+                          isDark: isDark,
+                          onTap: () {
+                            final added = context.read<ActivityProvider>().addWater();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                behavior: SnackBarBehavior.floating,
+                                backgroundColor: const Color(0xFF0284C7),
+                                content: Text(
+                                  added
+                                      ? context.trPair(
+                                          '💧 +1 gelas air minum dicatat!',
+                                          '💧 +1 glass of water logged!',
+                                        )
+                                      : context.trPair(
+                                          'Target air sudah penuh atau sedang berpuasa.',
+                                          'Water target reached or fasting window active.',
+                                        ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(width: 6),
+                        _QuickFoodChip(
+                          label: '🍳 Nasi + Telur (340)',
+                          color: const Color(0xFFD97706),
+                          isDark: isDark,
+                          onTap: () => _quickLogPreset(
+                            context,
+                            name: 'Nasi Putih + Telur Dadar',
+                            calories: 340,
+                            emoji: '🍳',
+                            protein: 12,
+                            carbs: 48,
+                            fat: 11,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        _QuickFoodChip(
+                          label: '☕ Kopi Susu (140)',
+                          color: const Color(0xFF92400E),
+                          isDark: isDark,
+                          onTap: () => _quickLogPreset(
+                            context,
+                            name: 'Es Kopi Susu Gula Aren',
+                            calories: 140,
+                            emoji: '☕',
+                            protein: 2.5,
+                            carbs: 20,
+                            fat: 5,
+                            sugar: 14,
+                            caffeineMg: 85,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        _QuickFoodChip(
+                          label: '🍗 Dada Ayam (195)',
+                          color: const Color(0xFFEA580C),
+                          isDark: isDark,
+                          onTap: () => _quickLogPreset(
+                            context,
+                            name: 'Dada Ayam Panggang',
+                            calories: 195,
+                            emoji: '🍗',
+                            protein: 32,
+                            carbs: 0,
+                            fat: 6.5,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        _QuickFoodChip(
+                          label: '🍌 Pisang / Buah (95)',
+                          color: const Color(0xFF059669),
+                          isDark: isDark,
+                          onTap: () => _quickLogPreset(
+                            context,
+                            name: 'Pisang Cavendish / Buah Segar',
+                            calories: 95,
+                            emoji: '🍌',
+                            protein: 1.2,
+                            carbs: 24,
+                            fat: 0.3,
+                            sugar: 12,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
           ),
-          // ── Manual Entry Link ──
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 0),
-              child: TextButton.icon(
-                onPressed: () => _showManualEntryDialog(context),
-                icon: Icon(Icons.edit_note, size: 18, color: primaryColor),
-                label: Text('Catat Manual',
-                    style: TextStyle(color: primaryColor, fontWeight: FontWeight.w600)),
-              ),
-            ),
-          ),
+
           // ── Nutrition Summary ──
           SliverToBoxAdapter(
             child: _NutritionSummaryCard(logs: logs, primaryColor: primaryColor),
           ),
+
           // ── Empty State or List ──
           if (logs.isEmpty)
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text('🍽️', style: TextStyle(fontSize: 64)),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Belum ada log makanan hari ini',
-                      style: TextStyle(
-                          color: Theme.of(context).textTheme.bodySmall?.color,
-                          fontSize: 16),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                child: Container(
+                  padding: const EdgeInsets.all(22),
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(
+                      color: primaryColor.withValues(alpha: 0.18),
                     ),
-                    const SizedBox(height: 16),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        ElevatedButton.icon(
-                          onPressed: () => Navigator.pushNamed(context, '/food-scan'),
-                          icon: const Icon(Icons.camera_alt, size: 16),
-                          label: const Text('Scan Makanan'),
+                  ),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 68,
+                        height: 68,
+                        decoration: BoxDecoration(
+                          color: primaryColor.withValues(alpha: 0.1),
+                          shape: BoxShape.circle,
                         ),
-                        const SizedBox(width: 12),
-                        OutlinedButton.icon(
-                          onPressed: () => _showManualEntryDialog(context),
-                          icon: const Icon(Icons.edit, size: 16),
-                          label: const Text('Catat Manual'),
+                        child: const Center(
+                          child: Text('🍽️', style: TextStyle(fontSize: 34)),
                         ),
-                      ],
-                    ),
-                  ],
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        context.trPair('Belum ada log makanan hari ini',
+                            'No food logs today yet'),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontWeight: FontWeight.w800,
+                          color: isDark ? Colors.white : const Color(0xFF0F172A),
+                          fontSize: 15.5,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        context.trPair(
+                          'Mulai dengan merakit piring, memilih minuman, atau scan foto makanan.',
+                          'Start by building your plate, picking a drink, or scanning your meal.',
+                        ),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: isDark ? Colors.white60 : const Color(0xFF64748B),
+                          fontSize: 12.5,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        alignment: WrapAlignment.center,
+                        children: [
+                          ElevatedButton.icon(
+                            onPressed: () =>
+                                Navigator.pushNamed(context, '/food-scan'),
+                            icon: const Icon(Icons.camera_alt, size: 16),
+                            label: Text(
+                                context.trPair('Scan Makanan', 'Scan Food')),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () => Navigator.pushNamed(
+                                context, '/input-manual-makanan'),
+                            icon: const Icon(Icons.restaurant_menu, size: 16),
+                            label: Text(context.trPair(
+                                'Input Visual / Manual', 'Visual / Manual Log')),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             )
           else
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 0),
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
               sliver: SliverList(
                 delegate: SliverChildBuilderDelegate(
                   (_, i) {
@@ -4438,6 +5847,17 @@ class _FoodLogTab extends StatelessWidget {
                       primaryColor: primaryColor,
                       onTap: () => _showFoodDetail(context, log),
                       onDelete: () => _confirmDeleteDialog(context, log),
+                      onQuickRepeat: () => _quickLogPreset(
+                        context,
+                        name: log.foodName,
+                        calories: log.calories,
+                        emoji: log.emoji,
+                        protein: log.protein,
+                        carbs: log.carbs,
+                        fat: log.fat,
+                        sugar: log.sugarGrams,
+                        caffeineMg: log.caffeineMg,
+                      ),
                     );
                   },
                   childCount: logs.length,
@@ -4450,233 +5870,26 @@ class _FoodLogTab extends StatelessWidget {
     );
   }
 
-  Future<void> _showManualEntryDialog(BuildContext context) async {
-    final nameCtrl    = TextEditingController();
-    final calCtrl     = TextEditingController();
-    final proteinCtrl = TextEditingController();
-    final carbCtrl    = TextEditingController();
-    final fatCtrl     = TextEditingController();
-    String selectedEmoji = '🍽️';
-    final primaryColor = Theme.of(context).colorScheme.primary;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    const emojis = ['🍽️','🍚','🍗','🥗','🍜','🍔','🥤','🍎','🥛','🍌','🥩','🍕','🧋','🍩','🍱'];
-
-    await showModalBottomSheet(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        return StatefulBuilder(builder: (ctx, setModalState) {
-          return Container(
-            decoration: BoxDecoration(
-              color: Theme.of(ctx).colorScheme.surface,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-            ),
-            padding: EdgeInsets.only(
-              bottom: MediaQuery.of(ctx).viewInsets.bottom +
-                  MediaQuery.of(ctx).padding.bottom +
-                  16,
-              left: 24, right: 24, top: 20,
-            ),
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40, height: 5,
-                      decoration: BoxDecoration(
-                        color: Theme.of(ctx).dividerColor,
-                        borderRadius: BorderRadius.circular(10)),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Text('✏️ Catat Makanan Manual',
-                      style: TextStyle(
-                          fontSize: 20, fontWeight: FontWeight.w800,
-                          fontFamily: 'Poppins',
-                          color: isDark ? Colors.white : Colors.black87)),
-                  const SizedBox(height: 16),
-                  Text('Pilih Ikon',
-                      style: TextStyle(
-                          fontSize: 13, fontWeight: FontWeight.w600,
-                          color: isDark ? Colors.white70 : Colors.black54)),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    height: 52,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: emojis.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 8),
-                      itemBuilder: (_, i) {
-                        final e = emojis[i];
-                        final selected = e == selectedEmoji;
-                        return GestureDetector(
-                          onTap: () => setModalState(() => selectedEmoji = e),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            width: 48, height: 48,
-                            decoration: BoxDecoration(
-                              color: selected
-                                  ? primaryColor.withValues(alpha: 0.15)
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: selected
-                                    ? primaryColor
-                                    : (isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0)),
-                                width: selected ? 2 : 1,
-                              ),
-                            ),
-                            child: Center(child: Text(e, style: const TextStyle(fontSize: 24))),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: nameCtrl,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: InputDecoration(
-                      labelText: 'Nama Makanan / Minuman *',
-                      hintText: 'Contoh: Nasi Goreng, Kopi Susu',
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                      filled: true,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: calCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: 'Kalori (kkal) *',
-                      hintText: 'Contoh: 350',
-                      suffixText: 'kkal',
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                      filled: true,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text('Nutrisi (opsional)',
-                      style: TextStyle(
-                          fontSize: 13, fontWeight: FontWeight.w600,
-                          color: isDark ? Colors.white70 : Colors.black54)),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: proteinCtrl,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          decoration: InputDecoration(
-                            labelText: 'Protein (g)',
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                            filled: true,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: TextField(
-                          controller: carbCtrl,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          decoration: InputDecoration(
-                            labelText: 'Karbo (g)',
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                            filled: true,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: TextField(
-                          controller: fatCtrl,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          decoration: InputDecoration(
-                            labelText: 'Lemak (g)',
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                            filled: true,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: primaryColor,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      ),
-                      onPressed: () {
-                        final name = nameCtrl.text.trim();
-                        final cal  = int.tryParse(calCtrl.text.trim()) ?? 0;
-                        if (name.isEmpty || cal <= 0) {
-                          ScaffoldMessenger.of(ctx).showSnackBar(
-                            const SnackBar(
-                              content: Text('Isi nama makanan dan kalori terlebih dahulu.'),
-                              backgroundColor: Colors.orange,
-                            ),
-                          );
-                          return;
-                        }
-                        final protein = double.tryParse(proteinCtrl.text.trim()) ?? 0.0;
-                        final carbs   = double.tryParse(carbCtrl.text.trim()) ?? 0.0;
-                        final fat     = double.tryParse(fatCtrl.text.trim()) ?? 0.0;
-                        final ap = ctx.read<ActivityProvider>();
-                        final ok = ap.addFoodLog(name, cal,
-                            emoji: selectedEmoji, protein: protein, carbs: carbs, fat: fat);
-                        if (ok) {
-                          Navigator.pop(ctx);
-                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                            content: Text('✅ $name ($cal kkal) berhasil dicatat!'),
-                            backgroundColor: Colors.green,
-                          ));
-                        } else {
-                          ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
-                            content: Text((ap.fastingMode == 'ramadan' && ap.isFastingNow)
-                                ? 'Sedang puasa: catat makanan saat sahur atau berbuka.'
-                                : 'Gagal mencatat: kalori harus lebih dari 0 kkal.'),
-                            backgroundColor: Colors.orange,
-                          ));
-                        }
-                      },
-                      child: const Text('✅ Simpan',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        });
-      },
-    );
-  }
-
   void _confirmDeleteDialog(BuildContext context, FoodLog log) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Hapus Log?'),
-        content: Text('Hapus "${log.foodName}" (${log.calories} kkal) dari log hari ini?'),
+        title: Text(trPair('Hapus Log?', 'Delete Log?')),
+        content: Text(trPair(
+          'Hapus "${log.foodName}" (${log.calories} kkal) dari log hari ini?',
+          'Remove "${log.foodName}" (${log.calories} kcal) from today\'s log?',
+        )),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(trPair('Batal', 'Cancel'))),
           TextButton(
             onPressed: () {
               context.read<ActivityProvider>().removeFoodLog(log);
               Navigator.pop(ctx);
             },
-            child: const Text('Hapus', style: TextStyle(color: Colors.redAccent)),
+            child: Text(trPair('Hapus', 'Delete'),
+                style: const TextStyle(color: Colors.redAccent)),
           ),
         ],
       ),
@@ -4758,9 +5971,10 @@ class _FoodLogTab extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 32),
-                  const Text(
-                    'Informasi Nutrisi',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  Text(
+                    trPair('Informasi Nutrisi', 'Nutrition Information'),
+                    style: const TextStyle(
+                        fontSize: 18, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 16),
                   Row(
@@ -4770,13 +5984,13 @@ class _FoodLogTab extends StatelessWidget {
                           'Protein', Colors.indigo),
                       const SizedBox(width: 8),
                       _buildMacroBox('${log.carbs.toStringAsFixed(1)}g',
-                          'Karbo', Colors.orange),
+                          trPair('Karbo', 'Carbs'), Colors.orange),
                       const SizedBox(width: 8),
-                      _buildMacroBox('${log.fat.toStringAsFixed(1)}g', 'Lemak',
-                          Colors.pink),
+                      _buildMacroBox('${log.fat.toStringAsFixed(1)}g',
+                          trPair('Lemak', 'Fat'), Colors.pink),
                       const SizedBox(width: 8),
                       _buildMacroBox('${log.fiber.toStringAsFixed(1)}g',
-                          'Serat', Colors.teal),
+                          trPair('Serat', 'Fiber'), Colors.teal),
                     ],
                   ),
                   const SizedBox(height: 24),
@@ -4802,7 +6016,8 @@ class _FoodLogTab extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Detail & Waktu Konsumsi',
+                                trPair('Detail & Waktu Konsumsi',
+                                    'Details & Meal Time'),
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 16,
@@ -4812,11 +6027,14 @@ class _FoodLogTab extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(height: 12),
-                              _buildDetailTextRow(context, 'Waktu', log.time),
+                              _buildDetailTextRow(context,
+                                  trPair('Waktu', 'Time'), log.time),
+                              _buildDetailTextRow(context,
+                                  trPair('Gula', 'Sugar'), '${log.sugarGrams}g'),
                               _buildDetailTextRow(
-                                  context, 'Gula', '${log.sugarGrams}g'),
-                              _buildDetailTextRow(
-                                  context, 'Kafein', '${log.caffeineMg}mg'),
+                                  context,
+                                  trPair('Kafein', 'Caffeine'),
+                                  '${log.caffeineMg}mg'),
                             ],
                           ),
                         ),
@@ -4884,6 +6102,104 @@ class _FoodLogTab extends StatelessWidget {
                   fontWeight: FontWeight.bold,
                   color: isDark ? Colors.white : Colors.black87)),
         ],
+      ),
+    );
+  }
+}
+
+class _FoodActionTile extends StatelessWidget {
+  final String emoji;
+  final String title;
+  final Color accent;
+  final bool isDark;
+  final VoidCallback onTap;
+
+  const _FoodActionTile({
+    required this.emoji,
+    required this.title,
+    required this.accent,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          decoration: BoxDecoration(
+            color: accent.withValues(alpha: isDark ? 0.16 : 0.08),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: accent.withValues(alpha: 0.28)),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(emoji, style: const TextStyle(fontSize: 16)),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: isDark ? Colors.white : accent,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickFoodChip extends StatelessWidget {
+  final String label;
+  final Color color;
+  final bool isDark;
+  final VoidCallback onTap;
+
+  const _QuickFoodChip({
+    required this.label,
+    required this.color,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: isDark ? 0.18 : 0.10),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: color.withValues(alpha: 0.35)),
+          ),
+          child: Center(
+            child: Text(
+              label,
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: isDark ? Colors.white : color,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

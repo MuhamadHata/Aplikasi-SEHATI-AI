@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../inti/tema/design_tokens.dart';
 
 import '../inti/layanan/layanan_gemini.dart';
+import '../inti/l10n/app_l10n.dart';
+import '../inti/model/catatan_gula_darah.dart';
 import '../penyedia/penyedia_aktivitas.dart';
+import '../penyedia/penyedia_gula_darah.dart';
 
 class ConsultationChatScreen extends StatefulWidget {
   const ConsultationChatScreen({super.key});
@@ -15,7 +19,7 @@ class ConsultationChatScreen extends StatefulWidget {
 
 class _ConsultationChatScreenState extends State<ConsultationChatScreen> {
   static const String _systemPrompt = '''
-Anda adalah SEHATI-AI Care, asisten konsultasi kesehatan personal yang empatik, tenang, bijaksana, dan sangat profesional dalam bahasa Indonesia.
+Anda adalah SEHATI Care, asisten konsultasi kesehatan personal yang empatik, tenang, bijaksana, dan sangat profesional dalam bahasa Indonesia.
 
 PANDUAN GAYA BAHASA & FORMAT PENULISAN (MUTLAK WAJIB DIPATUHI):
 1. Tuliskan jawaban Anda secara naratif dan mengalir dalam bentuk paragraf yang rapi, padu, dan mudah dibaca secara manusiawi layaknya dokter atau tenaga medis profesional.
@@ -32,24 +36,48 @@ PANDUAN MEDIS & KESELAMATAN:
 6. Tutup jawaban dengan satu kalimat ramah bahwa anjuran ini merupakan edukasi awal dan bukan pengganti konsultasi langsung dengan dokter.
 ''';
 
-  static const List<String> _quickPrompts = [
-    'Saya sering sakit kepala, apa yang perlu diperhatikan?',
-    'Batuk saya belum sembuh beberapa hari, aman atau perlu periksa?',
-    'Saya cemas karena badan sering lemas dan mudah capek.',
-    'Gejala apa saja yang termasuk tanda darurat dan harus ke IGD?',
-  ];
+  List<String> _getQuickPrompts(bool isEn) => isEn
+      ? const [
+          'I often get headaches, what should I watch out for?',
+          'My cough has lasted a few days, is it safe or should I see a doctor?',
+          'I feel anxious because my body gets weak and tired easily.',
+          'What symptoms are emergency red flags that require going to the ER?',
+        ]
+      : const [
+          'Saya sering sakit kepala, apa yang perlu diperhatikan?',
+          'Batuk saya belum sembuh beberapa hari, aman atau perlu periksa?',
+          'Saya cemas karena badan sering lemas dan mudah capek.',
+          'Gejala apa saja yang termasuk tanda darurat dan harus ke IGD?',
+        ];
 
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final List<_ChatMessage> _messages = [
     const _ChatMessage(
       role: _ChatRole.assistant,
+      isInitialGreeting: true,
       text:
-          'Halo, saya SEHATI-AI Care. Ceritakan gejala, kondisi tubuh, atau keresahan kesehatan yang sedang Anda alami. Jika Anda mengalami kondisi darurat seperti sesak napas berat, nyeri dada hebat, atau penurunan kesadaran, pastikan segera mendapatkan pertolongan medis langsung di fasilitas kesehatan terdekat.',
+          'Halo, saya SEHATI Care. Ceritakan gejala, kondisi tubuh, atau keresahan kesehatan yang sedang Anda alami. Jika Anda mengalami kondisi darurat seperti sesak napas berat, nyeri dada hebat, atau penurunan kesadaran, pastikan segera mendapatkan pertolongan medis langsung di fasilitas kesehatan terdekat.',
     ),
   ];
 
   bool _isSending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCachedDailyBriefing();
+  }
+
+  Future<void> _loadCachedDailyBriefing() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final cached = prefs.getString('nubi_latest_daily_briefing');
+      if (cached != null && cached.isNotEmpty && mounted) {
+        context.read<ActivityProvider>().setLatestDailyBriefing(cached);
+      }
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
@@ -78,6 +106,7 @@ PANDUAN MEDIS & KESELAMATAN:
       final activity = context.read<ActivityProvider>();
       final systemPrompt = _buildSystemPrompt(activity);
       final history = _messages
+          .where((item) => !item.isInitialGreeting)
           .map((item) => {
                 'role': item.role == _ChatRole.user ? 'user' : 'assistant',
                 'content': item.text,
@@ -97,7 +126,9 @@ PANDUAN MEDIS & KESELAMATAN:
           _ChatMessage(
             role: _ChatRole.assistant,
             text: (response == null || response.trim().isEmpty)
-                ? 'Saya belum bisa memberi jawaban yang jelas. Coba jelaskan gejala, durasi, usia, dan apakah ada demam, nyeri, atau sesak.'
+                ? trPair(
+                    'Saya belum bisa memberi jawaban yang jelas. Coba jelaskan gejala, durasi, usia, dan apakah ada demam, nyeri, atau sesak.',
+                    'I cannot provide a clear answer yet. Please describe your symptoms, duration, age, and whether you have fever, pain, or shortness of breath.')
                 : _humanizeResponse(response),
           ),
         );
@@ -106,10 +137,11 @@ PANDUAN MEDIS & KESELAMATAN:
       if (!mounted) return;
       setState(() {
         _messages.add(
-          const _ChatMessage(
+          _ChatMessage(
             role: _ChatRole.assistant,
-            text:
+            text: trPair(
                 'Koneksi ke layanan AI sedang bermasalah. Jika keluhan terasa berat, memburuk cepat, atau disertai tanda darurat, segera periksa langsung ke fasilitas kesehatan.',
+                'Connection to the AI service is having issues. If your symptoms feel severe, worsen quickly, or show emergency signs, seek immediate medical attention at a health facility.'),
           ),
         );
       });
@@ -125,38 +157,73 @@ PANDUAN MEDIS & KESELAMATAN:
     final muscleGroups = activity.workoutMuscleGroups.isEmpty
         ? 'tidak ada fokus khusus'
         : activity.workoutMuscleGroups.join(', ');
-    final recentFoods = activity.foodLogs.take(3).map((food) {
-      return '${food.foodName} (${food.calories} kkal, ${food.time})';
+
+    // 1. Seluruh catatan makanan & minuman hari ini
+    final allFoods = activity.foodLogs.isNotEmpty
+        ? activity.foodLogs.map((food) {
+            return '${food.foodName} (${food.calories} kkal, jam ${food.time}, ${food.mealType})';
+          }).join('; ')
+        : 'belum ada catatan makanan hari ini';
+
+    // 2. Evaluasi harian Nubi AI (Daily Health Briefing)
+    final dailyBriefing = activity.latestDailyBriefing?.trim();
+
+    // 3. Catatan gula darah terkini
+    String glucoseContext = 'tidak ada catatan gula darah';
+    try {
+      final glucoseProvider = context.read<BloodGlucoseProvider>();
+      if (glucoseProvider.catatanTerbaru != null) {
+        final g = glucoseProvider.catatanTerbaru!;
+        glucoseContext =
+            '${g.nilai.toStringAsFixed(0)} mg/dL (Kondisi: ${g.kondisi.label}, Status Medis: ${g.status.label})';
+        if (g.catatan != null && g.catatan!.trim().isNotEmpty) {
+          glucoseContext += ', Catatan Pengguna: "${g.catatan!.trim()}"';
+        }
+      }
+    } catch (_) {}
+
+    // 4. Riwayat latihan & olahraga fisik terbaru
+    final recentWorkouts = activity.history.take(3).map((w) {
+      final name =
+          w.customName != null && w.customName!.isNotEmpty ? w.customName! : w.type;
+      final mins = (w.durationSeconds / 60).round();
+      return '$name ($mins menit, ${w.calories} kkal terbakar, ${w.distanceKm.toStringAsFixed(1)} km)';
     }).join('; ');
-    final latestSleep = activity.sleepLogs.isNotEmpty ? activity.sleepLogs.first : null;
 
-      final userContext = '''
-KONTEKS DATA PENGGUNA SEHATI-AI:
-- Nama: ${activity.userName}
-- Usia: ${activity.age}
-- Gender: ${activity.gender}
-- Berat: ${activity.weight.toStringAsFixed(1)} kg
-- Tinggi: ${activity.heightCm.toStringAsFixed(0)} cm
-- BMI: ${activity.bmi.toStringAsFixed(1)}
-- Status rokok: ${activity.smokingStatusLabel}
-- Langkah hari ini: ${activity.steps}
-- Kalori masuk hari ini: ${activity.calories}
-- Kalori terbakar hari ini: ${activity.caloriesBurned}
-- Air minum hari ini: ${activity.waterGlasses}/${activity.waterTarget} gelas
-- Diet aktif: ${activity.activeDietProgram ?? 'tidak ada'}
-- Mode puasa: ${activity.fastingMode}
-- Fase puasa saat ini: ${activity.fastingPhaseLabel}
-- Goal latihan: ${activity.workoutGoal ?? 'belum diatur'}
-- Level latihan: ${activity.workoutLevel ?? 'belum diatur'}
-- Fokus otot: $muscleGroups
-- Peralatan latihan: ${activity.workoutEquipment ?? 'tidak diatur'}
-- Tidur terakhir: ${latestSleep != null ? '${latestSleep.durationLabel}, tidur ${latestSleep.bedtimeLabel}, bangun ${latestSleep.wakeLabel}' : 'tidak ada data'}
-- Makanan/minuman terbaru: ${recentFoods.isEmpty ? 'tidak ada data' : recentFoods}
+    // 5. Pola tidur terakhir
+    final latestSleep =
+        activity.sleepLogs.isNotEmpty ? activity.sleepLogs.first : null;
 
-Gunakan konteks ini hanya sebagai data pendukung personalisasi. Jika konteks tidak relevan dengan pertanyaan pengguna, abaikan.
+    // 6. Status puasa & jendela makan
+    final fastingDetail = activity.fastingInfo.isNone
+        ? 'Tidak mengikuti program puasa'
+        : '${activity.fastingInfo.name} (${activity.fastingInfo.categoryLabel}, '
+            'Hijriah: ${activity.todayHijriDate.formatted}, '
+            'Hari ini: ${activity.isFastingDayToday ? (activity.isFastingNow ? "sedang berpuasa" : "jendela makan/sahur/berbuka") : "hari non-puasa/udzur"}), '
+            'Fase: ${activity.fastingPhaseLabel}';
+
+    final userContext = '''
+KONTEKS DATA REKAM MEDIS & KESEHATAN PENGGUNA SEHATI-AI:
+- Nama Pengguna: ${activity.userName}
+- Usia: ${activity.age} tahun | Jenis Kelamin: ${activity.gender}
+- Profil Fisik: Berat ${activity.weight.toStringAsFixed(1)} kg | Tinggi ${activity.heightCm.toStringAsFixed(0)} cm | BMI ${activity.bmi.toStringAsFixed(1)}
+- Status Merokok: ${activity.smokingStatusLabel}
+- Evaluasi Harian Nubi AI (Daily Health Briefing Terkini): ${dailyBriefing != null && dailyBriefing.isNotEmpty ? dailyBriefing : 'belum dibuat hari ini'}
+- Progres Langkah Kaki: ${activity.steps} dari target ${activity.stepTarget} langkah
+- Asupan Kalori Hari Ini: ${activity.calorieConsumed} kkal masuk dari target ${activity.calorieTarget} kkal | Kalori terbakar: ${activity.caloriesBurned} kkal
+- Asupan Cairan: ${activity.waterGlasses}/${activity.waterTarget} gelas air
+- Catatan Gula Darah Terkini: $glucoseContext
+- Riwayat Latihan Fisik Terbaru: ${recentWorkouts.isEmpty ? 'belum ada sesi latihan' : recentWorkouts}
+- Program Diet Aktif: ${activity.activeDietProgram ?? 'tidak ada'}
+- Pola Puasa: $fastingDetail
+- Target & Level Latihan: ${activity.workoutGoal ?? 'belum diatur'} (${activity.workoutLevel ?? 'level umum'}), Fokus Otot: $muscleGroups
+- Catatan Tidur Terakhir: ${latestSleep != null ? '${latestSleep.durationLabel}, tidur ${latestSleep.bedtimeLabel}, bangun ${latestSleep.wakeLabel}' : 'tidak ada data'}
+- Seluruh Catatan Makanan/Minuman Hari Ini: $allFoods
+
+Gunakan konteks data di atas untuk memberikan konsultasi dan respon yang sangat akurat, personal, dan sesuai dengan rekam medis serta rutinitas riil pengguna. Jika pengguna bertanya mengenai evaluasi harian mereka, makanan yang mereka makan, asupan kalori, gula darah, atau perkembangan olahraga mereka, rujuklah data spesifik di atas secara alami dan empatik dalam gaya naratif.
 ''';
 
-    return '$_systemPrompt\n$userContext';
+    return '$_systemPrompt\n$userContext\n${AppL10n.aiLanguageDirective()}';
   }
 
   String _humanizeResponse(String response) {
@@ -203,7 +270,6 @@ Gunakan konteks ini hanya sebagai data pendukung personalisasi. Jika konteks tid
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final ext = theme.extension<AppThemeExtension>();
     final primary = theme.colorScheme.primary;
 
     return Scaffold(
@@ -212,13 +278,11 @@ Gunakan konteks ini hanya sebagai data pendukung personalisasi. Jika konteks tid
         child: Column(
           children: [
             Container(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: ext?.gradientPrimary ?? AppColors.gradientPrimary,
-                ),
-                borderRadius: const BorderRadius.vertical(
-                  bottom: Radius.circular(28),
+                color: theme.colorScheme.surface,
+                border: Border(
+                  bottom: BorderSide(color: AppColors.borderColor(context)),
                 ),
               ),
               child: Column(
@@ -228,11 +292,12 @@ Gunakan konteks ini hanya sebagai data pendukung personalisasi. Jika konteks tid
                       IconButton(
                         onPressed: () => Navigator.of(context).pop(),
                         style: IconButton.styleFrom(
-                          backgroundColor: Colors.white.withValues(alpha: 0.16),
+                          backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                          minimumSize: const Size(44, 44),
                         ),
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.arrow_back_rounded,
-                          color: Colors.white,
+                          color: theme.colorScheme.onSurface,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -240,40 +305,22 @@ Gunakan konteks ini hanya sebagai data pendukung personalisasi. Jika konteks tid
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
-                              children: [
-                                const Text(
-                                  'SEHATI-AI Care',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.w800,
-                                    fontFamily: 'Poppins',
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.2),
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: const Text(
-                                    'MiniCPM-V / AI',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ],
+                            Text(
+                              'SEHATI Care',
+                              style: TextStyle(
+                                color: theme.colorScheme.onSurface,
+                                fontSize: 19,
+                                fontWeight: FontWeight.w700,
+                                fontFamily: 'Poppins',
+                              ),
                             ),
                             const SizedBox(height: 2),
-                            const Text(
-                              'Konsultasi awal gejala, penyakit, dan keresahan kesehatan',
+                            Text(
+                              context.trPair(
+                                  'Konsultasi awal gejala, penyakit, dan keresahan kesehatan',
+                                  'Initial consultation for symptoms, conditions, and health concerns'),
                               style: TextStyle(
-                                color: Colors.white70,
+                                color: theme.textTheme.bodySmall?.color,
                                 fontSize: 12,
                                 height: 1.35,
                               ),
@@ -283,28 +330,38 @@ Gunakan konteks ini hanya sebagai data pendukung personalisasi. Jika konteks tid
                       ),
                     ],
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: AppTokens.rowGap),
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(AppTokens.medium),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(12),
+                      color: theme.brightness == Brightness.dark
+                          ? AppColors.darkSurfaceAlt
+                          : AppColors.primaryTint,
+                      borderRadius: BorderRadius.circular(AppTokens.radiusMd),
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.16),
+                        color: AppColors.borderColor(context),
                       ),
                     ),
-                    child: const Row(
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.medical_services_outlined, size: 24, color: Colors.white),
-                        SizedBox(width: 12),
+                        Icon(
+                          Icons.medical_services_outlined,
+                          size: 20,
+                          color: theme.brightness == Brightness.dark
+                              ? AppColors.darkPrimaryBright
+                              : AppColors.primary,
+                        ),
+                        const SizedBox(width: AppTokens.rowGap),
                         Expanded(
                           child: Text(
-                            'Gunakan chatbot ini untuk konsultasi awal. Untuk keluhan berat, gejala memburuk, atau kondisi darurat, tetap prioritaskan pemeriksaan langsung.',
+                            context.trPair(
+                                'Gunakan chatbot ini untuk konsultasi awal. Untuk keluhan berat, gejala memburuk, atau kondisi darurat, tetap prioritaskan pemeriksaan langsung.',
+                                'Use this chatbot for initial consultation. For severe symptoms, rapid worsening, or emergencies, prioritize an in-person medical exam.'),
                             style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 13,
+                              color: theme.colorScheme.onSurface,
+                              fontSize: 12.5,
                               height: 1.45,
                             ),
                           ),
@@ -323,7 +380,7 @@ Gunakan konteks ini hanya sebagai data pendukung personalisasi. Jika konteks tid
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
-                    children: _quickPrompts
+                    children: _getQuickPrompts(context.isEn)
                         .map(
                           (prompt) => ActionChip(
                             onPressed:
@@ -378,20 +435,18 @@ Gunakan konteks ini hanya sebagai data pendukung personalisasi. Jika konteks tid
                         maxLines: 5,
                         textInputAction: TextInputAction.send,
                         onSubmitted: (_) => _sendMessage(),
-                        decoration: const InputDecoration(
-                          hintText:
+                        decoration: InputDecoration(
+                          hintText: context.trPair(
                               'Tulis gejala, durasi, usia, atau keresahan kesehatan Anda...',
+                              'Write your symptoms, duration, age, or health concerns...'),
                         ),
                       ),
                     ),
                     const SizedBox(width: 10),
                     Container(
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors:
-                              ext?.gradientPrimary ?? AppColors.gradientPrimary,
-                        ),
-                        borderRadius: BorderRadius.circular(12),
+                        color: AppColors.primary,
+                        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                       ),
                       child: IconButton(
                         onPressed: _isSending ? null : _sendMessage,
@@ -458,7 +513,7 @@ class _MessageBubble extends StatelessWidget {
               isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
           children: [
             Text(
-              isUser ? 'Anda' : 'SEHATI-AI Care',
+              isUser ? context.trPair('Anda', 'You') : 'SEHATI Care',
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
@@ -469,7 +524,11 @@ class _MessageBubble extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              message.text,
+              message.isInitialGreeting
+                  ? context.trPair(
+                      message.text,
+                      'Hello, I am SEHATI Care. Tell me about the symptoms, physical condition, or health concerns you are experiencing. If you have an emergency such as severe shortness of breath, intense chest pain, or loss of consciousness, please seek immediate medical care at the nearest health facility.')
+                  : message.text,
               style: TextStyle(
                 fontSize: 14,
                 height: 1.5,
@@ -544,9 +603,11 @@ enum _ChatRole {
 class _ChatMessage {
   final _ChatRole role;
   final String text;
+  final bool isInitialGreeting;
 
   const _ChatMessage({
     required this.role,
     required this.text,
+    this.isInitialGreeting = false,
   });
 }

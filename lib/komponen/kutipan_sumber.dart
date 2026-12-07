@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sehati_ai/inti/l10n/app_l10n.dart';
 import '../inti/tema/design_tokens.dart';
 
 /// Widget chip kutipan sumber tunggal
@@ -24,13 +25,17 @@ class CitationChip extends StatelessWidget {
         children: [
           Icon(Icons.menu_book_rounded, size: 10, color: c),
           const SizedBox(width: 4),
-          Text(
-            source,
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              color: c,
-              letterSpacing: 0.1,
+          Flexible(
+            child: Text(
+              source,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                color: c,
+                letterSpacing: 0.1,
+              ),
             ),
           ),
         ],
@@ -94,7 +99,7 @@ class CitationFooter extends StatelessWidget {
                   size: 12, color: theme.hintColor),
               const SizedBox(width: 5),
               Text(
-                'Sumber referensi:',
+                context.trPair('Sumber referensi:', 'Reference sources:'),
                 style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w600,

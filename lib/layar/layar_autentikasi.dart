@@ -5,6 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../inti/tema/design_tokens.dart';
 import '../../inti/layanan/layanan_autentikasi.dart';
+import '../../inti/l10n/app_l10n.dart';
+import '../../komponen/pemilih_bahasa_radio.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 class AuthScreen extends StatefulWidget {
@@ -17,6 +19,7 @@ class AuthScreen extends StatefulWidget {
 class _AuthScreenState extends State<AuthScreen> {
   bool _isLogin = true;
   bool _loading = false;
+  bool _isNavigating = false;
   final _nameCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
@@ -56,20 +59,35 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   String _formatDate(DateTime date) {
-    const months = [
-      'Januari',
-      'Februari',
-      'Maret',
-      'April',
-      'Mei',
-      'Juni',
-      'Juli',
-      'Agustus',
-      'September',
-      'Oktober',
-      'November',
-      'Desember'
-    ];
+    final months = AppL10n.isEnglish
+        ? const [
+            'January',
+            'February',
+            'March',
+            'April',
+            'May',
+            'June',
+            'July',
+            'August',
+            'September',
+            'October',
+            'November',
+            'December'
+          ]
+        : const [
+            'Januari',
+            'Februari',
+            'Maret',
+            'April',
+            'Mei',
+            'Juni',
+            'Juli',
+            'Agustus',
+            'September',
+            'Oktober',
+            'November',
+            'Desember'
+          ];
     return '${date.day} ${months[date.month - 1]} ${date.year}';
   }
 
@@ -81,14 +99,14 @@ class _AuthScreenState extends State<AuthScreen> {
       initialDate: initial,
       firstDate: DateTime(1910),
       lastDate: DateTime.now(),
-      helpText: 'PILIH TANGGAL LAHIR (ULANG TAHUN)',
-      confirmText: 'PILIH',
-      cancelText: 'BATAL',
+      helpText: tr('PILIH TANGGAL LAHIR (ULANG TAHUN)'),
+      confirmText: tr('PILIH'),
+      cancelText: tr('BATAL'),
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: Theme.of(context).colorScheme.copyWith(
-                  primary: const Color(0xFF0F52BA),
+                  primary: AppColors.primary,
                 ),
           ),
           child: child!,
@@ -104,6 +122,8 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> _checkProfileAndNavigate() async {
+    if (_isNavigating) return;
+    _isNavigating = true;
     final user = Supabase.instance.client.auth.currentUser;
     if (user != null) {
       try {
@@ -149,8 +169,9 @@ class _AuthScreenState extends State<AuthScreen> {
       if (mounted) {
         String msg = e.toString().replaceAll('Exception: ', '');
         if (msg.contains('ApiException: 10') || msg.contains('Api10')) {
-          msg =
-              'Google Sign-In belum terdaftar: Masukkan SHA-1 Release APK ke Google Cloud Console.';
+          msg = trPair(
+              'Google Sign-In belum terdaftar: Masukkan SHA-1 Release APK ke Google Cloud Console.',
+              'Google Sign-In is not registered: Add the Release APK SHA-1 to Google Cloud Console.');
         }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -171,15 +192,19 @@ class _AuthScreenState extends State<AuthScreen> {
         _passCtrl.text.isEmpty ||
         (!_isLogin && _nameCtrl.text.isEmpty)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Mohon isi semua field.')),
+        SnackBar(
+            content: Text(trPair(
+                'Mohon isi semua field.', 'Please fill in all fields.'))),
       );
       return;
     }
 
     if (!_isLogin && _selectedBirthDate == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Mohon pilih tanggal lahir / ulang tahun Anda.'),
+        SnackBar(
+          content: Text(trPair(
+              'Mohon pilih tanggal lahir / ulang tahun Anda.',
+              'Please select your birth date / birthday.')),
           backgroundColor: AppColors.warning,
         ),
       );
@@ -190,8 +215,9 @@ class _AuthScreenState extends State<AuthScreen> {
         _calculatedAge != null &&
         (_calculatedAge! < 10 || _calculatedAge! > 120)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Usia harus antara 10–120 tahun.'),
+        SnackBar(
+          content: Text(trPair('Usia harus antara 10–120 tahun.',
+              'Age must be between 10–120 years.')),
           backgroundColor: AppColors.warning,
         ),
       );
@@ -201,8 +227,10 @@ class _AuthScreenState extends State<AuthScreen> {
     final emailRegex = RegExp(r'^[\w\.-]+@([\w-]+\.)+[\w-]{2,}$');
     if (!emailRegex.hasMatch(emailText)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Format email tidak valid (contoh: nama@gmail.com)'),
+        SnackBar(
+          content: Text(trPair(
+              'Format email tidak valid (contoh: nama@gmail.com)',
+              'Invalid email format (example: name@gmail.com)')),
           backgroundColor: AppColors.warning,
         ),
       );
@@ -243,11 +271,12 @@ class _AuthScreenState extends State<AuthScreen> {
           if (mounted) {
             setState(() => _isLogin = true);
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text(
-                    '✅ Pendaftaran berhasil! Silakan cek email Anda untuk verifikasi akun, lalu masuk.'),
+              SnackBar(
+                content: Text(trPair(
+                    '✅ Pendaftaran berhasil! Silakan cek email Anda untuk verifikasi akun, lalu masuk.',
+                    '✅ Sign up successful! Please check your email to verify your account, then sign in.')),
                 backgroundColor: AppColors.primary,
-                duration: Duration(seconds: 6),
+                duration: const Duration(seconds: 6),
                 behavior: SnackBarBehavior.floating,
               ),
             );
@@ -261,17 +290,23 @@ class _AuthScreenState extends State<AuthScreen> {
         String errMsg = e.toString();
         if (errMsg.contains('user-not-found') ||
             errMsg.contains('no user record')) {
-          errMsg = 'Email belum terdaftar di database';
+          errMsg = trPair('Email belum terdaftar di database',
+              'Email is not registered yet');
         } else if (errMsg.contains('invalid-credential') ||
             errMsg.contains('invalid_credentials') ||
             errMsg.contains('wrong-password') ||
             errMsg.toLowerCase().contains('incorrect')) {
-          errMsg = 'Email belum terdaftar atau password Anda salah';
+          errMsg = trPair(
+              'Email belum terdaftar atau password Anda salah',
+              'Email is not registered or password is incorrect');
         } else if (errMsg.contains('email_not_confirmed')) {
-          errMsg =
-              'Email belum diverifikasi. Silahkan cek kotak masuk/spam Email Anda.';
+          errMsg = trPair(
+              'Email belum diverifikasi. Silahkan cek kotak masuk/spam Email Anda.',
+              'Email not verified yet. Please check your inbox or spam folder.');
         } else if (errMsg.contains('over_email_send_rate_limit')) {
-          errMsg = 'Terlalu banyak percobaan daftar. Tunggu hingga 1 menit.';
+          errMsg = trPair(
+              'Terlalu banyak percobaan daftar. Tunggu hingga 1 menit.',
+              'Too many sign up attempts. Please wait up to 1 minute.');
         } else {
           errMsg = errMsg
               .replaceAll('Exception: ', '')
@@ -312,32 +347,7 @@ class _AuthScreenState extends State<AuthScreen> {
         body: Stack(
           children: [
             // Background
-            Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    theme.colorScheme.primary.withValues(alpha: 0.05),
-                    theme.scaffoldBackgroundColor,
-                    theme.scaffoldBackgroundColor
-                  ],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
-              ),
-            ),
-            // Decor
-            Positioned(
-              top: -100,
-              right: -60,
-              child: Container(
-                width: 280,
-                height: 280,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: theme.colorScheme.primary.withValues(alpha: 0.05),
-                ),
-              ),
-            ),
+            Container(color: theme.scaffoldBackgroundColor),
             SafeArea(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -371,7 +381,8 @@ class _AuthScreenState extends State<AuthScreen> {
                                       color: theme.colorScheme.primary),
                                   const SizedBox(width: 6),
                                   Text(
-                                    'Kembali ke Masuk',
+                                    context.trPair(
+                                        'Kembali ke Masuk', 'Back to Sign In'),
                                     style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w600,
@@ -392,18 +403,13 @@ class _AuthScreenState extends State<AuthScreen> {
                     Column(
                       children: [
                         Container(
-                          width: 88,
-                          height: 88,
+                          width: 80,
+                          height: 80,
                           decoration: BoxDecoration(
-                            color: const Color(0xFF0F52BA),
-                            borderRadius: BorderRadius.circular(24),
-                            boxShadow: [
-                              BoxShadow(
-                                  color: const Color(0xFF0F52BA)
-                                      .withValues(alpha: 0.25),
-                                  blurRadius: 16,
-                                  offset: const Offset(0, 6)),
-                            ],
+                            color: AppColors.primary,
+                            borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                            border: Border.all(color: AppColors.borderColor(context)),
+                            boxShadow: AppColors.subtleShadow(context),
                           ),
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(24),
@@ -419,31 +425,32 @@ class _AuthScreenState extends State<AuthScreen> {
                         ),
                         const SizedBox(height: 14),
                         RichText(
-                          text: const TextSpan(children: [
+                          text: TextSpan(children: [
                             TextSpan(
                                 text: 'SEHATI',
                                 style: TextStyle(
                                     fontFamily: 'Poppins',
-                                    fontSize: 32,
-                                    fontWeight: FontWeight.w900,
-                                    color: Color(0xFF0F172A),
-                                    letterSpacing: 1.2)),
-                            TextSpan(
+                                    fontSize: 30,
+                                    fontWeight: FontWeight.w800,
+                                    color: theme.colorScheme.onSurface,
+                                    letterSpacing: 0.8)),
+                            const TextSpan(
                                 text: '-AI',
                                 style: TextStyle(
                                     fontFamily: 'Poppins',
-                                    fontSize: 32,
-                                    fontWeight: FontWeight.w900,
-                                    color: Color(0xFF0F52BA),
-                                    letterSpacing: 1.2)),
+                                    fontSize: 30,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.primary,
+                                    letterSpacing: 0.8)),
                           ]),
                         ),
                         const SizedBox(height: 4),
-                        const Text('Evaluasi Holistik Aktivitas & Nutrisi',
+                        TrText('Evaluasi Holistik Aktivitas & Nutrisi',
+                            enText: 'Holistic Activity & Nutrition Evaluation',
                             style: TextStyle(
                                 fontSize: 13,
-                                color: Color(0xFF64748B),
-                                letterSpacing: 0.3,
+                                color: theme.textTheme.bodySmall?.color,
+                                letterSpacing: 0.2,
                                 fontFamily: 'Poppins')),
                       ],
                     ),
@@ -457,11 +464,11 @@ class _AuthScreenState extends State<AuthScreen> {
                       child: Row(
                         children: [
                           _TabButton(
-                              label: 'Masuk',
+                              label: context.trPair('Masuk', 'Sign In'),
                               isActive: _isLogin,
                               onTap: () => setState(() => _isLogin = true)),
                           _TabButton(
-                              label: 'Daftar',
+                              label: context.trPair('Daftar', 'Sign Up'),
                               isActive: !_isLogin,
                               onTap: () => setState(() => _isLogin = false)),
                         ],
@@ -472,8 +479,8 @@ class _AuthScreenState extends State<AuthScreen> {
                     if (!_isLogin) ...[
                       _InputField(
                           key: const ValueKey('name_field'),
-                          label: 'Nama Lengkap',
-                          hint: 'Nama Anda',
+                          label: context.tr('Nama Lengkap'),
+                          hint: context.trPair('Nama Anda', 'Your Name'),
                           controller: _nameCtrl,
                           icon: Icons.person_outline),
                       const SizedBox(height: 14),
@@ -483,7 +490,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     _InputField(
                         key: const ValueKey('email_field'),
                         label: 'Email',
-                        hint: 'email@contoh.com',
+                        hint: context.trPair('email@contoh.com', 'email@example.com'),
                         controller: _emailCtrl,
                         icon: Icons.email_outlined,
                         isEmail: true),
@@ -491,7 +498,8 @@ class _AuthScreenState extends State<AuthScreen> {
                     _InputField(
                         key: const ValueKey('pass_field'),
                         label: 'Password',
-                        hint: 'Minimal 8 karakter',
+                        hint: context.trPair(
+                            'Minimal 8 karakter', 'Minimum 8 characters'),
                         controller: _passCtrl,
                         icon: Icons.lock_outline,
                         isPassword: true),
@@ -500,7 +508,8 @@ class _AuthScreenState extends State<AuthScreen> {
                     Align(
                       alignment: Alignment.centerRight,
                       child: GestureDetector(
-                        child: Text('Lupa Password?',
+                        child: Text(
+                            context.trPair('Lupa Password?', 'Forgot Password?'),
                             style: TextStyle(
                                 color: theme.colorScheme.primary,
                                 fontSize: 15,
@@ -533,7 +542,11 @@ class _AuthScreenState extends State<AuthScreen> {
                             ? const CircularProgressIndicator(
                                 color: Colors.white, strokeWidth: 2)
                             : Text(
-                                _isLogin ? 'Masuk ke SEHATI-AI' : 'Buat Akun',
+                                _isLogin
+                                    ? context.trPair(
+                                        'Masuk ke SEHATI-AI', 'Sign In to SEHATI-AI')
+                                    : context.trPair(
+                                        'Buat Akun', 'Create Account'),
                                 style: const TextStyle(
                                     fontSize: 20,
                                     fontWeight: FontWeight.w700,
@@ -553,7 +566,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                   theme.dividerColor.withValues(alpha: 0.1))),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Text('atau',
+                        child: Text(context.trPair('atau', 'or'),
                             style: TextStyle(
                                 color: theme.textTheme.labelSmall?.color,
                                 fontSize: 15)),
@@ -567,7 +580,8 @@ class _AuthScreenState extends State<AuthScreen> {
                   const SizedBox(height: 16),
                   // Google
                   _SocialButton(
-                      label: ' Login dengan Google',
+                      label: context.trPair(
+                          ' Login dengan Google', ' Sign in with Google'),
                       iconWidget: Padding(
                         padding: const EdgeInsets.only(right: 12),
                         child: SvgPicture.asset(
@@ -577,7 +591,9 @@ class _AuthScreenState extends State<AuthScreen> {
                         ),
                       ),
                       onTap: _handleGoogleSignIn),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 20),
+                  const LanguageRadioCard(),
+                  const SizedBox(height: 24),
                 ],
               ),
             ),
@@ -593,7 +609,7 @@ class _AuthScreenState extends State<AuthScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Tanggal Lahir (Ulang Tahun)',
+          context.trPair('Tanggal Lahir (Ulang Tahun)', 'Birth Date (Birthday)'),
           style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w600,
@@ -631,7 +647,9 @@ class _AuthScreenState extends State<AuthScreen> {
                   child: Text(
                     _selectedBirthDate != null
                         ? _formatDate(_selectedBirthDate!)
-                        : 'Pilih Tanggal Lahir (Contoh: 15 Mei 1998)',
+                        : context.trPair(
+                            'Pilih Tanggal Lahir (Contoh: 15 Mei 1998)',
+                            'Select Birth Date (e.g. 15 May 1998)'),
                     style: TextStyle(
                       fontSize: 15,
                       color: _selectedBirthDate != null
@@ -658,7 +676,8 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                     ),
                     child: Text(
-                      'Usia: $_calculatedAge Thn',
+                      context.trPair('Usia: $_calculatedAge Thn',
+                          'Age: $_calculatedAge Yrs'),
                       style: TextStyle(
                         color: theme.colorScheme.primary,
                         fontSize: 12,

@@ -1,23 +1,28 @@
+// ==========================================
+// BAGIAN: LAYAR WORKOUT HUB SEHATI-AI (OPENGYM SYSTEM)
+// Sistem manajemen latihan komprehensif berstandar OpenGym:
+// 1. Tab Rutinitas: Program cerdas AI (BMI & Defisit Lari), template OpenGym (Push/Pull/Legs), & rutinitas kustom.
+// 2. Tab Distribusi Otot: Heatmap pemulihan & kelelahan otot fisiologis 7 hari.
+// 3. Tab Riwayat & Analitik: Total tonase (kg), rekor PR, dan grafik perkembangan volume.
+// ==========================================
+
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'dart:convert';
+import 'package:sehati_ai/inti/l10n/app_l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:fl_chart/fl_chart.dart';
+
 import '../../penyedia/penyedia_aktivitas.dart';
 import '../../inti/layanan/layanan_gemini.dart';
 import '../../inti/layanan/layanan_media_latihan.dart';
+import '../../inti/layanan/layanan_workout_opengym.dart';
 import '../../inti/model/basis_data_latihan_lokal.dart';
-import '../../inti/layanan/layanan_referensi.dart';
+import '../../inti/model/model_opengym_workout.dart';
 import '../../inti/model/referensi.dart';
-import '../../inti/tema/design_tokens.dart';
+import '../../inti/layanan/layanan_referensi.dart';
 import 'layar_latihan_aktif.dart';
-import 'pemutar_youtube_latihan.dart';
-import 'pemutar_video_lokal.dart';
-import 'layar_referensi.dart';
-
-// ─── SEHATI-AI Workout Screen ───────────────────────────────────────────────────
-// Program latihan cerdas personal berbasis BMI (IBM) dan aktivitas fisik harian.
-// Berurutan secara fisiologis: Pemanasan (Warm-Up) ➔ Latihan Inti ➔ Pendinginan (Cool-Down).
-// Program tersimpan secara persisten dan hanya berganti jika pengguna menekan "Buat Ulang Program".
+import 'layar_preferensi_latihan.dart';
 
 class WorkoutAIScreen extends StatefulWidget {
   const WorkoutAIScreen({super.key});
@@ -28,24 +33,37 @@ class WorkoutAIScreen extends StatefulWidget {
 
 class _WorkoutAIScreenState extends State<WorkoutAIScreen>
     with SingleTickerProviderStateMixin {
-  bool _isLoading = true;
-  Map<String, dynamic>? _workoutData;
-  late AnimationController _fadeCtrl;
-  late Animation<double> _fadeAnim;
+  late TabController _tabController;
+
+  // AI Workout State
+  bool _isLoadingAI = true;
+  Map<String, dynamic>? _aiWorkoutData;
+
+  // OpenGym State
+  List<WorkoutRoutine> _allRoutines = [];
+  List<WorkoutSessionLog> _workoutLogs = [];
+  List<MuscleRecoveryStatus> _recoveryStatuses = [];
+  Map<String, double> _personalRecords = {};
+  bool _isLoadingGymData = true;
 
   @override
   void initState() {
     super.initState();
-    _fadeCtrl = AnimationController(
-        vsync: this, duration: const Duration(milliseconds: 600));
-    _fadeAnim = CurvedAnimation(parent: _fadeCtrl, curve: Curves.easeOut);
-    _initWorkout();
+    _tabController = TabController(length: 3, vsync: this);
+    _initData();
   }
 
   @override
   void dispose() {
-    _fadeCtrl.dispose();
+    _tabController.dispose();
     super.dispose();
+  }
+
+  Future<void> _initData() async {
+    await Future.wait([
+      _loadAIWorkout(),
+      _loadOpenGymData(),
+    ]);
   }
 
   String _getStorageKey(String email) {
@@ -55,8 +73,32 @@ class _WorkoutAIScreenState extends State<WorkoutAIScreen>
     return 'sehati_saved_workout_program_$sanitized';
   }
 
-  // ─── Initialize Program (Persistence Check) ───────────────────────────────
-  Future<void> _initWorkout() async {
+  // ─── Load OpenGym System Data ──────────────────────────────────────────────
+  Future<void> _loadOpenGymData() async {
+    final provider = context.read<ActivityProvider>();
+    final email = provider.userEmail;
+
+    final routines =
+        await OpenGymWorkoutService.instance.getAllRoutines(email);
+    final logs = await OpenGymWorkoutService.instance.getWorkoutLogs(email);
+    final recovery =
+        await OpenGymWorkoutService.instance.getMuscleRecoveryStatuses(email);
+    final prs =
+        await OpenGymWorkoutService.instance.getPersonalRecords(email);
+
+    if (mounted) {
+      setState(() {
+        _allRoutines = routines;
+        _workoutLogs = logs;
+        _recoveryStatuses = recovery;
+        _personalRecords = prs;
+        _isLoadingGymData = false;
+      });
+    }
+  }
+
+  // ─── Load AI Workout Program (Persistence Check) ───────────────────────────
+  Future<void> _loadAIWorkout() async {
     try {
       final provider = context.read<ActivityProvider>();
       final prefs = await SharedPreferences.getInstance();
@@ -66,17 +108,16 @@ class _WorkoutAIScreenState extends State<WorkoutAIScreen>
       if (savedJson != null && savedJson.isNotEmpty) {
         final Map<String, dynamic> decoded = jsonDecode(savedJson);
         final List<dynamic>? rawExercises = decoded['exercises'];
+        final bool wasFallback = decoded['isFallback'] == true;
 
-        if (rawExercises != null && rawExercises.isNotEmpty) {
-          // Pastikan semua gerakan memiliki atribut phase
+        if (!wasFallback && rawExercises != null && rawExercises.isNotEmpty) {
           _ensurePhasesAssigned(decoded);
 
           if (mounted) {
             setState(() {
-              _workoutData = decoded;
-              _isLoading = false;
+              _aiWorkoutData = decoded;
+              _isLoadingAI = false;
             });
-            _fadeCtrl.forward();
             return;
           }
         }
@@ -85,11 +126,9 @@ class _WorkoutAIScreenState extends State<WorkoutAIScreen>
       debugPrint('Error loading saved workout program: $e');
     }
 
-    // Jika belum ada program tersimpan, buat untuk pertama kali
-    await _fetchWorkout(forceRegenerate: false);
+    await _fetchAIWorkout(forceRegenerate: false);
   }
 
-  // Menjamin setiap latihan memiliki tag phase yang valid
   void _ensurePhasesAssigned(Map<String, dynamic> data) {
     final list = data['exercises'] as List<dynamic>;
     if (list.isEmpty) return;
@@ -109,21 +148,19 @@ class _WorkoutAIScreenState extends State<WorkoutAIScreen>
     }
   }
 
-  Future<void> _saveWorkoutToPrefs(Map<String, dynamic> data) async {
+  Future<void> _saveAIWorkoutToPrefs(Map<String, dynamic> data) async {
     try {
       final provider = context.read<ActivityProvider>();
       final prefs = await SharedPreferences.getInstance();
       final key = _getStorageKey(provider.userEmail);
       await prefs.setString(key, jsonEncode(data));
-    } catch (e) {
-      debugPrint('Error saving workout to prefs: $e');
-    }
+    } catch (_) {}
   }
 
-  // ─── AI Prompt Builder & Generator ─────────────────────────────────────────
-  Future<void> _fetchWorkout({bool forceRegenerate = false}) async {
+  // ─── AI Workout Generation ─────────────────────────────────────────────────
+  Future<void> _fetchAIWorkout({bool forceRegenerate = false}) async {
     final provider = context.read<ActivityProvider>();
-    if (mounted) setState(() => _isLoading = true);
+    if (mounted) setState(() => _isLoadingAI = true);
 
     try {
       final age = provider.age;
@@ -131,13 +168,14 @@ class _WorkoutAIScreenState extends State<WorkoutAIScreen>
       final bmi = provider.bmi;
       final weight = provider.weight;
       final height = provider.heightCm;
-      final goals = provider.workoutGoal ?? 'Menjaga Kebugaran & Pembakaran Kalori';
+      final goals = provider.workoutGoal ??
+          trPair('Menjaga Kebugaran & Pembakaran Kalori',
+              'Maintain Fitness & Burn Calories');
       final muscles = provider.workoutMuscleGroups.isNotEmpty
           ? provider.workoutMuscleGroups.join(', ')
-          : 'seluruh tubuh';
+          : trPair('seluruh tubuh', 'full body');
       final equipment = provider.workoutEquipment ?? 'bodyweight';
 
-      // Konteks aktivitas hari ini
       final runningKm = provider.runningDistance;
       final hasRunToday = runningKm >= 0.5;
       final steps = provider.steps;
@@ -174,17 +212,95 @@ class _WorkoutAIScreenState extends State<WorkoutAIScreen>
               '- ${it.code}: ${citeName(it)} (${citeYear(it) ?? 'n/a'})')
           .join('\n');
 
-      final prompt = '''
+      final prompt = AppL10n.isEnglish
+          ? '''
+You are a personal physiological AI fitness coach named SEHATI-AI.
+Your task is to design a safe, structured, and effective PERSONALIZED WORKOUT PROGRAM.
+
+USER HEALTH PROFILE:
+- Age: $age years | Gender: $gender
+- Height: ${height.toStringAsFixed(0)} cm | Weight: ${weight.toStringAsFixed(1)} kg
+- BMI: ${bmi.toStringAsFixed(1)} (${isJointFriendly ? 'Overweight/Obese - MUST BE JOINT-FRIENDLY' : (isUnderweight ? 'Underweight - MUSCLE MASS STRENGTHENING' : 'Ideal/Normal - BALANCED')})
+- Primary Goal: $goals
+- Focus Area: $muscles
+- Equipment: $equipment
+
+RELATED MEDICAL SOURCES:
+$allowedSources
+
+TODAY'S ACTIVITY & DEFICIT:
+- Running Status: ${hasRunToday ? 'Ran ${runningKm.toStringAsFixed(1)} km today' : 'NO RUNNING YET TODAY'}
+- Daily Steps: $steps steps
+- Calories Burned Today: $caloriesBurned kcal of $calorieTarget kcal target
+- Session Target Burn: ~$targetBurn kcal (${hasRunToday ? 'Recovery & supporting muscle strength' : 'Compensating for unfulfilled running calorie burn'})
+
+MANDATORY WORKOUT STRUCTURE RULES (PHYSIOLOGICAL ORDER):
+The program MUST consist of 5-7 sequential exercises strictly divided into 3 PHASES:
+1. WARM-UP PHASE ("phase": "warmup"): EXACTLY 1-2 joint mobility & light cardio activation movements (e.g., arm circles, marching in place). Duration 30-45 seconds each.
+2. MAIN WORKOUT PHASE ("phase": "main"): EXACTLY 3-4 main exercises for calorie burn and muscle strengthening.
+   - IMPORTANT FOR BMI: ${isJointFriendly ? 'Since BMI >= 25.0, YOU MUST choose LOW-IMPACT / KNEE- & ANKLE-FRIENDLY exercises (e.g., controlled bodyweight squat, incline/wall push-up, plank, glute bridge). DO NOT include jump squats or high-impact burpees that strain the joints!' : 'Dynamic combination of cardio calorie burn and muscle strength.'}
+3. COOL-DOWN PHASE ("phase": "cooldown"): EXACTLY 1-2 static stretches & relaxation movements (e.g., child pose, cobra stretch). Duration 40-60 seconds.
+
+${AppL10n.aiLanguageDirective()}
+
+RETURN ONLY valid JSON without markdown formatting (no ```json):
+{
+  "title": "${isJointFriendly ? 'Joint-Friendly & Compensation Program' : (hasRunToday ? 'Muscle Strength & Recovery' : 'Cardio Compensation & Fitness')}",
+  "totalDurationMinutes": ${isJointFriendly ? 20 : 25},
+  "caloriesBurned": $targetBurn,
+  "focus": "$muscles",
+  "bmiStatus": "${isJointFriendly ? 'BMI ${bmi.toStringAsFixed(1)} • Joint-Friendly' : 'BMI ${bmi.toStringAsFixed(1)} • Active Fitness'}",
+  "bmiAdvice": "${isJointFriendly ? 'Movements are calibrated with minimal impact to protect your knee and hip joints.' : 'Balanced combination of calorie burn and full-body muscle toning.'}",
+  "activityStatus": "${hasRunToday ? 'Ran ${runningKm.toStringAsFixed(1)} km' : 'No Run Today'}",
+  "activityAdvice": "${hasRunToday ? 'Workout focuses on core strength and stability.' : 'Intensive ~$targetBurn kcal compensation to keep your daily energy deficit on track.'}",
+  "exercises": [
+    {
+      "phase": "warmup",
+      "name": "arm circles",
+      "name_id": "Dynamic Arm Circles",
+      "muscleGroup": "Shoulders",
+      "durationSeconds": 30,
+      "sets": 0,
+      "reps": 0,
+      "instruction": "Extend both arms and rotate slowly to lubricate the shoulder joints."
+    },
+    {
+      "phase": "main",
+      "name": "bodyweight squat",
+      "name_id": "Controlled Air Squat",
+      "muscleGroup": "Legs & Glutes",
+      "durationSeconds": 0,
+      "sets": 3,
+      "reps": 12,
+      "instruction": "Lower your hips with control, keeping chest upright and knees aligned with toes."
+    },
+    {
+      "phase": "cooldown",
+      "name": "child pose",
+      "name_id": "Child Pose Stretch",
+      "muscleGroup": "Back",
+      "durationSeconds": 45,
+      "sets": 0,
+      "reps": 0,
+      "instruction": "Sit back onto your heels and fold forward onto the floor while breathing deeply."
+    }
+  ]
+}
+'''
+          : '''
 Anda adalah pelatih kebugaran AI fisiologis dan personal bernama SEHATI-AI.
 Tugas Anda adalah merancang PROGRAM LATIHAN FISIK PERSONAL yang aman, terstruktur, dan efektif.
 
 PROFIL KESEHATAN PENGGUNA:
 - Usia: $age tahun | Gender: $gender
 - Tinggi: ${height.toStringAsFixed(0)} cm | Berat: ${weight.toStringAsFixed(1)} kg
-- BMI (IBM): ${bmi.toStringAsFixed(1)} (${isJointFriendly ? 'Overweight/Obesitas - WAJIB RAMAH PERSENDIAN' : (isUnderweight ? 'Underweight - PENGUATAN MASSA OTOT' : 'Ideal/Normal - SEIMBANG')})
+- BMI: ${bmi.toStringAsFixed(1)} (${isJointFriendly ? 'Overweight/Obesitas - WAJIB RAMAH PERSENDIAN' : (isUnderweight ? 'Underweight - PENGUATAN MASSA OTOT' : 'Ideal/Normal - SEIMBANG')})
 - Tujuan Utama: $goals
 - Area Fokus: $muscles
 - Peralatan: $equipment
+
+SUMBER MEDIS TERKAIT:
+$allowedSources
 
 AKTIVITAS & DEFISIT HARI INI:
 - Status Lari: ${hasRunToday ? 'Sudah lari ${runningKm.toStringAsFixed(1)} km hari ini' : 'BELUM LARI SAMA SEKALI HARI INI'}
@@ -194,37 +310,23 @@ AKTIVITAS & DEFISIT HARI INI:
 
 ATURAN STRUKTUR LATIHAN WAJIB (URUTAN FISIOLOGIS):
 Program HARUS terdiri dari 5-7 gerakan latihan yang berurutan dan dibagi tegas menjadi 3 FASE:
-1. FASE PEMANASAN ("phase": "warmup"): TEPAT 1-2 gerakan mobilitas sendi & aktivasi kardio ringan (contoh: arm circles, marching in place, dynamic hip stretch). Durasi 30-45 detik per gerakan.
+1. FASE PEMANASAN ("phase": "warmup"): TEPAT 1-2 gerakan mobilitas sendi & aktivasi kardio ringan (contoh: arm circles, marching in place). Durasi 30-45 detik per gerakan.
 2. FASE LATIHAN INTI ("phase": "main"): TEPAT 3-4 gerakan latihan utama untuk pembakaran kalori dan penguatan otot.
    - PENTING UNTUK BMI: ${isJointFriendly ? 'Karena BMI >= 25.0, WAJIB pilih gerakan LOW-IMPACT / RAMAH PERSENDIAN LUTUT & ENGKEL (contoh: controlled bodyweight squat, incline/wall push-up, plank, glute bridge). DILARANG memberikan jump squat atau burpee tinggi yang membebani sendi!' : 'Kombinasi dinamis pembakar kalori kardio dan kekuatan otot.'}
-   - PENTING UNTUK DEFISIT LARI: ${hasRunToday ? 'Fokus ke penguatan core dan stabilitas otot.' : 'Fokus pada pembakaran kalori kompensasi kardio tubuh untuk menggantikan pembakaran lari.'}
-3. FASE PENDINGINAN ("phase": "cooldown"): TEPAT 1-2 gerakan peregangan statis & normalisasi detak jantung (contoh: child pose, hamstring stretch, cobra stretch). Durasi 40-60 detik.
+3. FASE PENDINGINAN ("phase": "cooldown"): TEPAT 1-2 gerakan peregangan statis & relaksasi (contoh: child pose, cobra stretch). Durasi 40-60 detik.
 
-ATURAN FORMAT WAJIB:
-- DILARANG menggunakan atau menyebutkan kata Level (Pemula, Menengah, Mahir). Sesuaikan kesulitan murni dari BMI dan aktivitas.
-- Durasi/Reps: Jika gerakan repetisi, atur "durationSeconds": 0 dan isi "sets" & "reps". Jika gerakan tahanan waktu (plank, stretching, warmup), atur "sets": 0, "reps": 0, dan isi "durationSeconds".
-- "name": nama dalam Bahasa Inggris standar gym (misal: "arm circles", "squat", "push up", "plank", "child pose").
-- "name_id": nama dalam Bahasa Indonesia yang komunikatif dan ramah.
-- "muscleGroup": grup otot target.
-- "phase": WAJIB salah satu dari "warmup", "main", atau "cooldown".
-- Semua catatan medis ("notes") harus menyertakan kutipan resmi (WHO, 2024 atau Kemenkes RI):
-$allowedSources
+${AppL10n.aiLanguageDirective()}
 
 HANYA kembalikan JSON valid tanpa markdown formatting (tanpa ```json):
 {
   "title": "${isJointFriendly ? 'Program Ramah Sendi & Kompensasi' : (hasRunToday ? 'Penguatan Otot & Pemulihan' : 'Kompensasi Kardio & Kebugaran')}",
-  "totalDurationMinutes": ${isJointFriendly ? 20 : 22},
+  "totalDurationMinutes": ${isJointFriendly ? 20 : 25},
   "caloriesBurned": $targetBurn,
   "focus": "$muscles",
   "bmiStatus": "${isJointFriendly ? 'BMI ${bmi.toStringAsFixed(1)} • Ramah Sendi' : 'BMI ${bmi.toStringAsFixed(1)} • Kebugaran Aktif'}",
   "bmiAdvice": "${isJointFriendly ? 'Gerakan disesuaikan dengan benturan minimal guna melindungi persendian lutut & pinggul.' : 'Kombinasi pembakaran kalori dan pengencangan otot seluruh tubuh.'}",
   "activityStatus": "${hasRunToday ? 'Sudah Lari ${runningKm.toStringAsFixed(1)} km' : 'Belum Lari Hari Ini'}",
-  "activityAdvice": "${hasRunToday ? 'Latihan berfokus pada penguatan core dan peregangan pemulihan.' : 'Kompensasi kalori intensif ~$targetBurn kkal untuk menjaga defisit energi harianmu.'}",
-  "notes": [
-    "Lakukan gerakan secara berurutan mulai dari pemanasan hingga pendinginan (WHO, 2020)",
-    "Minum air secukupnya sebelum dan sesudah berolahraga (Kemenkes RI, 2022)"
-  ],
-  "citations": ["WHO-PA-FACTSHEET"],
+  "activityAdvice": "${hasRunToday ? 'Latihan berfokus pada penguatan core dan stabilitas.' : 'Kompensasi kalori intensif ~$targetBurn kkal untuk menjaga defisit energi harianmu.'}",
   "exercises": [
     {
       "phase": "warmup",
@@ -238,13 +340,13 @@ HANYA kembalikan JSON valid tanpa markdown formatting (tanpa ```json):
     },
     {
       "phase": "main",
-      "name": "squat",
-      "name_id": "Bodyweight Squat",
-      "muscleGroup": "Paha & Glutes",
+      "name": "bodyweight squat",
+      "name_id": "Air Squat Terkontrol",
+      "muscleGroup": "Kaki & Glutes",
       "durationSeconds": 0,
       "sets": 3,
       "reps": 12,
-      "instruction": "Turunkan pinggul terkontrol dengan dada tegak dan lutut sejajar jari kaki."
+      "instruction": "Turunkan pinggul terkontrol dengan dada tegak dan lutut aman."
     },
     {
       "phase": "cooldown",
@@ -267,704 +369,584 @@ HANYA kembalikan JSON valid tanpa markdown formatting (tanpa ```json):
         if (match == null) throw Exception('No JSON found');
         final Map<String, dynamic> parsed = jsonDecode(match.group(0)!);
 
-        // Enrich each exercise with local DB data + fetch media URLs
         final mediaService = ExerciseMediaService();
         final List<dynamic> exercises = parsed['exercises'] ?? [];
 
         for (int i = 0; i < exercises.length; i++) {
           final ex = exercises[i] as Map<String, dynamic>;
-
-          // Pastikan phase terdefinisi
           if (ex['phase'] == null) {
-            if (i == 0) {
-              ex['phase'] = 'warmup';
-            } else if (i == exercises.length - 1) {
-              ex['phase'] = 'cooldown';
-            } else {
-              ex['phase'] = 'main';
-            }
+            ex['phase'] = i == 0
+                ? 'warmup'
+                : (i == exercises.length - 1 ? 'cooldown' : 'main');
           }
 
-          // Enrich from local DB
           final localEx = LocalExerciseDatabase.findByName(ex['name'] ?? '');
           if (localEx != null) {
-            ex['muscleGroup'] ??= localEx.target;
-            ex['instruction'] ??= localEx.instructions.join(' ');
-            ex['localData'] = {
-              'difficulty': localEx.difficulty,
-              'equipment': localEx.equipment,
-              'secondaryMuscles': localEx.secondaryMuscles,
-              'defaultSets': localEx.defaultSets,
-              'defaultReps': localEx.defaultReps,
-              'durationSeconds': localEx.durationSeconds,
-            };
+            ex['muscleGroup'] ??=
+                WorkoutExerciseSession.localizeMuscleGroup(localEx.target);
+            ex['instruction'] ??= localEx.displayInstructions.join(' ');
           }
-
-          // Fetch media URL
-          final mediaUrl = await mediaService.fetchMediaUrl(ex['name'] ?? '');
-          ex['mediaUrl'] = mediaUrl;
         }
 
-        // Urutkan ulang memastikan Warmup di awal, Main di tengah, Cooldown di akhir
-        _sortExercisesByPhase(parsed);
+        // Ambil media seluruh latihan secara paralel agar cepat
+        await Future.wait(
+          exercises.map((raw) async {
+            if (raw is! Map<String, dynamic>) return;
+            try {
+              final mediaUrl =
+                  await mediaService.fetchMediaUrl(raw['name']?.toString() ?? '');
+              raw['mediaUrl'] = mediaUrl;
+            } catch (_) {}
+          }),
+        );
 
-        // Simpan ke SharedPreferences secara persisten
-        await _saveWorkoutToPrefs(parsed);
-
+        parsed['isFallback'] = false;
         if (mounted) {
           setState(() {
-            _workoutData = parsed;
-            _isLoading = false;
+            _aiWorkoutData = parsed;
+            _isLoadingAI = false;
           });
-          _fadeCtrl.forward();
-
-          if (forceRegenerate) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('✨ Program latihan baru berhasil dibuat & disimpan!'),
-                backgroundColor: Color(0xFF059669),
-                duration: Duration(seconds: 3),
-              ),
-            );
-          }
+          await _saveAIWorkoutToPrefs(parsed);
         }
-      } else {
-        throw Exception('Response text is null');
+        return;
       }
     } catch (e) {
-      debugPrint('--- WORKOUT AI ERROR --- $e');
-      final fallback = _getMockWorkout(
-        bmi: provider.bmi,
-        hasRunToday: provider.runningDistance >= 0.5,
-        targetBurn: (provider.calorieTarget - provider.caloriesBurned).clamp(160, 300),
-        muscles: provider.workoutMuscleGroups.isNotEmpty
-            ? provider.workoutMuscleGroups.join(', ')
-            : 'Seluruh Tubuh',
-      );
+      debugPrint('AI Workout fetch error: $e');
+    }
 
-      // Simpan fallback ke prefs
-      await _saveWorkoutToPrefs(fallback);
-
-      if (mounted) {
-        setState(() {
-          _workoutData = fallback;
-          _isLoading = false;
-        });
-        _fadeCtrl.forward();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('⚠️ Mode offline — program cadangan disesuaikan dengan BMI-mu.'),
-            duration: Duration(seconds: 3),
-            backgroundColor: Colors.orange,
-          ),
-        );
-      }
+    // Fallback sementara bila offline/API gagal — JANGAN simpan permanen agar otomatis coba AI lagi saat online
+    if (mounted) {
+      final fallback = _getSafeFallbackWorkout()..['isFallback'] = true;
+      setState(() {
+        _aiWorkoutData = fallback;
+        _isLoadingAI = false;
+      });
     }
   }
 
-  void _sortExercisesByPhase(Map<String, dynamic> parsed) {
-    final List<dynamic> list = parsed['exercises'] ?? [];
-    int phasePriority(String? phase) {
-      switch (phase?.toLowerCase()) {
-        case 'warmup':
-          return 0;
-        case 'main':
-          return 1;
-        case 'cooldown':
-          return 2;
-        default:
-          return 1;
-      }
-    }
-
-    list.sort((a, b) {
-      final pa = phasePriority(a['phase']);
-      final pb = phasePriority(b['phase']);
-      return pa.compareTo(pb);
-    });
-    parsed['exercises'] = list;
-  }
-
-  Map<String, dynamic> _getMockWorkout({
-    required double bmi,
-    required bool hasRunToday,
-    required int targetBurn,
-    required String muscles,
-  }) {
-    final isJointFriendly = bmi >= 25.0;
+  Map<String, dynamic> _getSafeFallbackWorkout() {
     return {
-      'title': isJointFriendly
-          ? 'Program Ramah Sendi & Kompensasi'
-          : hasRunToday
-              ? 'Penguatan Otot & Pemulihan'
-              : 'Kompensasi Kardio & Kebugaran',
-      'totalDurationMinutes': isJointFriendly ? 20 : 22,
-      'caloriesBurned': targetBurn,
-      'focus': muscles,
-      'bmiStatus': isJointFriendly
-          ? 'BMI ${bmi.toStringAsFixed(1)} • Ramah Sendi'
-          : (bmi < 18.5
-              ? 'BMI ${bmi.toStringAsFixed(1)} • Penguatan Massa'
-              : 'BMI ${bmi.toStringAsFixed(1)} • Kebugaran Aktif'),
-      'bmiAdvice': isJointFriendly
-          ? 'Gerakan berbenturan rendah (low-impact) guna melindungi persendian lutut.'
-          : 'Kombinasi pembakaran kalori aktif dan penguatan otot seimbang.',
-      'activityStatus': hasRunToday ? 'Sudah Lari Hari Ini' : 'Belum Lari Hari Ini',
-      'activityAdvice': hasRunToday
-          ? 'Fokus latihan dialihkan ke otot pendukung & mobilitas pemulihan.'
-          : 'Kompensasi pembakaran kalori ~$targetBurn kkal untuk menjaga defisit energi harian.',
-      'notes': [
-        isJointFriendly
-            ? 'Gerakan dipilih dengan hentakan minimal untuk kenyamanan persendian (Kemenkes RI, 2022).'
-            : 'Aktivitas fisik berurutan dari pemanasan hingga pendinginan meningkatkan kebugaran (WHO, 2020).',
-        'Pastikan minum air sebelum dan sesudah latihan untuk hidrasi optimal (WHO, 2024).'
-      ],
-      'citations': ['WHO-PA-FACTSHEET'],
+      'title': trPair(
+          'Kebugaran Adaptif SEHATI-AI', 'SEHATI-AI Adaptive Fitness'),
+      'totalDurationMinutes': 20,
+      'caloriesBurned': 210,
+      'focus': trPair('Seluruh Tubuh', 'Full Body'),
+      'bmiStatus': trPair('Kebugaran Terjadwal', 'Calibrated Fitness'),
+      'bmiAdvice': trPair(
+          'Gerakan terkalibrasi aman untuk menjaga mobilitas dan pembakaran kalori.',
+          'Safely calibrated movements to maintain mobility and calorie burn.'),
+      'activityStatus': trPair('Rutinitas Harian', 'Daily Routine'),
+      'activityAdvice': trPair(
+          'Pertahankan konsistensi latihan untuk menjaga metabolisme tubuh prima.',
+          'Stay consistent with your workouts to keep your metabolism strong.'),
       'exercises': [
-        // FASE 1: PEMANASAN
         {
           'phase': 'warmup',
           'name': 'arm circles',
-          'name_id': 'Putaran Lengan Dinamis',
-          'muscleGroup': 'Bahu',
+          'name_id': trPair('Putaran Lengan Dinamis', 'Dynamic Arm Circles'),
+          'muscleGroup': trPair('Bahu', 'Shoulders'),
           'durationSeconds': 30,
           'sets': 0,
           'reps': 0,
-          'emoji': '🔄',
-          'instruction': 'Rentangkan kedua tangan lalu buat putaran perlahan untuk melumasi persendian bahu.',
+          'instruction': trPair(
+              'Putar lengan perlahan untuk mempersiapkan bahu dan denyut nadi.',
+              'Rotate your arms slowly to warm up your shoulders and heart rate.'),
         },
-        // FASE 2: LATIHAN INTI
-        if (isJointFriendly) ...[
-          {
-            'phase': 'main',
-            'name': 'squat',
-            'name_id': 'Bodyweight Squat Terkontrol',
-            'muscleGroup': 'Quadriceps',
-            'durationSeconds': 0,
-            'sets': 3,
-            'reps': 12,
-            'emoji': '🏋️',
-            'instruction': 'Turunkan pinggul terkontrol tanpa membebani lutut secara mendadak.',
-          },
-          {
-            'phase': 'main',
-            'name': 'incline push up',
-            'name_id': 'Push Up Incline (Ramah Sendi)',
-            'muscleGroup': 'Dada',
-            'durationSeconds': 0,
-            'sets': 3,
-            'reps': 10,
-            'emoji': '💪',
-            'instruction': 'Lakukan push-up dengan tangan bertumpu pada bidang lebih tinggi untuk mengurangi beban sendi.',
-          },
-          {
-            'phase': 'main',
-            'name': 'plank',
-            'name_id': 'Plank Penguat Core',
-            'muscleGroup': 'Core',
-            'durationSeconds': 35,
-            'sets': 0,
-            'reps': 0,
-            'emoji': '🪵',
-            'instruction': 'Tahan posisi tubuh lurus dengan bertumpu pada lengan bawah, kencangkan perut.',
-          },
-        ] else ...[
-          {
-            'phase': 'main',
-            'name': 'jumping jack',
-            'name_id': 'Jumping Jack Kardio',
-            'muscleGroup': 'Cardio',
-            'durationSeconds': 40,
-            'sets': 0,
-            'reps': 0,
-            'emoji': '⭐',
-            'instruction': 'Lompat sambil membuka kaki dan mengangkat tangan untuk memacu pembakaran kalori.',
-          },
-          {
-            'phase': 'main',
-            'name': 'push up',
-            'name_id': 'Push Up Standar',
-            'muscleGroup': 'Dada',
-            'durationSeconds': 0,
-            'sets': 3,
-            'reps': 12,
-            'emoji': '💪',
-            'instruction': 'Turunkan dada terkontrol lalu dorong kembali ke atas dengan kekuatan dada.',
-          },
-          {
-            'phase': 'main',
-            'name': 'squat',
-            'name_id': 'Air Squat Dinamis',
-            'muscleGroup': 'Quadriceps',
-            'durationSeconds': 0,
-            'sets': 3,
-            'reps': 15,
-            'emoji': '🏋️',
-            'instruction': 'Buka kaki selebar bahu, dorong pinggul ke belakang dan tegakkan punggung.',
-          },
-          {
-            'phase': 'main',
-            'name': 'plank',
-            'name_id': 'Isometric Plank',
-            'muscleGroup': 'Core',
-            'durationSeconds': 40,
-            'sets': 0,
-            'reps': 0,
-            'emoji': '🪵',
-            'instruction': 'Tahan tubuh tetap lurus sempurna, aktifkan seluruh otot perut.',
-          },
-        ],
-        // FASE 3: PENDINGINAN
+        {
+          'phase': 'main',
+          'name': 'push up',
+          'name_id':
+              trPair('Push Up / Incline Push Up', 'Push Up / Incline Push Up'),
+          'muscleGroup': trPair('Dada & Lengan', 'Chest & Arms'),
+          'durationSeconds': 0,
+          'sets': 3,
+          'reps': 12,
+          'instruction': trPair(
+              'Dorong tubuh ke atas dengan kekuatan dada dan otot inti stabil.',
+              'Press your body up using chest strength with a braced core.'),
+        },
+        {
+          'phase': 'main',
+          'name': 'bodyweight squat',
+          'name_id': trPair('Air Squat Terkontrol', 'Controlled Air Squat'),
+          'muscleGroup': trPair('Kaki & Glutes', 'Legs & Glutes'),
+          'durationSeconds': 0,
+          'sets': 3,
+          'reps': 15,
+          'instruction': trPair(
+              'Turunkan pinggul terkontrol dengan dada tegak dan lutut aman.',
+              'Lower your hips with control, keeping your chest upright and knees aligned.'),
+        },
+        {
+          'phase': 'main',
+          'name': 'plank',
+          'name_id': trPair('Isometric Plank', 'Isometric Plank'),
+          'muscleGroup': trPair('Core', 'Core'),
+          'durationSeconds': 40,
+          'sets': 0,
+          'reps': 0,
+          'instruction': trPair(
+              'Tahan tubuh lurus sempurna, kencangkan seluruh otot perut.',
+              'Hold your body in a straight line and brace your entire core.'),
+        },
         {
           'phase': 'cooldown',
           'name': 'child pose',
-          'name_id': 'Peregangan Punggung & Pinggul',
-          'muscleGroup': 'Punggung',
+          'name_id': trPair(
+              'Peregangan Punggung & Pinggul', 'Back & Hip Stretch'),
+          'muscleGroup': trPair('Punggung', 'Back'),
           'durationSeconds': 45,
           'sets': 0,
           'reps': 0,
-          'emoji': '🧘',
-          'instruction': 'Duduk di atas tumit, condongkan dada ke lantai dan tarik napas perlahan untuk relaksasi total.',
+          'instruction': trPair(
+              'Duduk di atas tumit, rilekskan punggung dan atur napas perlahan.',
+              'Sit back onto your heels, relax your back, and breathe slowly.'),
         },
       ],
     };
   }
 
-  // ─── Exercise Swap ─────────────────────────────────────────────────────────
-  Future<void> _swapExercise(int index, Map<String, dynamic> oldEx) async {
-    setState(() => _isLoading = true);
-    try {
-      final provider = context.read<ActivityProvider>();
-      final equipment = provider.workoutEquipment ?? 'bodyweight';
-      final oldName = oldEx['name_id'] ?? oldEx['name'];
-      final phase = oldEx['phase'] ?? 'main';
-      final isJointFriendly = provider.bmi >= 25.0;
+  // ─── Launch Workout Tracker ────────────────────────────────────────────────
+  void _startRoutine(WorkoutRoutine routine) {
+    final provider = context.read<ActivityProvider>();
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ActiveWorkoutScreen(
+          routine: routine,
+          userWeightKg: provider.weight,
+        ),
+      ),
+    ).then((_) => _loadOpenGymData());
+  }
 
-      final prompt = '''
-SEHATI-AI: Pengguna ingin MENGGANTI gerakan "$oldName" pada fase "$phase".
-Peralatan tersedia: $equipment.
-Karakteristik: ${isJointFriendly ? 'Wajib ramah sendi lutut (low impact)' : 'Standar bugar'}.
-
-Kembalikan HANYA JSON object (tanpa markdown):
-{
-  "phase": "$phase",
-  "name": "nama inggris standar gym",
-  "name_id": "Nama Indonesia yang komunikatif",
-  "muscleGroup": "Otot Target",
-  "durationSeconds": 0,
-  "sets": 3,
-  "reps": 12,
-  "emoji": "💪",
-  "instruction": "Instruksi singkat 1-2 kalimat cara melakukan gerakan dengan postur yang benar."
-}
-''';
-      final responseText = await GeminiService.instance.generateText(prompt);
-      if (responseText != null) {
-        final match = RegExp(r'\{[\s\S]*\}').firstMatch(responseText);
-        if (match == null) throw Exception('No JSON');
-        final Map<String, dynamic> newEx = jsonDecode(match.group(0)!);
-        newEx['phase'] = phase; // Garansi fase tetap sama
-        final mediaUrl =
-            await ExerciseMediaService().fetchMediaUrl(newEx['name'] ?? '');
-        newEx['mediaUrl'] = mediaUrl;
-
-        if (mounted) {
-          setState(() {
-            _workoutData!['exercises'][index] = newEx;
-            _isLoading = false;
-          });
-          // Update juga di storage
-          await _saveWorkoutToPrefs(_workoutData!);
-
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text('✅ Diganti: ${newEx['name_id'] ?? newEx['name']}'),
-          ));
-        }
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Gagal mengganti latihan')));
-      }
+  void _startAIWorkout() {
+    if (_aiWorkoutData != null) {
+      final routine = OpenGymWorkoutService.instance
+          .convertAiDataToRoutine(_aiWorkoutData!);
+      _startRoutine(routine);
     }
   }
 
-  void _showRegenerateConfirmDialog() {
-    final theme = Theme.of(context);
-    final provider = context.read<ActivityProvider>();
+  void _startBlankWorkout() {
+    final emptyRoutine = WorkoutRoutine(
+      id: 'blank_${DateTime.now().millisecondsSinceEpoch}',
+      title: trPair(
+          'Sesi Latihan Mandiri / Bebas', 'Free / Solo Workout Session'),
+      description: trPair('Pencatatan beban & set mandiri secara fleksibel',
+          'Flexible weight & set tracking on your own'),
+      targetMuscles: trPair('Bebas / Kustom', 'Free / Custom'),
+      exercises: [],
+    );
+    _startRoutine(emptyRoutine);
+  }
 
-    showDialog(
+  // ─── Create Custom Routine Dialog ──────────────────────────────────────────
+  void _showCreateRoutineSheet() {
+    final titleCtrl = TextEditingController();
+    final descCtrl = TextEditingController();
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final List<LocalExercise> selected = [];
+
+    showModalBottomSheet(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: theme.colorScheme.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primary.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
+      isScrollControlled: true,
+      backgroundColor: theme.scaffoldBackgroundColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (bCtx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final _ = ctx.isEn;
+          const allList = LocalExerciseDatabase.all;
+
+          return DraggableScrollableSheet(
+            initialChildSize: 0.85,
+            minChildSize: 0.5,
+            maxChildSize: 0.95,
+            expand: false,
+            builder: (_, scrollCtrl) => Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      margin: const EdgeInsets.only(bottom: 14),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.withValues(alpha: 0.4),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const TrText('Buat Rutinitas Kustom',
+                      enText: 'Create Custom Routine',
+                      style:
+                          TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: titleCtrl,
+                    decoration: InputDecoration(
+                      labelText: ctx.trPair(
+                          'Nama Rutinitas (contoh: Dada & Triceps)',
+                          'Routine Name (e.g., Chest & Triceps)'),
+                      filled: true,
+                      fillColor: isDark
+                          ? const Color(0xFF1E293B)
+                          : const Color(0xFFF1F5F9),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      const TrText('Pilih Gerakan Latihan:',
+                          enText: 'Select Exercises:',
+                          style: TextStyle(
+                              fontWeight: FontWeight.w700, fontSize: 14)),
+                      const Spacer(),
+                      Text(
+                          '${selected.length} ${ctx.trPair('dipilih', 'selected')}',
+                          style: TextStyle(
+                              color: theme.colorScheme.primary,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13)),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: ListView.separated(
+                      controller: scrollCtrl,
+                      itemCount: allList.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 6),
+                      itemBuilder: (_, i) {
+                        final ex = allList[i];
+                        final isSel = selected.contains(ex);
+                        return CheckboxListTile(
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12)),
+                          tileColor: isSel
+                              ? theme.colorScheme.primary.withValues(alpha: 0.1)
+                              : (isDark
+                                  ? const Color(0xFF1E293B)
+                                  : Colors.white),
+                          title: Text(ex.displayName,
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w700)),
+                          subtitle: Text(
+                              '${ex.displayBodyPart.toUpperCase()} • ${ex.displayEquipment}'),
+                          value: isSel,
+                          activeColor: theme.colorScheme.primary,
+                          onChanged: (val) {
+                            setSheetState(() {
+                              if (val == true) {
+                                selected.add(ex);
+                              } else {
+                                selected.remove(ex);
+                              }
+                            });
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: FilledButton(
+                      onPressed: () async {
+                        final title = titleCtrl.text.trim();
+                        if (title.isEmpty || selected.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(trPair(
+                                  'Harap isi nama rutinitas dan pilih minimal 1 gerakan!',
+                                  'Please enter a routine name and select at least 1 exercise!')),
+                              behavior: SnackBarBehavior.floating,
+                            ),
+                          );
+                          return;
+                        }
+
+                        final newRoutine = WorkoutRoutine(
+                          id: 'custom_${DateTime.now().millisecondsSinceEpoch}',
+                          title: title,
+                          description: descCtrl.text.trim().isEmpty
+                              ? trPair('Rutinitas kustom buatan Anda',
+                                  'Your custom workout routine')
+                              : descCtrl.text.trim(),
+                          targetMuscles: selected
+                              .map((e) => e.bodyPart)
+                              .toSet()
+                              .join(', '),
+                          isCustom: true,
+                          exercises: selected
+                              .map((ex) => WorkoutExerciseSession(
+                                    id: '${ex.id}_${DateTime.now().microsecondsSinceEpoch}',
+                                    exerciseId: ex.id,
+                                    name: ex.name,
+                                    nameId: ex.nameId,
+                                    bodyPart: ex.bodyPart,
+                                    targetMuscle: ex.target,
+                                    equipment: ex.equipment,
+                                    gifUrl: ex.gifUrl,
+                                    assetPath: ex.assetPath,
+                                    sets: List.generate(
+                                      3,
+                                      (idx) => WorkoutSet(
+                                        setNumber: idx + 1,
+                                        type: WorkoutSetType.normal,
+                                        weightKg: 10.0,
+                                        reps: ex.defaultReps > 0
+                                            ? ex.defaultReps
+                                            : 10,
+                                      ),
+                                    ),
+                                  ))
+                              .toList(),
+                        );
+
+                        final provider = context.read<ActivityProvider>();
+                        final scaffoldMessenger = ScaffoldMessenger.of(context);
+                        final navigator = Navigator.of(ctx);
+                        await OpenGymWorkoutService.instance.saveCustomRoutine(
+                            provider.userEmail, newRoutine);
+                        if (mounted) {
+                          navigator.pop();
+                          _loadOpenGymData();
+                          scaffoldMessenger.showSnackBar(
+                            SnackBar(
+                                content: Text(trPair(
+                                    '✅ Rutinitas "$title" berhasil dibuat!',
+                                    '✅ Routine "$title" created!'))),
+                          );
+                        }
+                      },
+                      style: FilledButton.styleFrom(
+                        backgroundColor: theme.colorScheme.primary,
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14)),
+                      ),
+                      child: const TrText('Simpan Rutinitas',
+                          enText: 'Save Routine',
+                          style: TextStyle(
+                              fontWeight: FontWeight.w800, fontSize: 16)),
+                    ),
+                  ),
+                ],
               ),
-              child: Icon(Icons.refresh_rounded, color: theme.colorScheme.primary, size: 22),
             ),
-            const SizedBox(width: 10),
-            const Text('Buat Ulang Program?',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-          ],
-        ),
-        content: Text(
-          'SEHATI-AI akan mengkalibrasi ulang program latihan berdasarkan data BMI (${provider.bmi.toStringAsFixed(1)}) dan aktivitas lari/langkah terbarumu.',
-          style: TextStyle(
-            fontSize: 14,
-            color: theme.textTheme.bodyMedium?.color,
-            height: 1.5,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text('Batal',
-                style: TextStyle(color: theme.textTheme.bodyMedium?.color)),
-          ),
-          FilledButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              _fetchWorkout(forceRegenerate: true);
-            },
-            style: FilledButton.styleFrom(
-              backgroundColor: theme.colorScheme.primary,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-            child: const Text('Buat Sekarang',
-                style: TextStyle(fontWeight: FontWeight.w700)),
-          ),
-        ],
+          );
+        },
       ),
     );
   }
 
-  void _startActiveWorkout() {
-    if (_workoutData != null) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-            builder: (_) => ActiveWorkoutScreen(workoutData: _workoutData!)),
-      ).then((_) => setState(() {}));
-    }
-  }
-
-  String _formatDuration(int seconds) {
-    if (seconds <= 0) return '';
-    final m = seconds ~/ 60;
-    final s = seconds % 60;
-    if (m == 0) return '${s}s';
-    return '${m}m ${s}s';
-  }
-
-  // ─── Build ─────────────────────────────────────────────────────────────────
+  // ─── BUILD ─────────────────────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
+    final _ = context.isEn;
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final primary = theme.colorScheme.primary;
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
-      body: _isLoading
-          ? _buildLoadingView(theme, primary)
-          : FadeTransition(
-              opacity: _fadeAnim,
-              child: _buildContent(theme, isDark, primary),
-            ),
-    );
-  }
-
-  Widget _buildLoadingView(ThemeData theme, Color primary) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+      appBar: AppBar(
+        backgroundColor: theme.scaffoldBackgroundColor,
+        elevation: 0,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(
-              width: 56,
-              height: 56,
-              child: CircularProgressIndicator(strokeWidth: 3, color: primary),
+            const Text(
+              'SEHATI-AI Workout',
+              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
             ),
-            const SizedBox(height: 24),
-            Text(
-              '🧠 SEHATI-AI sedang mengkalibrasi\nprogram latihan sesuai BMI & aktivitasmu...',
-              textAlign: TextAlign.center,
+            const SizedBox(height: 2),
+            TrText(
+              'Program Cerdas • Pelacak Beban • Pemulihan Otot',
+              enText: 'Smart Program • Weight Tracker • Muscle Recovery',
               style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: theme.textTheme.bodyMedium?.color,
-                height: 1.5,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              'Menyusun urutan: Pemanasan ➔ Latihan Inti ➔ Pendinginan',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13,
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
                 color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
               ),
             ),
           ],
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.tune_rounded),
+            tooltip: context.trPair('Preferensi Latihan', 'Workout Preferences'),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => const WorkoutPreferencesScreen()),
+              ).then((_) => _loadAIWorkout());
+            },
+          ),
+        ],
+        bottom: TabBar(
+          controller: _tabController,
+          indicatorColor: primary,
+          indicatorWeight: 3,
+          labelColor: primary,
+          unselectedLabelColor:
+              theme.colorScheme.onSurface.withValues(alpha: 0.6),
+          labelStyle:
+              const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+          tabs: [
+            Tab(text: context.trPair('Rutinitas', 'Routines')),
+            Tab(text: context.trPair('Distribusi Otot', 'Muscle Split')),
+            Tab(text: context.trPair('Riwayat & PR', 'History & PRs')),
+          ],
+        ),
+      ),
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          // Tab 1: Rutinitas (Workouts & Routines)
+          _buildRoutinesTab(theme, isDark, primary),
+
+          // Tab 2: Distribusi & Pemulihan Otot (Muscle Heatmap)
+          _buildMuscleRecoveryTab(theme, isDark, primary),
+
+          // Tab 3: Riwayat & Kemajuan (History & Analytics)
+          _buildAnalyticsTab(theme, isDark, primary),
+        ],
       ),
     );
   }
 
-  Widget _buildContent(ThemeData theme, bool isDark, Color primary) {
-    final exercises =
-        List<Map<String, dynamic>>.from(_workoutData!['exercises'] as List);
-
-    // Grouping by phase
-    final warmupExercises =
-        exercises.where((e) => (e['phase'] ?? 'main') == 'warmup').toList();
-    final mainExercises =
-        exercises.where((e) => (e['phase'] ?? 'main') == 'main').toList();
-    final cooldownExercises =
-        exercises.where((e) => (e['phase'] ?? 'main') == 'cooldown').toList();
-
-    final notesRaw = _workoutData?['notes'];
-    final citationsRaw = _workoutData?['citations'];
-    final notes = (notesRaw is List)
-        ? notesRaw.map((e) => e.toString()).toList()
-        : const <String>[];
-    final citations = (citationsRaw is List)
-        ? citationsRaw.map((e) => e.toString()).toList()
-        : const <String>[];
-
-    final bottomPadding = MediaQuery.of(context).padding.bottom;
-
-    return CustomScrollView(
-      slivers: [
-        // ── Gradient Header ──
-        SliverToBoxAdapter(child: _buildHeader(theme, isDark, primary)),
-
-        // ── Smart Personalization Card (BMI & Defisit Lari) ──
-        SliverToBoxAdapter(child: _buildPersonalizationCard(theme, primary)),
-
-        // ── Stats Row ──
-        SliverToBoxAdapter(child: _buildStatsRow(theme, primary)),
-
-        // ── Phase 1: Pemanasan (Warm-Up) ──
-        if (warmupExercises.isNotEmpty) ...[
-          SliverToBoxAdapter(
-            child: _PhaseHeader(
-              phaseNumber: '1',
-              title: 'Pemanasan (Warm-Up)',
-              subtitle: 'Mempersiapkan persendian & denyut nadi bertahap',
-              color: const Color(0xFFF59E0B),
-              icon: Icons.wb_sunny_rounded,
-              count: warmupExercises.length,
-            ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            sliver: SliverList.separated(
-              itemCount: warmupExercises.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
-              itemBuilder: (ctx, i) {
-                final ex = warmupExercises[i];
-                final globalIndex = exercises.indexOf(ex);
-                return _ExerciseCard(
-                  exercise: ex,
-                  index: globalIndex,
-                  phaseColor: const Color(0xFFF59E0B),
-                  onTap: () => _showExerciseDetail(ctx, ex, globalIndex),
-                  onSwap: () => _swapExercise(globalIndex, ex),
-                );
-              },
-            ),
-          ),
-        ],
-
-        // ── Phase 2: Latihan Inti (Core Workout) ──
-        if (mainExercises.isNotEmpty) ...[
-          SliverToBoxAdapter(
-            child: _PhaseHeader(
-              phaseNumber: '2',
-              title: 'Latihan Inti (Core Workout)',
-              subtitle: 'Pembakaran kalori kompensasi & penguatan otot',
-              color: primary,
-              icon: Icons.fitness_center_rounded,
-              count: mainExercises.length,
-            ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            sliver: SliverList.separated(
-              itemCount: mainExercises.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
-              itemBuilder: (ctx, i) {
-                final ex = mainExercises[i];
-                final globalIndex = exercises.indexOf(ex);
-                return _ExerciseCard(
-                  exercise: ex,
-                  index: globalIndex,
-                  phaseColor: primary,
-                  onTap: () => _showExerciseDetail(ctx, ex, globalIndex),
-                  onSwap: () => _swapExercise(globalIndex, ex),
-                );
-              },
-            ),
-          ),
-        ],
-
-        // ── Phase 3: Pendinginan (Cool-Down) ──
-        if (cooldownExercises.isNotEmpty) ...[
-          SliverToBoxAdapter(
-            child: _PhaseHeader(
-              phaseNumber: '3',
-              title: 'Pendinginan (Cool-Down)',
-              subtitle: 'Peregangan statis & pemulihan denyut jantung',
-              color: const Color(0xFF10B981),
-              icon: Icons.spa_rounded,
-              count: cooldownExercises.length,
-            ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            sliver: SliverList.separated(
-              itemCount: cooldownExercises.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
-              itemBuilder: (ctx, i) {
-                final ex = cooldownExercises[i];
-                final globalIndex = exercises.indexOf(ex);
-                return _ExerciseCard(
-                  exercise: ex,
-                  index: globalIndex,
-                  phaseColor: const Color(0xFF10B981),
-                  onTap: () => _showExerciseDetail(ctx, ex, globalIndex),
-                  onSwap: () => _swapExercise(globalIndex, ex),
-                );
-              },
-            ),
-          ),
-        ],
-
-        // ── Catatan Medis & Referensi AI ──
-        if (notes.isNotEmpty)
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  TAB 1: RUTINITAS & SESI LATIHAN
+  // ═══════════════════════════════════════════════════════════════════════════
+  Widget _buildRoutinesTab(ThemeData theme, bool isDark, Color primary) {
+    return RefreshIndicator(
+      onRefresh: _initData,
+      color: primary,
+      child: CustomScrollView(
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
+        ),
+        slivers: [
+          // ── Quick Start Empty Workout ──
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
               child: Container(
-                padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: theme.dividerColor.withValues(alpha: 0.12),
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF0F766E), Color(0xFF0D9488), Color(0xFF14B8A6)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                   ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(Icons.verified_user_outlined,
-                            size: 18, color: primary),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Catatan Pelatih & Rujukan Medis',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800,
-                            color: theme.colorScheme.onSurface,
-                          ),
-                        ),
-                      ],
+                  borderRadius: BorderRadius.circular(22),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF0D9488).withValues(alpha: 0.35),
+                      blurRadius: 16,
+                      offset: const Offset(0, 8),
                     ),
-                    const SizedBox(height: 10),
-                    ...notes.map((t) => Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                  ],
+                ),
+                child: Material(
+                  color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(22),
+                  child: InkWell(
+                    onTap: _startBlankWorkout,
+                    borderRadius: BorderRadius.circular(22),
+                    child: Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
                             children: [
-                              Text('• ',
-                                  style: TextStyle(
-                                      color: primary,
-                                      fontWeight: FontWeight.w900)),
+                              Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.2),
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: const Icon(Icons.flash_on_rounded,
+                                    color: Colors.amberAccent, size: 24),
+                              ),
+                              const SizedBox(width: 12),
                               Expanded(
-                                child: Text(
-                                  t,
-                                  style: TextStyle(
-                                    color: theme.colorScheme.onSurface
-                                        .withValues(alpha: 0.85),
-                                    fontSize: 13,
-                                    height: 1.4,
-                                  ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 8, vertical: 3),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withValues(alpha: 0.18),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: const TrText(
+                                        'LATIHAN BEBAS / MANDIRI',
+                                        enText: 'FREE / SOLO WORKOUT',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: 0.6,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    const TrText(
+                                      'Mulai Sesi Kosong Baru',
+                                      enText: 'Start New Empty Session',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Container(
+                                width: 36,
+                                height: 36,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.1),
+                                      blurRadius: 6,
+                                    ),
+                                  ],
+                                ),
+                                child: const Icon(
+                                  Icons.arrow_forward_rounded,
+                                  color: Color(0xFF4F46E5),
+                                  size: 20,
                                 ),
                               ),
                             ],
                           ),
-                        )),
-                    if (citations.isNotEmpty)
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton.icon(
-                          onPressed: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => ReferencesScreen(
-                                codes: citations,
-                                title: 'Sumber Saran AI',
-                              ),
-                            ),
-                          ),
-                          icon: const Icon(Icons.menu_book_rounded, size: 16),
-                          label: const Text('Lihat Sumber Rujukan',
-                              style: TextStyle(fontSize: 12)),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-        // ── Bottom Action CTAs ──
-        SliverPadding(
-          padding: EdgeInsets.fromLTRB(16, 24, 16, bottomPadding + 28),
-          sliver: SliverToBoxAdapter(
-            child: Column(
-              children: [
-                GestureDetector(
-                  onTap: _startActiveWorkout,
-                  child: Container(
-                    height: 56,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                      gradient:
-                          const LinearGradient(colors: AppColors.gradientPrimary),
-                      boxShadow: [
-                        BoxShadow(
-                          color: primary.withOpacity(0.3),
-                          blurRadius: 14,
-                          offset: const Offset(0, 5),
-                        ),
-                      ],
-                    ),
-                    child: const Center(
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.play_arrow_rounded,
-                              color: Colors.white, size: 28),
-                          SizedBox(width: 8),
-                          Text(
-                            'Mulai Latihan Sekarang!',
+                          const SizedBox(height: 12),
+                          const TrText(
+                            'Catat beban (kg), set, & repetisi secara fleksibel tanpa rutinitas kaku. Cocok untuk latihan langsung di gym.',
+                            enText:
+                                'Log weight (kg), sets, & reps flexibly without a rigid routine. Ideal for live gym sessions.',
                             style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                              letterSpacing: 0.3,
+                              color: Colors.white70,
+                              fontSize: 12.5,
+                              height: 1.4,
                             ),
                           ),
                         ],
@@ -972,667 +954,870 @@ Kembalikan HANYA JSON object (tanpa markdown):
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: _showRegenerateConfirmDialog,
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 20, vertical: 13),
-                    side: BorderSide(color: primary.withValues(alpha: 0.5)),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14)),
+              ),
+            ),
+          ),
+
+          // ── SEHATI-AI Personalized Smart Program Card ──
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: _buildAISmartRoutineCard(theme, isDark, primary),
+            ),
+          ),
+
+          // ── Header Rutinitas ──
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 18, 16, 8),
+              child: Row(
+                children: [
+                  const TrText(
+                    'Koleksi Program Latihan',
+                    enText: 'Workout Program Library',
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
                   ),
-                  icon: Icon(Icons.autorenew_rounded, color: primary, size: 20),
-                  label: Text(
-                    'Buat Ulang Program',
-                    style: TextStyle(
-                      color: primary,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                    ),
+                  const Spacer(),
+                  TextButton.icon(
+                    onPressed: _showCreateRoutineSheet,
+                    icon: const Icon(Icons.add_rounded, size: 16),
+                    label: const TrText('Buat Kustom',
+                        enText: 'Create Custom',
+                        style: TextStyle(
+                            fontSize: 13, fontWeight: FontWeight.w700)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // ── List of Routines ──
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              16,
+              0,
+              16,
+              28 + MediaQuery.paddingOf(context).bottom,
+            ),
+            sliver: SliverList.separated(
+              itemCount: _allRoutines.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              itemBuilder: (ctx, i) {
+                final r = _allRoutines[i];
+                return _buildRoutineCard(r, theme, isDark, primary);
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAISmartRoutineCard(
+      ThemeData theme, bool isDark, Color primary) {
+    if (_isLoadingAI) {
+      return Container(
+        height: 180,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF1E293B) : Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+              color:
+                  isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircularProgressIndicator(strokeWidth: 3, color: primary),
+            const SizedBox(height: 12),
+            const TrText(
+              '🧠 SEHATI-AI sedang mengkalibrasi program sesuai BMI & aktivitas...',
+              enText:
+                  '🧠 SEHATI-AI is calibrating your program based on BMI & activity...',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final data = _aiWorkoutData ?? {};
+    final exercises = data['exercises'] as List<dynamic>? ?? [];
+
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Banner Top
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: primary.withValues(alpha: 0.1),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(22)),
+            ),
+            child: Row(
+              children: [
+                const Text('🧠', style: TextStyle(fontSize: 20)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'SEHATI-AI SMART ADAPTIVE',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFF0D9488),
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                      Text(
+                        data['title'] ??
+                            context.trPair('Program Latihan Personal',
+                                'Personalized Workout Program'),
+                        style: const TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.w900),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 8),
+                IconButton(
+                  icon: const Icon(Icons.refresh_rounded, size: 20),
+                  tooltip: context.trPair('Kalibrasi Ulang AI', 'Recalibrate AI'),
+                  onPressed: () => _fetchAIWorkout(forceRegenerate: true),
+                ),
+              ],
+            ),
+          ),
+
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Tags
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    _buildChip(
+                        data['bmiStatus'] ??
+                            context.trPair('BMI Terkalibrasi', 'BMI Calibrated'),
+                        Icons.monitor_weight_outlined,
+                        const Color(0xFF10B981)),
+                    _buildChip(
+                        data['activityStatus'] ??
+                            context.trPair(
+                                'Kompensasi Kalori', 'Calorie Compensation'),
+                        Icons.directions_run_rounded,
+                        const Color(0xFF0EA5E9)),
+                    _buildChip(
+                        '~${data['caloriesBurned'] ?? 200} ${context.trPair('kkal', 'kcal')}',
+                        Icons.local_fire_department_rounded,
+                        const Color(0xFFF43F5E)),
+                  ],
+                ),
+                const SizedBox(height: 12),
                 Text(
-                  'Program tersimpan aman dan tidak akan berganti sampai kamu menekan "Buat Ulang Program".',
-                  textAlign: TextAlign.center,
+                  data['bmiAdvice'] ??
+                      context.trPair(
+                          'Disesuaikan dengan persendian dan aktivitas harianmu.',
+                          'Tailored to your joints and daily activity.'),
                   style: TextStyle(
-                    fontSize: 11,
-                    color: theme.textTheme.bodyMedium?.color?.withValues(alpha: 0.6),
+                    fontSize: 13,
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.75),
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 14),
+
+                // Preview exercises count
+                Text(
+                  '${exercises.length} ${context.trPair('Gerakan Latihan (Pemanasan ➔ Inti ➔ Pendinginan):', 'Exercises (Warm-up ➔ Main ➔ Cool-down):')}',
+                  style: const TextStyle(
+                      fontSize: 13, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 8),
+                ...exercises.take(3).map((ex) {
+                  final localMatch = LocalExerciseDatabase.findByName(
+                      (ex['name'] ?? '').toString());
+                  final exTitle = context.isEn
+                      ? (localMatch?.displayName ??
+                          (ex['name'] ?? ex['name_id'] ?? '').toString())
+                      : (ex['name_id'] ?? ex['name'] ?? '').toString();
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Row(
+                      children: [
+                        Icon(Icons.check_circle_rounded,
+                            size: 15, color: primary),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            exTitle,
+                            style: const TextStyle(
+                                fontSize: 13, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        Text(
+                          ex['durationSeconds'] != null &&
+                                  ex['durationSeconds'] > 0
+                              ? '${ex['durationSeconds']}s'
+                              : '${ex['sets'] ?? 3}x${ex['reps'] ?? 12}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: theme.colorScheme.onSurface
+                                .withValues(alpha: 0.6),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+                if (exercises.length > 3)
+                  Text(
+                    '+ ${exercises.length - 3} ${context.trPair('gerakan lainnya...', 'more exercises...')}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontStyle: FontStyle.italic,
+                      color: primary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: FilledButton.icon(
+                    onPressed: _startAIWorkout,
+                    icon: const Icon(Icons.play_arrow_rounded, size: 20),
+                    label: const TrText('Mulai Latihan AI Ini',
+                        enText: 'Start This AI Workout',
+                        style: TextStyle(
+                            fontWeight: FontWeight.w800, fontSize: 14)),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: primary,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14)),
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
-  // ─── Header ────────────────────────────────────────────────────────────────
-  Widget _buildHeader(ThemeData theme, bool isDark, Color primary) {
-    final title = _workoutData!['title'] ?? 'Program Latihan';
-    final focus = _workoutData!['focus'] ?? '';
-    final coverImg = getLocalImagePath(focus.isNotEmpty ? focus : 'default');
-
-    return Stack(
-      children: [
-        // Background cover image
-        if (coverImg != null)
-          SizedBox(
-            width: double.infinity,
-            height: 200,
-            child: Image.asset(
-              coverImg,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => const SizedBox(),
-            ),
-          ),
-
-        // Gradient overlay
-        Container(
-          width: double.infinity,
-          height: 200,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: coverImg != null
-                  ? [
-                      primary.withValues(alpha: 0.92),
-                      primary.withValues(alpha: 0.6),
-                    ]
-                  : [
-                      primary,
-                      primary.withValues(alpha: 0.75),
-                    ],
-              begin: Alignment.bottomCenter,
-              end: Alignment.topRight,
-            ),
-          ),
-        ),
-
-        // Content
-        Positioned.fill(
-          child: SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      GestureDetector(
-                        onTap: () => Navigator.pop(context),
-                        child: Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Icon(Icons.arrow_back_ios_new_rounded,
-                              color: Colors.white, size: 18),
-                        ),
-                      ),
-                      const Spacer(),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.auto_awesome,
-                                color: Colors.white, size: 14),
-                            SizedBox(width: 5),
-                            Text(
-                              'SEHATI-AI Coach',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const Spacer(),
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w900,
-                      color: Colors.white,
-                      height: 1.2,
-                      shadows: [
-                        Shadow(
-                            color: Colors.black38,
-                            offset: Offset(0, 2),
-                            blurRadius: 6)
-                      ],
-                    ),
-                  ),
-                  if (focus.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        const Icon(Icons.accessibility_new_rounded,
-                            color: Colors.white70, size: 14),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text('Fokus: $focus',
-                              style: const TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600)),
-                        ),
-                      ],
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ─── Smart Personalization Card (BMI & Defisit Lari) ───────────────────────
-  Widget _buildPersonalizationCard(ThemeData theme, Color primary) {
-    final provider = context.watch<ActivityProvider>();
-    final bmi = provider.bmi;
-    final isJointFriendly = bmi >= 25.0;
-    final runningKm = provider.runningDistance;
-    final hasRunToday = runningKm >= 0.5;
-
-    final bmiStatus = _workoutData?['bmiStatus'] ??
-        (isJointFriendly
-            ? 'BMI ${bmi.toStringAsFixed(1)} • Ramah Sendi'
-            : 'BMI ${bmi.toStringAsFixed(1)} • Kebugaran Aktif');
-
-    final bmiAdvice = _workoutData?['bmiAdvice'] ??
-        (isJointFriendly
-            ? 'Gerakan berbenturan rendah untuk menjaga sendi lutut tetap aman.'
-            : 'Kombinasi latihan kardio dinamis dan penguatan otot.');
-
-    final activityStatus = _workoutData?['activityStatus'] ??
-        (hasRunToday
-            ? 'Sudah Lari ${runningKm.toStringAsFixed(1)} km'
-            : 'Belum Lari Hari Ini');
-
-    final activityAdvice = _workoutData?['activityAdvice'] ??
-        (hasRunToday
-            ? 'Program difokuskan pada penguatan otot penyangga & pemulihan.'
-            : 'Kompensasi pembakaran kalori aktif untuk menggantikan porsi lari.');
-
+  Widget _buildChip(String label, IconData icon, Color color) {
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: color),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRoutineCard(WorkoutRoutine routine, ThemeData theme, bool isDark,
+      Color primary) {
+    return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: primary.withValues(alpha: 0.06),
+        color: isDark ? const Color(0xFF1E293B) : Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: primary.withValues(alpha: 0.25), width: 1.2),
+        border: Border.all(
+          color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: primary.withValues(alpha: 0.15),
-                  shape: BoxShape.circle,
+              Text(routine.iconEmoji, style: const TextStyle(fontSize: 26)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      routine.displayTitle,
+                      style: const TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${routine.exercises.length} ${context.trPair('Gerakan', 'Exercises')} • ~${routine.estimatedDurationMinutes} ${context.trPair('Menit', 'Min')} • ${routine.displayDifficulty}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color:
+                            theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                      ),
+                    ),
+                  ],
                 ),
-                child: Icon(Icons.psychology_rounded, size: 18, color: primary),
               ),
-              const SizedBox(width: 8),
-              Text(
-                'Kalibrasi Cerdas Personal',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  color: theme.colorScheme.onSurface,
+              if (routine.isCustom)
+                IconButton(
+                  icon: const Icon(Icons.delete_outline_rounded,
+                      size: 20, color: Colors.redAccent),
+                  onPressed: () async {
+                    final provider = context.read<ActivityProvider>();
+                    await OpenGymWorkoutService.instance.deleteCustomRoutine(
+                        provider.userEmail, routine.id);
+                    _loadOpenGymData();
+                  },
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            routine.displayDescription,
+            style: TextStyle(
+              fontSize: 12,
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.75),
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: primary.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  routine.displayTargetMuscles,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: primary,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              FilledButton.icon(
+                onPressed: () => _startRoutine(routine),
+                icon: const Icon(Icons.play_arrow_rounded, size: 16),
+                label: const TrText('Mulai', enText: 'Start'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: primary,
+                  minimumSize: const Size(0, 36),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10)),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          // Chips
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: isJointFriendly
-                      ? const Color(0xFFF59E0B).withValues(alpha: 0.12)
-                      : primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: isJointFriendly
-                        ? const Color(0xFFF59E0B).withValues(alpha: 0.4)
-                        : primary.withValues(alpha: 0.3),
+        ],
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  TAB 2: DISTRIBUSI & PEMULIHAN OTOT (HEATMAP)
+  // ═══════════════════════════════════════════════════════════════════════════
+  Widget _buildMuscleRecoveryTab(
+      ThemeData theme, bool isDark, Color primary) {
+    if (_isLoadingGymData) {
+      return Center(
+          child: CircularProgressIndicator(strokeWidth: 3, color: primary));
+    }
+
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        28 + MediaQuery.paddingOf(context).bottom,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Banner Fisiologis Pemulihan
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: isDark
+                    ? [const Color(0xFF1E293B), const Color(0xFF0F172A)]
+                    : [const Color(0xFFEEF2FF), const Color(0xFFE0E7FF)],
+              ),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: primary.withValues(alpha: 0.2),
+              ),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.healing_rounded,
+                    color: Color(0xFF0D9488), size: 36),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const TrText(
+                        'Status Pemulihan Otot (7 Hari)',
+                        enText: 'Muscle Recovery Status (7 Days)',
+                        style: TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.w800),
+                      ),
+                      const SizedBox(height: 3),
+                      TrText(
+                        'SEHATI-AI menganalisis akumulasi beban set dan waktu pemulihan jaringan otot untuk mencegah overtraining.',
+                        enText:
+                            'SEHATI-AI analyzes accumulated set load and muscle tissue recovery time to prevent overtraining.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: theme.colorScheme.onSurface
+                              .withValues(alpha: 0.7),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(isJointFriendly ? '🛡️' : '⚖️',
-                        style: const TextStyle(fontSize: 12)),
-                    const SizedBox(width: 5),
-                    Text(
-                      bmiStatus,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: isJointFriendly
-                            ? const Color(0xFFD97706)
-                            : primary,
-                      ),
-                    ),
-                  ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+
+          const TrText(
+            'Beban & Pemulihan per Kelompok Otot:',
+            enText: 'Load & Recovery by Muscle Group:',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 12),
+
+          ..._recoveryStatuses.map((status) {
+            final isRecovered = status.recoveryPercentage >= 0.85;
+            final isOptimal =
+                status.recoveryPercentage >= 0.45 && !isRecovered;
+            final statusColor = isRecovered
+                ? const Color(0xFF10B981)
+                : (isOptimal
+                    ? const Color(0xFFF59E0B)
+                    : const Color(0xFFEF4444));
+
+            return Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: isDark
+                      ? const Color(0xFF334155)
+                      : const Color(0xFFE2E8F0),
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF3B82F6).withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: const Color(0xFF3B82F6).withValues(alpha: 0.3),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text('🏃', style: TextStyle(fontSize: 12)),
-                    const SizedBox(width: 5),
-                    Text(
-                      activityStatus,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF2563EB),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        status.displayMuscleName,
+                        style: const TextStyle(
+                            fontSize: 15, fontWeight: FontWeight.w800),
                       ),
+                      const Spacer(),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: statusColor.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          status.statusLabel,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: statusColor,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(6),
+                          child: LinearProgressIndicator(
+                            value: status.recoveryPercentage,
+                            minHeight: 7,
+                            backgroundColor:
+                                Colors.grey.withValues(alpha: 0.2),
+                            valueColor:
+                                AlwaysStoppedAnimation<Color>(statusColor),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        '${(status.recoveryPercentage * 100).round()}%',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: statusColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${status.setsLast7Days} ${context.trPair('set dilakukan minggu ini', 'sets done this week')} ${status.lastTrained != null ? '• ${context.trPair('Terakhir', 'Last')}: ${_formatDate(status.lastTrained!)}' : '• ${context.trPair('Belum dilatih minggu ini', 'Not trained this week')}'}',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color:
+                          theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+
+          const SizedBox(height: 20),
+          // Physiologist Advice Card
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF1E293B) : Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: isDark
+                    ? const Color(0xFF334155)
+                    : const Color(0xFFE2E8F0),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Icon(Icons.lightbulb_outline_rounded,
+                        color: Colors.amber, size: 20),
+                    SizedBox(width: 8),
+                    TrText(
+                      'Rekomendasi Pemulihan Hari Ini',
+                      enText: "Today's Recovery Recommendation",
+                      style:
+                          TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
                     ),
                   ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _generateRecoveryAdvice(),
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.45,
+                    color:
+                        theme.colorScheme.onSurface.withValues(alpha: 0.8),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 30),
+        ],
+      ),
+    );
+  }
+
+  String _generateRecoveryAdvice() {
+    final fatigued = _recoveryStatuses
+        .where((s) => s.recoveryPercentage < 0.65)
+        .map((s) => s.displayMuscleName)
+        .toList();
+
+    if (fatigued.isNotEmpty) {
+      return trPair(
+          'Otot ${fatigued.join(', ')} Anda sedang berada dalam fase adaptasi hipertrofi. Prioritaskan asupan protein (1.6-2g/kg BB) dan tidur minimal 7-8 jam. Hari ini disarankan melatih otot yang sudah 100% pulih.',
+          'Your ${fatigued.join(', ')} muscles are in the hypertrophy adaptation phase. Prioritize protein intake (1.6-2g/kg BW) and 7-8 hours of sleep. Today, focus on muscle groups that are 100% recovered.');
+    }
+    return trPair(
+        'Seluruh kelompok otot Anda siap untuk latihan intensif! Pilih program Push, Pull, atau Legs dari tab Rutinitas untuk memulai.',
+        'All your muscle groups are ready for intense training! Choose a Push, Pull, or Legs program from the Routines tab to get started.');
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  TAB 3: RIWAYAT & ANALITIK KEMAJUAN (ANALYTICS & PRS)
+  // ═══════════════════════════════════════════════════════════════════════════
+  Widget _buildAnalyticsTab(ThemeData theme, bool isDark, Color primary) {
+    if (_isLoadingGymData) {
+      return Center(
+          child: CircularProgressIndicator(strokeWidth: 3, color: primary));
+    }
+
+    final double totalVolumeAllTime =
+        _workoutLogs.fold(0.0, (acc, l) => acc + l.totalVolumeKg);
+    final int totalSessions = _workoutLogs.length;
+    final double totalCalories =
+        _workoutLogs.fold(0.0, (acc, l) => acc + l.totalCalories);
+
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        28 + MediaQuery.paddingOf(context).bottom,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // All time stats
+          Row(
+            children: [
+              Expanded(
+                child: _buildMetricTile(
+                  context.trPair('TOTAL TONASE', 'TOTAL VOLUME'),
+                  '${totalVolumeAllTime.toStringAsFixed(0)} kg',
+                  Icons.fitness_center_rounded,
+                  const Color(0xFF0D9488),
+                  isDark,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _buildMetricTile(
+                  context.trPair('TOTAL SESI', 'TOTAL SESSIONS'),
+                  '$totalSessions ${context.trPair('Sesi', 'Sessions')}',
+                  Icons.event_available_rounded,
+                  const Color(0xFF10B981),
+                  isDark,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 10),
-          Text(
-            '$bmiAdvice $activityAdvice',
-            style: TextStyle(
-              fontSize: 12.5,
-              height: 1.45,
-              color: theme.textTheme.bodyMedium?.color?.withValues(alpha: 0.85),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ─── Stats Row ─────────────────────────────────────────────────────────────
-  Widget _buildStatsRow(ThemeData theme, Color primary) {
-    final dur = _workoutData!['totalDurationMinutes'] ?? 20;
-    final cal = _workoutData!['caloriesBurned'] ?? 180;
-    final exCount = (_workoutData!['exercises'] as List).length;
-    final provider = context.watch<ActivityProvider>();
-    final isJointFriendly = provider.bmi >= 25.0;
-
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-      child: Row(
-        children: [
-          _StatChip(icon: '⏱️', value: '${dur}m', label: 'Durasi'),
-          const SizedBox(width: 8),
-          _StatChip(icon: '🔥', value: '$cal kal', label: 'Target'),
-          const SizedBox(width: 8),
-          _StatChip(
-            icon: isJointFriendly ? '🛡️' : '💪',
-            value: isJointFriendly ? 'Ramah Sendi' : 'Standar',
-            label: 'Proteksi',
-          ),
-          const SizedBox(width: 8),
-          _StatChip(icon: '🎯', value: '$exCount', label: 'Gerakan'),
-        ],
-      ),
-    );
-  }
-
-  // ─── Exercise Detail Modal ─────────────────────────────────────────────────
-  void _showExerciseDetail(
-      BuildContext context, Map<String, dynamic> exercise, int index) {
-    final theme = Theme.of(context);
-    final primary = theme.colorScheme.primary;
-    final localData = exercise['localData'] as Map<String, dynamic>?;
-    final secondary = localData != null
-        ? (localData['secondaryMuscles'] as List<dynamic>?) ?? []
-        : [];
-    final instructions = exercise['instruction'] as String? ?? '';
-    final phase = exercise['phase'] as String? ?? 'main';
-
-    Color phaseColor;
-    String phaseLabel;
-    if (phase == 'warmup') {
-      phaseColor = const Color(0xFFF59E0B);
-      phaseLabel = 'Fase 1: Pemanasan';
-    } else if (phase == 'cooldown') {
-      phaseColor = const Color(0xFF10B981);
-      phaseLabel = 'Fase 3: Pendinginan';
-    } else {
-      phaseColor = primary;
-      phaseLabel = 'Fase 2: Latihan Inti';
-    }
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        return DraggableScrollableSheet(
-          initialChildSize: 0.78,
-          minChildSize: 0.5,
-          maxChildSize: 0.95,
-          builder: (_, sc) => Container(
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surface,
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(28)),
-            ),
-            child: SafeArea(
-              top: false,
-              child: Column(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 4,
-                    margin: const EdgeInsets.symmetric(vertical: 12),
-                    decoration: BoxDecoration(
-                      color: theme.dividerColor.withOpacity(0.3),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                  Expanded(
-                    child: ListView(
-                      controller: sc,
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                      children: [
-                        ExerciseYouTubePlayer(
-                          exerciseName: exercise['name'] ?? '',
-                          height: 220,
-                          mediaUrl: exercise['mediaUrl'] as String?,
-                          emoji: exercise['emoji'] as String? ?? '🏃',
-                          isCover: true,
-                        ),
-                        const SizedBox(height: 18),
-                        // Phase Tag
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: phaseColor.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Text(
-                                phaseLabel,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w800,
-                                  color: phaseColor,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        // Name + muscle tag
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    exercise['name_id'] ??
-                                        exercise['name'] ??
-                                        'Latihan',
-                                    style: TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.w900,
-                                      color: theme.colorScheme.onSurface,
-                                    ),
-                                  ),
-                                  if (exercise['name'] != null &&
-                                      exercise['name'] != exercise['name_id'])
-                                    Text(
-                                      exercise['name'],
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        color: theme.textTheme.bodyMedium?.color
-                                            ?.withValues(alpha: 0.7),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 5),
-                              decoration: BoxDecoration(
-                                color: primary.withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Text(
-                                exercise['muscleGroup'] ?? '',
-                                style: TextStyle(
-                                    fontSize: 12,
-                                    color: primary,
-                                    fontWeight: FontWeight.w700),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        // Stat pills
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            _DetailPill(
-                              icon: Icons.timer_outlined,
-                              text: exercise['durationSeconds'] != null &&
-                                      exercise['durationSeconds'] > 0
-                                  ? _formatDuration(exercise['durationSeconds'])
-                                  : '${exercise['sets'] ?? 3} × ${exercise['reps'] ?? 12} reps',
-                              color: primary,
-                            ),
-                            TextButton.icon(
-                              style: TextButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 12, vertical: 6),
-                                backgroundColor:
-                                    theme.colorScheme.surfaceContainerHighest,
-                                shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(20)),
-                              ),
-                              onPressed: () {
-                                Navigator.pop(ctx);
-                                _swapExercise(index, exercise);
-                              },
-                              icon: Icon(Icons.swap_horiz,
-                                  size: 16, color: theme.colorScheme.onSurface),
-                              label: Text('Ganti Gerakan',
-                                  style: TextStyle(
-                                      fontSize: 13,
-                                      color: theme.colorScheme.onSurface,
-                                      fontWeight: FontWeight.w600)),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 20),
-                        // Secondary muscles
-                        if (secondary.isNotEmpty) ...[
-                          Text('Otot Sekunder Terlibat',
-                              style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  color: theme.colorScheme.onSurface)),
-                          const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 6,
-                            children: secondary
-                                .map((m) => Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 10, vertical: 4),
-                                      decoration: BoxDecoration(
-                                        color: theme.dividerColor
-                                            .withValues(alpha: 0.1),
-                                        borderRadius: BorderRadius.circular(20),
-                                      ),
-                                      child: Text(m.toString(),
-                                          style: TextStyle(
-                                              fontSize: 12,
-                                              color: theme
-                                                  .textTheme.bodyMedium?.color)),
-                                    ))
-                                .toList(),
-                          ),
-                          const SizedBox(height: 20),
-                        ],
-                        // Instructions
-                        Text('Petunjuk Gerakan Benar',
-                            style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w800,
-                                color: theme.colorScheme.onSurface)),
-                        const SizedBox(height: 10),
-                        Text(
-                          instructions.isNotEmpty
-                              ? instructions
-                              : 'Lakukan gerakan ini sesuai panduan visual di atas. Jaga kestabilan postur untuk hasil maksimal dan menghindari risiko cedera.',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: theme.textTheme.bodyMedium?.color,
-                            height: 1.6,
-                          ),
-                        ),
-                        const SizedBox(height: 28),
-                        FilledButton(
-                          onPressed: () => Navigator.pop(ctx),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: primary,
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16)),
-                          ),
-                          child: const Text('Tutup',
-                              style: TextStyle(
-                                  fontWeight: FontWeight.w700, fontSize: 15)),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+          Row(
+            children: [
+              Expanded(
+                child: _buildMetricTile(
+                  context.trPair('TOTAL KALORI', 'TOTAL CALORIES'),
+                  '${totalCalories.round()} ${context.trPair('kkal', 'kcal')}',
+                  Icons.local_fire_department_rounded,
+                  const Color(0xFFF43F5E),
+                  isDark,
+                ),
               ),
-            ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _buildMetricTile(
+                  context.trPair('REKOR PR', 'PR RECORDS'),
+                  '${_personalRecords.length} ${context.trPair('Gerakan', 'Exercises')}',
+                  Icons.emoji_events_rounded,
+                  const Color(0xFFF59E0B),
+                  isDark,
+                ),
+              ),
+            ],
           ),
-        );
-      },
+          const SizedBox(height: 20),
+
+          // Volume Progression Chart
+          if (_workoutLogs.length >= 2) ...[
+            const TrText(
+              'Perkembangan Volume Beban (Tonase):',
+              enText: 'Training Volume Progression:',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              height: 200,
+              padding: const EdgeInsets.fromLTRB(12, 18, 18, 12),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: isDark
+                      ? const Color(0xFF334155)
+                      : const Color(0xFFE2E8F0),
+                ),
+              ),
+              child: _buildVolumeLineChart(primary),
+            ),
+            const SizedBox(height: 20),
+          ],
+
+          // Personal Records (PR) Leaderboard
+          if (_personalRecords.isNotEmpty) ...[
+            const Row(
+              children: [
+                Text('🏆', style: TextStyle(fontSize: 20)),
+                SizedBox(width: 8),
+                TrText(
+                  'Personal Records (PR Terkuat Anda):',
+                  enText: 'Personal Records (Your Best PRs):',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            ..._personalRecords.entries.map((e) {
+              return Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: isDark
+                        ? const Color(0xFF334155)
+                        : const Color(0xFFE2E8F0),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.star_rounded,
+                        color: Color(0xFFF59E0B), size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        e.key.toUpperCase(),
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w700, fontSize: 14),
+                      ),
+                    ),
+                    Text(
+                      '${e.value.toStringAsFixed(1)} kg 1RM',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 14,
+                        color: primary,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
+            const SizedBox(height: 20),
+          ],
+
+          // Past Workout Session Logs
+          const TrText(
+            'Riwayat Sesi Latihan Selesai:',
+            enText: 'Completed Workout History:',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 10),
+
+          if (_workoutLogs.isEmpty)
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: TrText(
+                  'Belum ada riwayat sesi latihan.\nMulai sesi latihan dari tab Rutinitas!',
+                  enText:
+                      'No workout history yet.\nStart a workout session from the Routines tab!',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                  ),
+                ),
+              ),
+            )
+          else
+            ..._workoutLogs.map((log) => _buildSessionLogCard(log, theme, isDark, primary)),
+
+          const SizedBox(height: 12),
+        ],
+      ),
     );
   }
-}
 
-// ─── Phase Section Header ──────────────────────────────────────────────────────
-class _PhaseHeader extends StatelessWidget {
-  final String phaseNumber;
-  final String title;
-  final String subtitle;
-  final Color color;
-  final IconData icon;
-  final int count;
-
-  const _PhaseHeader({
-    required this.phaseNumber,
-    required this.title,
-    required this.subtitle,
-    required this.color,
-    required this.icon,
-    required this.count,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 10),
+  Widget _buildMetricTile(String label, String value, IconData icon,
+      Color color, bool isDark) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+        ),
+      ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
-            padding: const EdgeInsets.all(7),
+            padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.14),
-              shape: BoxShape.circle,
+              color: color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, size: 18, color: color),
+            child: Icon(icon, color: color, size: 22),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: theme.colorScheme.onSurface,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 7, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: color.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        '$count Gerakan',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: color,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
                 Text(
-                  subtitle,
+                  label,
                   style: TextStyle(
-                    fontSize: 12,
-                    color: theme.textTheme.bodyMedium?.color?.withValues(alpha: 0.7),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.5,
+                    color: Colors.grey.withValues(alpha: 0.8),
                   ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  style: const TextStyle(
+                      fontSize: 15, fontWeight: FontWeight.w900),
                 ),
               ],
             ),
@@ -1641,254 +1826,211 @@ class _PhaseHeader extends StatelessWidget {
       ),
     );
   }
-}
 
-// ─── Exercise Card ─────────────────────────────────────────────────────────────
-class _ExerciseCard extends StatelessWidget {
-  final Map<String, dynamic> exercise;
-  final int index;
-  final Color phaseColor;
-  final VoidCallback onTap;
-  final VoidCallback onSwap;
+  Widget _buildVolumeLineChart(Color primary) {
+    final recent = _workoutLogs.take(7).toList().reversed.toList();
+    final spots = <FlSpot>[];
+    double maxVol = 0.0;
 
-  const _ExerciseCard({
-    required this.exercise,
-    required this.index,
-    required this.phaseColor,
-    required this.onTap,
-    required this.onSwap,
-  });
+    for (int i = 0; i < recent.length; i++) {
+      final v = recent[i].totalVolumeKg;
+      if (v > maxVol) maxVol = v;
+      spots.add(FlSpot(i.toDouble(), v));
+    }
+    final chartMaxY = maxVol <= 10.0 ? 50.0 : maxVol * 1.25;
+    final yInterval = ((chartMaxY / 3).ceil()).clamp(10, 100000).toDouble();
 
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final primary = theme.colorScheme.primary;
-    final mediaUrl = exercise['mediaUrl'] as String?;
-    final muscle = exercise['muscleGroup'] as String? ?? '';
-    final hasDuration = (exercise['durationSeconds'] as int? ?? 0) > 0;
-    final duration = exercise['durationSeconds'] as int? ?? 0;
-    final sets = exercise['sets'] as int? ?? 3;
-    final reps = exercise['reps'] as int? ?? 12;
-    final metricText = hasDuration
-        ? '${duration}s'
-        : sets > 0
-            ? '$sets×$reps reps'
-            : '';
-
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: theme.dividerColor.withValues(alpha: 0.12)),
+    return LineChart(
+      LineChartData(
+        minY: 0,
+        maxY: chartMaxY,
+        minX: 0,
+        maxX: recent.length <= 1 ? 1.0 : (recent.length - 1).toDouble(),
+        clipData: const FlClipData.all(),
+        gridData: FlGridData(
+          show: true,
+          drawVerticalLine: false,
+          horizontalInterval: yInterval,
+          getDrawingHorizontalLine: (_) => FlLine(
+            color: Colors.grey.withValues(alpha: 0.12),
+            strokeWidth: 1,
+          ),
         ),
-        child: Row(
-          children: [
-            // Thumbnail with number tag
-            Stack(
-              children: [
-                ExerciseThumbnail(
-                  exerciseName: exercise['name'] ?? '',
-                  mediaUrl: mediaUrl,
-                  emoji: exercise['emoji'] ?? '🏃',
-                  size: 64,
-                ),
-                Positioned(
-                  top: 3,
-                  left: 3,
-                  child: Container(
-                    width: 20,
-                    height: 20,
-                    decoration: BoxDecoration(
-                      color: phaseColor,
-                      borderRadius: BorderRadius.circular(6),
+        lineTouchData: LineTouchData(
+          touchTooltipData: LineTouchTooltipData(
+            fitInsideHorizontally: true,
+            fitInsideVertically: true,
+            getTooltipItems: (items) => items.map((item) {
+              return LineTooltipItem(
+                'S${item.x.round() + 1}: ${item.y.toStringAsFixed(0)} kg',
+                const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12),
+              );
+            }).toList(),
+          ),
+        ),
+        titlesData: FlTitlesData(
+          bottomTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 24,
+              interval: 1,
+              getTitlesWidget: (val, meta) {
+                if ((val - val.roundToDouble()).abs() > 0.01) {
+                  return const SizedBox.shrink();
+                }
+                final idx = val.round();
+                if (idx >= 0 && idx < recent.length) {
+                  return SideTitleWidget(
+                    axisSide: meta.axisSide,
+                    space: 5,
+                    child: Text(
+                      'S${idx + 1}',
+                      style: const TextStyle(fontSize: 10, color: Colors.grey),
                     ),
-                    child: Center(
-                      child: Text(
-                        '${index + 1}',
-                        style: const TextStyle(
-                            fontSize: 10,
-                            color: Colors.white,
-                            fontWeight: FontWeight.w900),
-                      ),
-                    ),
+                  );
+                }
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+          leftTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 42,
+              interval: yInterval,
+              getTitlesWidget: (val, meta) {
+                if (val <= 0 || val >= meta.max * 0.94) {
+                  return const SizedBox.shrink();
+                }
+                final label = val >= 1000
+                    ? '${(val / 1000).toStringAsFixed(1)}t'
+                    : '${val.round()}';
+                return SideTitleWidget(
+                  axisSide: meta.axisSide,
+                  space: 4,
+                  child: Text(
+                    label,
+                    style: const TextStyle(fontSize: 10, color: Colors.grey),
                   ),
-                ),
-              ],
+                );
+              },
             ),
-            const SizedBox(width: 12),
-            // Exercise Name & Metrics
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    exercise['name_id'] ?? exercise['name'] ?? 'Latihan',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: theme.colorScheme.onSurface,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (exercise['name'] != null &&
-                      exercise['name'] != exercise['name_id'])
-                    Text(
-                      exercise['name'],
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: theme.textTheme.bodyMedium?.color
-                            ?.withValues(alpha: 0.65),
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      if (muscle.isNotEmpty) ...[
-                        _MiniTag(text: muscle, color: primary),
-                        const SizedBox(width: 6),
-                      ],
-                      if (metricText.isNotEmpty)
-                        _MiniTag(
-                          text: metricText,
-                          color: const Color(0xFF10B981),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            // Actions
-            Column(
-              children: [
-                IconButton(
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  icon: Icon(Icons.info_outline_rounded,
-                      color: primary.withValues(alpha: 0.7), size: 20),
-                  onPressed: onTap,
-                ),
-                const SizedBox(height: 8),
-                IconButton(
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  icon: Icon(Icons.swap_horiz_rounded,
-                      color: theme.textTheme.bodyMedium?.color?.withValues(alpha: 0.6),
-                      size: 20),
-                  onPressed: onSwap,
-                ),
-              ],
-            ),
-          ],
+          ),
+          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          rightTitles:
+              const AxisTitles(sideTitles: SideTitles(showTitles: false)),
         ),
-      ),
-    );
-  }
-}
-
-// ─── Stat Chip ─────────────────────────────────────────────────────────────────
-class _StatChip extends StatelessWidget {
-  final String icon;
-  final String value;
-  final String label;
-
-  const _StatChip(
-      {required this.icon, required this.value, required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: theme.dividerColor.withValues(alpha: 0.12)),
-        ),
-        child: Column(
-          children: [
-            Text(icon, style: const TextStyle(fontSize: 16)),
-            const SizedBox(height: 3),
-            Text(
-              value,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-                color: theme.colorScheme.onSurface,
-              ),
+        borderData: FlBorderData(show: false),
+        lineBarsData: [
+          LineChartBarData(
+            spots: spots,
+            isCurved: true,
+            preventCurveOverShooting: true,
+            color: primary,
+            barWidth: 3,
+            isStrokeCapRound: true,
+            dotData: const FlDotData(show: true),
+            belowBarData: BarAreaData(
+              show: true,
+              color: primary.withValues(alpha: 0.15),
             ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 10,
-                color: theme.textTheme.bodyMedium?.color?.withValues(alpha: 0.7),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ─── Detail Pill ──────────────────────────────────────────────────────────────
-class _DetailPill extends StatelessWidget {
-  final IconData icon;
-  final String text;
-  final Color color;
-
-  const _DetailPill(
-      {required this.icon, required this.text, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: color),
-          const SizedBox(width: 4),
-          Text(text,
-              style: TextStyle(
-                  fontSize: 12, color: color, fontWeight: FontWeight.w700)),
+          ),
         ],
       ),
     );
   }
-}
 
-// ─── Mini Tag ─────────────────────────────────────────────────────────────────
-class _MiniTag extends StatelessWidget {
-  final String text;
-  final Color color;
-  const _MiniTag({required this.text, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildSessionLogCard(WorkoutSessionLog log, ThemeData theme,
+      bool isDark, Color primary) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(6),
+        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+        ),
       ),
-      child: Text(text,
-          style: TextStyle(
-              fontSize: 10.5, color: color, fontWeight: FontWeight.w700)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  log.displayRoutineTitle,
+                  style: const TextStyle(
+                      fontSize: 15, fontWeight: FontWeight.w800),
+                ),
+              ),
+              Text(
+                _formatDate(log.startTime),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              _buildLogBadge(
+                  '${log.totalVolumeKg.toStringAsFixed(0)} kg',
+                  Icons.fitness_center_rounded,
+                  const Color(0xFF0D9488)),
+              const SizedBox(width: 8),
+              _buildLogBadge(
+                  '${log.totalSets} ${context.trPair('Set', 'Sets')}',
+                  Icons.check_circle_rounded,
+                  const Color(0xFF10B981)),
+              const SizedBox(width: 8),
+              _buildLogBadge(
+                  '${(log.durationSeconds ~/ 60)} ${context.trPair('Menit', 'Min')}',
+                  Icons.timer_outlined,
+                  const Color(0xFF0EA5E9)),
+              const SizedBox(width: 8),
+              _buildLogBadge(
+                  '${log.totalCalories.round()} ${context.trPair('kkal', 'kcal')}',
+                  Icons.local_fire_department_rounded,
+                  const Color(0xFFF43F5E)),
+            ],
+          ),
+        ],
+      ),
     );
+  }
+
+  Widget _buildLogBadge(String text, IconData icon, Color color) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 12, color: color),
+        const SizedBox(width: 3),
+        Text(
+          text,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            color: color,
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _formatDate(DateTime dt) {
+    final now = DateTime.now();
+    final diff = now.difference(dt);
+    if (diff.inDays == 0) return trPair('Hari ini', 'Today');
+    if (diff.inDays == 1) return trPair('Kemarin', 'Yesterday');
+    if (diff.inDays < 7) {
+      return trPair('${diff.inDays} hari lalu', '${diff.inDays} days ago');
+    }
+    return '${dt.day}/${dt.month}/${dt.year}';
   }
 }

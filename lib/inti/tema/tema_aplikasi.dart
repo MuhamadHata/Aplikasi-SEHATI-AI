@@ -96,7 +96,7 @@ class AppTheme {
           padding: const EdgeInsets.symmetric(
               horizontal: ComponentSpec.btnPaddingH,
               vertical: 14),
-          minimumSize: const Size(double.infinity, ComponentSpec.btnHeight),
+          minimumSize: const Size(64, ComponentSpec.btnHeight),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(ComponentSpec.btnRadiusClean),
           ),
@@ -118,7 +118,7 @@ class AppTheme {
           padding: const EdgeInsets.symmetric(
               horizontal: ComponentSpec.btnPaddingH,
               vertical: 14),
-          minimumSize: const Size(double.infinity, ComponentSpec.btnHeight),
+          minimumSize: const Size(64, ComponentSpec.btnHeight),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(ComponentSpec.btnRadiusClean),
           ),
@@ -141,7 +141,7 @@ class AppTheme {
           padding: const EdgeInsets.symmetric(
               horizontal: ComponentSpec.btnPaddingH,
               vertical: 14),
-          minimumSize: const Size(double.infinity, ComponentSpec.btnHeight),
+          minimumSize: const Size(64, ComponentSpec.btnHeight),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(ComponentSpec.btnRadiusClean),
           ),
@@ -159,10 +159,8 @@ class AppTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: AppColors.primary,
-          padding: const EdgeInsets.symmetric(
-              horizontal: ComponentSpec.btnPaddingH,
-              vertical: 14),
-          minimumSize: const Size(double.infinity, ComponentSpec.btnHeight),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          minimumSize: const Size(0, 36),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(ComponentSpec.btnRadiusClean),
           ),
@@ -395,7 +393,7 @@ class AppTheme {
           padding: const EdgeInsets.symmetric(
               horizontal: ComponentSpec.btnPaddingH,
               vertical: 14),
-          minimumSize: const Size(double.infinity, ComponentSpec.btnHeight),
+          minimumSize: const Size(64, ComponentSpec.btnHeight),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(ComponentSpec.btnRadiusClean),
           ),
@@ -416,7 +414,7 @@ class AppTheme {
           padding: const EdgeInsets.symmetric(
               horizontal: ComponentSpec.btnPaddingH,
               vertical: 14),
-          minimumSize: const Size(double.infinity, ComponentSpec.btnHeight),
+          minimumSize: const Size(64, ComponentSpec.btnHeight),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(ComponentSpec.btnRadiusClean),
           ),
@@ -439,7 +437,7 @@ class AppTheme {
           padding: const EdgeInsets.symmetric(
               horizontal: ComponentSpec.btnPaddingH,
               vertical: 14),
-          minimumSize: const Size(double.infinity, ComponentSpec.btnHeight),
+          minimumSize: const Size(64, ComponentSpec.btnHeight),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(ComponentSpec.btnRadiusClean),
           ),
@@ -456,10 +454,8 @@ class AppTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: AppColors.darkPrimaryBright,
-          padding: const EdgeInsets.symmetric(
-              horizontal: ComponentSpec.btnPaddingH,
-              vertical: 14),
-          minimumSize: const Size(double.infinity, ComponentSpec.btnHeight),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          minimumSize: const Size(0, 36),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(ComponentSpec.btnRadiusClean),
           ),
@@ -598,7 +594,7 @@ class AppTheme {
           gradientCard: AppColors.darkGradientCard,
           success: Color(0xFF34D399),
           info: Color(0xFF38BDF8),
-          warning: Color(0xFFFBBF24),
+          warning: Color(0xFFFB923C),
         ),
       ],
     );

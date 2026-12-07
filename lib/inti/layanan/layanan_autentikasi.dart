@@ -5,6 +5,7 @@
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import '../l10n/app_l10n.dart';
 
 class AuthService {
   final SupabaseClient _supabase = Supabase.instance.client;
@@ -46,7 +47,7 @@ class AuthService {
 
       return res;
     } catch (e) {
-      throw Exception('Gagal mendaftar: $e');
+      throw Exception(trPair('Gagal mendaftar: $e', 'Sign up failed: $e'));
     }
   }
 
@@ -60,7 +61,7 @@ class AuthService {
         password: password,
       );
     } catch (e) {
-      throw Exception('Gagal masuk: $e');
+      throw Exception(trPair('Gagal masuk: $e', 'Sign in failed: $e'));
     }
   }
 
@@ -98,11 +99,16 @@ class AuthService {
       }
 
       // Jika idToken null pada Android
-      throw Exception(
-          'Google ID Token tidak ditemukan pada perangkat Anda.');
+      throw Exception(trPair(
+        'Google ID Token tidak ditemukan pada perangkat Anda.',
+        'Google ID Token was not found on your device.',
+      ));
     } catch (e) {
       final msg = e.toString().replaceAll('Exception: ', '');
-      throw Exception('Gagal masuk dengan Google: $msg');
+      throw Exception(trPair(
+        'Gagal masuk dengan Google: $msg',
+        'Google sign-in failed: $msg',
+      ));
     }
   }
 

@@ -6,6 +6,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../inti/l10n/app_l10n.dart';
 import '../../inti/tema/design_tokens.dart';
 import 'package:intl/intl.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -29,6 +30,117 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
   KondisiPengukuran? _filterKondisi; // null = semua
   bool _tampilkanEdukasiFaktor = false;
 
+  String _kondisiLabel(KondisiPengukuran k, bool isEn) {
+    if (!isEn) return k.label;
+    switch (k) {
+      case KondisiPengukuran.puasa:
+        return 'Fasting (FBG)';
+      case KondisiPengukuran.sebelumMakan:
+        return 'Before Meal';
+      case KondisiPengukuran.setelahMakan:
+        return 'After Meal (2h PP)';
+      case KondisiPengukuran.sebelumTidur:
+        return 'Bedtime';
+      case KondisiPengukuran.sewaktu:
+        return 'Random (RBG)';
+    }
+  }
+
+  String _kondisiShortLabel(KondisiPengukuran k, bool isEn) {
+    if (!isEn) return k.shortLabel;
+    switch (k) {
+      case KondisiPengukuran.puasa:
+        return 'FBG';
+      case KondisiPengukuran.sebelumMakan:
+        return 'Pre-Meal';
+      case KondisiPengukuran.setelahMakan:
+        return '2h PP';
+      case KondisiPengukuran.sebelumTidur:
+        return 'Bedtime';
+      case KondisiPengukuran.sewaktu:
+        return 'RBG';
+    }
+  }
+
+  String _statusLabel(StatusGulaDarah s, bool isEn) {
+    if (!isEn) return s.label;
+    switch (s) {
+      case StatusGulaDarah.hipoglikemia:
+        return 'Hypoglycemia (Low)';
+      case StatusGulaDarah.normal:
+        return 'Normal (Optimal)';
+      case StatusGulaDarah.prediabetes:
+        return 'Caution (Prediabetes)';
+      case StatusGulaDarah.tinggi:
+        return 'High (Hyperglycemia)';
+      case StatusGulaDarah.sangatTinggi:
+        return 'Very High (Critical)';
+    }
+  }
+
+  String _saranSingkat(CatatanGulaDarah item, bool isEn) {
+    if (!isEn) return item.saranSingkat;
+    switch (item.status) {
+      case StatusGulaDarah.hipoglikemia:
+        return 'Blood sugar is too low (<70 mg/dL). Consume 15g of fast-acting carbs immediately (e.g. 1 tbsp sugar / ½ cup fruit juice / 3 candies) and recheck in 15 minutes.';
+      case StatusGulaDarah.normal:
+        return 'Blood sugar is stable within the safe range. Maintain a balanced nutritious diet and regular physical activity.';
+      case StatusGulaDarah.prediabetes:
+        if (item.kondisi == KondisiPengukuran.setelahMakan) {
+          return 'Post-meal reading is slightly elevated. A gentle 10-15 minute walk is recommended to help muscles absorb glucose, and limit sugary drinks.';
+        }
+        return 'Blood sugar is in the caution zone. Reduce simple carbohydrates, increase vegetable fiber, and maintain regular sleep hours.';
+      case StatusGulaDarah.tinggi:
+        return 'Blood sugar is above normal limits. Drink plenty of water to prevent dehydration, limit high-GI foods, and take prescribed medication if applicable.';
+      case StatusGulaDarah.sangatTinggi:
+        return 'Warning: Blood sugar is critically high. Avoid strenuous exercise, hydrate well with water, and consult a doctor promptly if experiencing dizziness, nausea, or rapid breathing.';
+    }
+  }
+
+  String _faktorLabel(FaktorPengaruhItem f, bool isEn) {
+    if (!isEn) return f.label;
+    switch (f.key) {
+      case 'karbo_tinggi':
+        return 'High Carbs / Sweets';
+      case 'jalan_kaki':
+        return 'Light Walk / Exercise';
+      case 'kurang_tidur':
+        return 'Poor Sleep / Late Night';
+      case 'stres':
+        return 'Stress / Mental Load';
+      case 'minum_obat':
+        return 'Medication / Insulin';
+      case 'dehidrasi':
+        return 'Low Water Intake';
+      case 'sedang_sakit':
+        return 'Fever / Feeling Unwell';
+      default:
+        return f.label;
+    }
+  }
+
+  String _faktorDeskripsi(FaktorPengaruhItem f, bool isEn) {
+    if (!isEn) return f.deskripsi;
+    switch (f.key) {
+      case 'karbo_tinggi':
+        return 'White rice, refined flour, sugary drinks, boba, cakes';
+      case 'jalan_kaki':
+        return '10-15 min walk or exercise helps burn glucose';
+      case 'kurang_tidur':
+        return 'Sleeping <6 hours raises insulin resistance & cortisol';
+      case 'stres':
+        return 'Cortisol and adrenaline trigger liver glucose release';
+      case 'minum_obat':
+        return 'Doctor-prescribed meds (metformin, etc.) or insulin injection';
+      case 'dehidrasi':
+        return 'Dehydration increases glucose concentration in blood';
+      case 'sedang_sakit':
+        return 'Immune response & inflammation temporarily raise blood sugar';
+      default:
+        return f.deskripsi;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -41,21 +153,24 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
       appBar: AppBar(
         backgroundColor: theme.scaffoldBackgroundColor,
         elevation: 0,
-        title: const Text(
-          'Kadar Gula Darah',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 20),
+        title: Text(
+          context.trPair('Kadar Gula Darah', 'Blood Glucose'),
+          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20),
         ),
         actions: [
           IconButton(
-            tooltip: 'Referensi Medis',
+            tooltip: context.trPair('Referensi Medis', 'Medical References'),
             icon: const Icon(Icons.menu_book_rounded),
             onPressed: () {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) => const ReferencesScreen(
-                    title: 'Referensi: Glukosa & Metabolisme',
-                    tags: ['diabetes', 'sugar', 'activity', 'sleep'],
+                  builder: (_) => ReferencesScreen(
+                    title: trPair(
+                      'Referensi: Glukosa & Metabolisme',
+                      'References: Glucose & Metabolism',
+                    ),
+                    tags: const ['diabetes', 'sugar', 'activity', 'sleep'],
                   ),
                 ),
               );
@@ -68,9 +183,9 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
         foregroundColor: Colors.white,
         elevation: 4,
         icon: const Icon(Icons.add_rounded, size: 22),
-        label: const Text(
-          'Catat Angka',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+        label: Text(
+          context.trPair('Catat Angka', 'Log Reading'),
+          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
         ),
         onPressed: () => _bukaModalInputAngka(context),
       ),
@@ -85,8 +200,7 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
 
           return RefreshIndicator(
             onRefresh: () async {
-              // Trigger reload / re-fetch
-              setState(() {});
+              await provider.sinkronkanDenganSupabase();
             },
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
@@ -126,7 +240,7 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
 
                 // ── 7. Daftar Riwayat Log ────────────────────────────────────
                 if (logs.isEmpty)
-                  _buildEmptyHistory(isDark)
+                  _buildEmptyHistory(context, isDark)
                 else
                   ...logs.map((item) => _buildHistoryItemCard(
                         context,
@@ -163,10 +277,11 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
     bool isDark,
     Color primary,
   ) {
+    final isEn = context.isEn;
     final statusColor = latest.status.warna;
     final statusBg = latest.status.warnaBg;
-    final timeStr =
-        DateFormat('EEEE, d MMM yyyy • HH:mm', 'id_ID').format(latest.waktu);
+    final timeStr = DateFormat('EEEE, d MMM yyyy • HH:mm', isEn ? 'en_US' : 'id_ID')
+        .format(latest.waktu);
 
     return Container(
       width: double.infinity,
@@ -189,9 +304,12 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Row atas: Status Badge & Waktu
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          // Row atas: Status Badge & Waktu (Wrap agar tidak menabrak di layar sempit)
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Container(
                 padding:
@@ -208,12 +326,16 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
                   children: [
                     Icon(latest.status.icon, size: 16, color: statusColor),
                     const SizedBox(width: 6),
-                    Text(
-                      latest.status.label,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w800,
-                        color: statusColor,
+                    Flexible(
+                      child: Text(
+                        _statusLabel(latest.status, isEn),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: statusColor,
+                        ),
                       ),
                     ),
                   ],
@@ -229,7 +351,9 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
-                  '${latest.kondisi.iconEmoji} ${latest.kondisi.label}',
+                  '${latest.kondisi.iconEmoji} ${_kondisiLabel(latest.kondisi, isEn)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
@@ -244,28 +368,40 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
 
           // Nilai Besar
           Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
             children: [
-              Text(
-                latest.nilai.toStringAsFixed(0),
-                style: TextStyle(
-                  fontSize: 48,
-                  fontWeight: FontWeight.w900,
-                  color: isDark ? Colors.white : const Color(0xFF0F172A),
-                  letterSpacing: -1.5,
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Text(
+                        latest.nilai.toStringAsFixed(0),
+                        style: TextStyle(
+                          fontSize: 48,
+                          fontWeight: FontWeight.w900,
+                          color:
+                              isDark ? Colors.white : const Color(0xFF0F172A),
+                          letterSpacing: -1.5,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'mg/dL',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: statusColor,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(width: 8),
-              Text(
-                'mg/dL',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: statusColor,
-                ),
-              ),
-              const Spacer(),
+              const SizedBox(width: 12),
               // Icon status lingkaran
               Container(
                 width: 48,
@@ -306,7 +442,7 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  latest.saranSingkat,
+                  _saranSingkat(latest, isEn),
                   style: TextStyle(
                     fontSize: 13,
                     height: 1.45,
@@ -340,7 +476,10 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
           const Icon(Icons.bloodtype_outlined, size: 44, color: AppColors.accent),
           const SizedBox(height: 12),
           Text(
-            'Belum Ada Catatan Gula Darah',
+            context.trPair(
+              'Belum Ada Catatan Gula Darah',
+              'No Blood Glucose Records Yet',
+            ),
             style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w800,
@@ -349,7 +488,10 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            'Mulai catat angka hasil tes gula darah puasa atau setelah makan untuk melihat analisis & grafik tren.',
+            context.trPair(
+              'Mulai catat angka hasil tes gula darah puasa atau setelah makan untuk melihat analisis & grafik tren.',
+              'Start logging fasting or post-meal blood glucose readings to view trend charts & analysis.',
+            ),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 13,
@@ -368,8 +510,9 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
             ),
             icon: const Icon(Icons.add_rounded),
-            label: const Text('Input Angka Sekarang',
-                style: TextStyle(fontWeight: FontWeight.w700)),
+            label: Text(
+                context.trPair('Input Angka Sekarang', 'Log Reading Now'),
+                style: const TextStyle(fontWeight: FontWeight.w700)),
             onPressed: () => _bukaModalInputAngka(context),
           ),
         ],
@@ -390,13 +533,13 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
         // Rata-rata 7 Hari
         Expanded(
           child: _MetricTile(
-            label: 'Rata-rata',
+            label: context.trPair('Rata-rata', 'Average'),
             value: provider.rataRataTotal > 0
                 ? provider.rataRataTotal.toStringAsFixed(0)
                 : '-',
             unit: 'mg/dL',
             icon: Icons.show_chart_rounded,
-            color: const Color(0xFF3B82F6),
+            color: AppColors.primary,
             isDark: isDark,
           ),
         ),
@@ -416,7 +559,7 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
         // Min - Max
         Expanded(
           child: _MetricTile(
-            label: 'Rentang Min-Max',
+            label: context.trPair('Rentang Min-Max', 'Min-Max Range'),
             value: provider.nilaiTertinggi > 0
                 ? '${provider.nilaiTerendah.toStringAsFixed(0)}-${provider.nilaiTertinggi.toStringAsFixed(0)}'
                 : '-',
@@ -462,15 +605,22 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header Grafik + Filter Periode
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          // Header Grafik + Filter Periode (Wrap responsif agar tidak overflow)
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 10,
             children: [
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Tren Fluktuasi Gula Darah',
+                    context.trPair(
+                      'Tren Fluktuasi Gula Darah',
+                      'Blood Glucose Trend',
+                    ),
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
@@ -479,10 +629,13 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Zona Hijau: Target Normal (70 - 140 mg/dL)',
-                    style: TextStyle(
+                    context.trPair(
+                      'Zona Hijau: Target Normal (70 - 140 mg/dL)',
+                      'Green Zone: Normal Target (70 - 140 mg/dL)',
+                    ),
+                    style: const TextStyle(
                       fontSize: 11.5,
-                      color: const Color(0xFF10B981),
+                      color: Color(0xFF10B981),
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -498,16 +651,17 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
                 ),
                 padding: const EdgeInsets.all(3),
                 child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     _PeriodFilterButton(
-                      label: '7 Hari',
+                      label: context.trPair('7 Hari', '7 Days'),
                       isActive: _rentangHari == 7,
                       isDark: isDark,
                       primary: primary,
                       onTap: () => setState(() => _rentangHari = 7),
                     ),
                     _PeriodFilterButton(
-                      label: '30 Hari',
+                      label: context.trPair('30 Hari', '30 Days'),
                       isActive: _rentangHari == 30,
                       isDark: isDark,
                       primary: primary,
@@ -527,7 +681,10 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
             child: listData.isEmpty
                 ? Center(
                     child: Text(
-                      'Belum cukup data untuk rentang waktu ini',
+                      context.trPair(
+                        'Belum cukup data untuk rentang waktu ini',
+                        'Not enough data for this time range',
+                      ),
                       style: TextStyle(
                         fontSize: 13,
                         color:
@@ -535,7 +692,7 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
                       ),
                     ),
                   )
-                : _buildLineChart(listData, isDark, primary),
+                : _buildLineChart(listData, isDark, primary, context.isEn),
           ),
 
           const SizedBox(height: 14),
@@ -546,13 +703,17 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
             runSpacing: 6,
             children: [
               _LegendItem(
-                  color: const Color(0xFF10B981), label: 'Normal (<140)'),
+                  color: const Color(0xFF10B981),
+                  label: context.trPair('Normal (<140)', 'Normal (<140)')),
               _LegendItem(
-                  color: const Color(0xFFF59E0B), label: 'Waspada (140-199)'),
+                  color: const Color(0xFFF59E0B),
+                  label: context.trPair('Waspada (140-199)', 'Caution (140-199)')),
               _LegendItem(
-                  color: const Color(0xFFEF4444), label: 'Tinggi (≥200)'),
+                  color: const Color(0xFFEF4444),
+                  label: context.trPair('Tinggi (≥200)', 'High (≥200)')),
               _LegendItem(
-                  color: const Color(0xFF0284C7), label: 'Rendah (<70)'),
+                  color: AppColors.primary,
+                  label: context.trPair('Rendah (<70)', 'Low (<70)')),
             ],
           ),
         ],
@@ -564,6 +725,7 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
     List<CatatanGulaDarah> dataList,
     bool isDark,
     Color primary,
+    bool isEn,
   ) {
     final spots = <FlSpot>[];
     for (int i = 0; i < dataList.length; i++) {
@@ -577,149 +739,204 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
       if (it.nilai > maxY) maxY = (it.nilai + 20);
     }
 
-    return LineChart(
-      LineChartData(
-        minY: minY,
-        maxY: maxY,
-        minX: 0,
-        maxX: (dataList.length - 1).toDouble().clamp(1.0, 100.0),
-        gridData: FlGridData(
-          show: true,
-          drawVerticalLine: false,
-          horizontalInterval: 40,
-          getDrawingHorizontalLine: (val) {
-            // Garis batas target normal 70 dan 140
-            if (val == 70 || val == 140) {
-              return FlLine(
-                color: const Color(0xFF10B981).withValues(alpha: 0.35),
-                strokeWidth: 1.5,
-                dashArray: [5, 4],
-              );
-            }
-            return FlLine(
-              color: isDark
-                  ? Colors.white.withValues(alpha: 0.06)
-                  : Colors.grey.withValues(alpha: 0.15),
-              strokeWidth: 1,
-            );
-          },
-        ),
-        titlesData: FlTitlesData(
-          leftTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 34,
-              interval: 50,
-              getTitlesWidget: (value, meta) {
-                return Text(
-                  value.toInt().toString(),
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                    color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
-                  ),
-                );
-              },
-            ),
-          ),
-          bottomTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 22,
-              interval: (dataList.length / 4).clamp(1.0, 10.0),
-              getTitlesWidget: (value, meta) {
-                final idx = value.toInt();
-                if (idx < 0 || idx >= dataList.length) return const SizedBox();
-                final dt = dataList[idx].waktu;
-                return Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    DateFormat('d/M').format(dt),
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
+    final dataLen = dataList.length;
+    final int xStride = dataLen <= 4 ? 1 : ((dataLen + 3) ~/ 4);
+    final double alignedMinY = ((minY / 50).floor() * 50).toDouble();
+    final double alignedMaxY = (((maxY / 50).ceil()) * 50).toDouble().clamp(150.0, 600.0);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final double adaptiveHeight = constraints.maxWidth < 340 ? 185 : 210;
+        return SizedBox(
+          height: adaptiveHeight,
+          child: LineChart(
+            LineChartData(
+              minY: alignedMinY,
+              maxY: alignedMaxY,
+              minX: 0,
+              maxX: (dataLen - 1).toDouble().clamp(1.0, 100.0),
+              clipData: const FlClipData.all(),
+              extraLinesData: ExtraLinesData(
+                horizontalLines: [
+                  if (70 >= alignedMinY && 70 <= alignedMaxY)
+                    HorizontalLine(
+                      y: 70,
+                      color: const Color(0xFF10B981).withValues(alpha: 0.4),
+                      strokeWidth: 1.5,
+                      dashArray: [5, 4],
                     ),
-                  ),
-                );
-              },
-            ),
-          ),
-          rightTitles:
-              const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          topTitles:
-              const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-        ),
-        borderData: FlBorderData(show: false),
-        lineTouchData: LineTouchData(
-          touchTooltipData: LineTouchTooltipData(
-            getTooltipColor: (_) =>
-                isDark ? const Color(0xFF334155) : const Color(0xFF0F172A),
-            tooltipBorder: BorderSide(
-              color: primary.withValues(alpha: 0.3),
-            ),
-            getTooltipItems: (touchedSpots) {
-              return touchedSpots.map((spot) {
-                final idx = spot.spotIndex;
-                if (idx < 0 || idx >= dataList.length) return null;
-                final item = dataList[idx];
-                final dateStr =
-                    DateFormat('d MMM HH:mm', 'id_ID').format(item.waktu);
-                return LineTooltipItem(
-                  '${item.kondisi.shortLabel}: ${spot.y.toStringAsFixed(0)} mg/dL\n',
-                  TextStyle(
-                    color: item.status.warna,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13,
-                  ),
-                  children: [
-                    TextSpan(
-                      text: '$dateStr • ${item.status.label}',
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontWeight: FontWeight.w500,
-                        fontSize: 11,
-                      ),
+                  if (140 >= alignedMinY && 140 <= alignedMaxY)
+                    HorizontalLine(
+                      y: 140,
+                      color: const Color(0xFF10B981).withValues(alpha: 0.4),
+                      strokeWidth: 1.5,
+                      dashArray: [5, 4],
                     ),
-                  ],
-                );
-              }).toList();
-            },
-          ),
-        ),
-        lineBarsData: [
-          LineChartBarData(
-            spots: spots,
-            isCurved: true,
-            curveSmoothness: 0.3,
-            color: primary,
-            barWidth: 3,
-            isStrokeCapRound: true,
-            dotData: FlDotData(
-              show: true,
-              getDotPainter: (spot, percent, barData, index) {
-                final item = dataList[index];
-                return FlDotCirclePainter(
-                  radius: 4.5,
-                  color: item.status.warna,
-                  strokeWidth: 2,
-                  strokeColor: isDark ? const Color(0xFF1E293B) : Colors.white,
-                );
-              },
-            ),
-            belowBarData: BarAreaData(
-              show: true,
-              gradient: LinearGradient(
-                colors: [
-                  primary.withValues(alpha: 0.25),
-                  primary.withValues(alpha: 0.0),
                 ],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
               ),
+              gridData: FlGridData(
+                show: true,
+                drawVerticalLine: false,
+                horizontalInterval: 50,
+                getDrawingHorizontalLine: (val) => FlLine(
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.06)
+                      : Colors.grey.withValues(alpha: 0.15),
+                  strokeWidth: 1,
+                ),
+              ),
+              titlesData: FlTitlesData(
+                leftTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 38,
+                    interval: 50,
+                    getTitlesWidget: (value, meta) {
+                      if (value < meta.min || value > meta.max) {
+                        return const SizedBox.shrink();
+                      }
+                      return SideTitleWidget(
+                        axisSide: meta.axisSide,
+                        space: 6,
+                        child: Text(
+                          value.toInt().toString(),
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: isDark
+                                ? Colors.white38
+                                : const Color(0xFF94A3B8),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                bottomTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 26,
+                    interval: 1,
+                    getTitlesWidget: (value, meta) {
+                      if ((value - value.roundToDouble()).abs() > 0.01) {
+                        return const SizedBox.shrink();
+                      }
+                      final idx = value.round();
+                      if (idx < 0 || idx >= dataLen) {
+                        return const SizedBox.shrink();
+                      }
+                      final isFirst = idx == 0;
+                      final isLast = idx == dataLen - 1;
+                      final isStride = idx % xStride == 0;
+                      final minGap = xStride <= 1 ? 0 : (xStride + 1) ~/ 2;
+                      final tooCloseToLast =
+                          !isLast && (dataLen - 1 - idx) < minGap;
+                      if (!isFirst && (!isStride || tooCloseToLast) && !isLast) {
+                        return const SizedBox.shrink();
+                      }
+                      final dt = dataList[idx].waktu;
+                      return SideTitleWidget(
+                        axisSide: meta.axisSide,
+                        space: 6,
+                        child: Text(
+                          DateFormat('d/M').format(dt),
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: isDark
+                                ? Colors.white38
+                                : const Color(0xFF94A3B8),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                rightTitles:
+                    const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                topTitles:
+                    const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+              ),
+              borderData: FlBorderData(show: false),
+              lineTouchData: LineTouchData(
+                touchTooltipData: LineTouchTooltipData(
+                  fitInsideHorizontally: true,
+                  fitInsideVertically: true,
+                  getTooltipColor: (_) => isDark
+                      ? const Color(0xFF334155)
+                      : const Color(0xFF0F172A),
+                  tooltipBorder: BorderSide(
+                    color: primary.withValues(alpha: 0.3),
+                  ),
+                  getTooltipItems: (touchedSpots) {
+                    return touchedSpots.map((spot) {
+                      final idx = spot.spotIndex;
+                      if (idx < 0 || idx >= dataList.length) return null;
+                      final item = dataList[idx];
+                      final dateStr =
+                          DateFormat('d MMM HH:mm', isEn ? 'en_US' : 'id_ID')
+                              .format(item.waktu);
+                      return LineTooltipItem(
+                        '${_kondisiShortLabel(item.kondisi, isEn)}: ${spot.y.toStringAsFixed(0)} mg/dL\n',
+                        TextStyle(
+                          color: item.status.warna,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13,
+                        ),
+                        children: [
+                          TextSpan(
+                            text:
+                                '$dateStr • ${_statusLabel(item.status, isEn)}',
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontWeight: FontWeight.w500,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      );
+                    }).toList();
+                  },
+                ),
+              ),
+              lineBarsData: [
+                LineChartBarData(
+                  spots: spots,
+                  isCurved: true,
+                  preventCurveOverShooting: true,
+                  curveSmoothness: 0.3,
+                  color: primary,
+                  barWidth: 3,
+                  isStrokeCapRound: true,
+                  dotData: FlDotData(
+                    show: true,
+                    getDotPainter: (spot, percent, barData, index) {
+                      final item = dataList[index];
+                      return FlDotCirclePainter(
+                        radius: 4.5,
+                        color: item.status.warna,
+                        strokeWidth: 2,
+                        strokeColor:
+                            isDark ? const Color(0xFF1E293B) : Colors.white,
+                      );
+                    },
+                  ),
+                  belowBarData: BarAreaData(
+                    show: true,
+                    gradient: LinearGradient(
+                      colors: [
+                        primary.withValues(alpha: 0.25),
+                        primary.withValues(alpha: 0.0),
+                      ],
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -730,6 +947,7 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
     bool isDark,
     Color primary,
   ) {
+    final isEn = context.isEn;
     return Container(
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
@@ -753,7 +971,10 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
             child: Icon(Icons.biotech_outlined, size: 20, color: primary),
           ),
           title: Text(
-            'Faktor yang Memengaruhi Gula Darah',
+            context.trPair(
+              'Faktor yang Memengaruhi Gula Darah',
+              'Factors Affecting Blood Glucose',
+            ),
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w800,
@@ -761,7 +982,10 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
             ),
           ),
           subtitle: Text(
-            'Pelajari pengaruh makanan, olahraga, tidur & stres',
+            context.trPair(
+              'Pelajari pengaruh makanan, olahraga, tidur & stres',
+              'Learn how food, exercise, sleep & stress affect glucose',
+            ),
             style: TextStyle(
               fontSize: 12,
               color: isDark ? Colors.white54 : const Color(0xFF64748B),
@@ -795,17 +1019,19 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
                             children: [
                               Row(
                                 children: [
-                                  Text(
-                                    item.label,
-                                    style: TextStyle(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: isDark
-                                          ? Colors.white
-                                          : const Color(0xFF0F172A),
+                                  Expanded(
+                                    child: Text(
+                                      _faktorLabel(item, isEn),
+                                      style: TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: isDark
+                                            ? Colors.white
+                                            : const Color(0xFF0F172A),
+                                      ),
                                     ),
                                   ),
-                                  const Spacer(),
+                                  const SizedBox(width: 8),
                                   Container(
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 6, vertical: 2),
@@ -819,8 +1045,14 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
                                     ),
                                     child: Text(
                                       item.isPenaik
-                                          ? 'Menaikkan Glukosa'
-                                          : 'Menurunkan/Stabil',
+                                          ? context.trPair(
+                                              'Menaikkan Glukosa',
+                                              'Raises Glucose',
+                                            )
+                                          : context.trPair(
+                                              'Menurunkan/Stabil',
+                                              'Lowers / Stabilizes',
+                                            ),
                                       style: TextStyle(
                                         fontSize: 10,
                                         fontWeight: FontWeight.w700,
@@ -834,7 +1066,7 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                item.deskripsi,
+                                _faktorDeskripsi(item, isEn),
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: isDark
@@ -915,7 +1147,10 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Analisis korelasi angka glukosa & gaya hidup',
+                      context.trPair(
+                        'Analisis korelasi angka glukosa & gaya hidup',
+                        'Analyze correlations between glucose & lifestyle',
+                      ),
                       style: TextStyle(
                         fontSize: 12,
                         color:
@@ -954,8 +1189,14 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
                   : const Icon(Icons.auto_awesome_rounded, size: 18),
               label: Text(
                 provider.isAiAnalyzing
-                    ? 'Nubi sedang menganalisis...'
-                    : 'Analisis Pola Glukosa AI',
+                    ? context.trPair(
+                        'Nubi sedang menganalisis...',
+                        'Nubi is analyzing...',
+                      )
+                    : context.trPair(
+                        'Analisis Pola Glukosa AI',
+                        'Analyze Glucose Patterns with AI',
+                      ),
                 style: const TextStyle(
                     fontWeight: FontWeight.w800, fontSize: 13.5),
               ),
@@ -966,10 +1207,12 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
                           await provider.generateAiAnalysis(userName: userName);
                       if (context.mounted && res.isNotEmpty) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content:
-                                Text('Analisis Nubi AI berhasil diperbarui!'),
-                            duration: Duration(seconds: 2),
+                          SnackBar(
+                            content: Text(trPair(
+                              'Analisis Nubi AI berhasil diperbarui!',
+                              'Nubi AI analysis updated successfully!',
+                            )),
+                            duration: const Duration(seconds: 2),
                           ),
                         );
                       }
@@ -1001,7 +1244,10 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
                           size: 18, color: Color(0xFFF59E0B)),
                       const SizedBox(width: 6),
                       Text(
-                        'Hasil Analisis & Rekomendasi Nubi',
+                        context.trPair(
+                          'Hasil Analisis & Rekomendasi Nubi',
+                          'Nubi Analysis & Recommendations',
+                        ),
                         style: TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w800,
@@ -1046,7 +1292,7 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Riwayat Pencatatan',
+              context.trPair('Riwayat Pencatatan', 'Measurement History'),
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w800,
@@ -1054,7 +1300,10 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
               ),
             ),
             Text(
-              '${provider.daftarCatatan.length} Catatan',
+              context.trPair(
+                '${provider.daftarCatatan.length} Catatan',
+                '${provider.daftarCatatan.length} Records',
+              ),
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
@@ -1070,7 +1319,7 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
           child: Row(
             children: [
               _FilterChipItem(
-                label: 'Semua',
+                label: context.trPair('Semua', 'All'),
                 isSelected: _filterKondisi == null,
                 onTap: () => setState(() => _filterKondisi = null),
                 isDark: isDark,
@@ -1078,7 +1327,7 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
               ),
               const SizedBox(width: 8),
               _FilterChipItem(
-                label: '🌅 Puasa (GDP)',
+                label: context.trPair('🌅 Puasa (GDP)', '🌅 Fasting (FBG)'),
                 isSelected: _filterKondisi == KondisiPengukuran.puasa,
                 onTap: () =>
                     setState(() => _filterKondisi = KondisiPengukuran.puasa),
@@ -1087,7 +1336,10 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
               ),
               const SizedBox(width: 8),
               _FilterChipItem(
-                label: '🍱 Setelah Makan (GD2PP)',
+                label: context.trPair(
+                  '🍱 Setelah Makan (GD2PP)',
+                  '🍱 After Meal (2h PP)',
+                ),
                 isSelected: _filterKondisi == KondisiPengukuran.setelahMakan,
                 onTap: () => setState(
                     () => _filterKondisi = KondisiPengukuran.setelahMakan),
@@ -1096,7 +1348,7 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
               ),
               const SizedBox(width: 8),
               _FilterChipItem(
-                label: 'Sebelum Makan',
+                label: context.trPair('Sebelum Makan', 'Before Meal'),
                 isSelected: _filterKondisi == KondisiPengukuran.sebelumMakan,
                 onTap: () => setState(
                     () => _filterKondisi = KondisiPengukuran.sebelumMakan),
@@ -1105,7 +1357,7 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
               ),
               const SizedBox(width: 8),
               _FilterChipItem(
-                label: '🌙 Sebelum Tidur',
+                label: context.trPair('🌙 Sebelum Tidur', '🌙 Bedtime'),
                 isSelected: _filterKondisi == KondisiPengukuran.sebelumTidur,
                 onTap: () => setState(
                     () => _filterKondisi = KondisiPengukuran.sebelumTidur),
@@ -1114,7 +1366,7 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
               ),
               const SizedBox(width: 8),
               _FilterChipItem(
-                label: 'Sewaktu (GDS)',
+                label: context.trPair('Sewaktu (GDS)', 'Random (RBG)'),
                 isSelected: _filterKondisi == KondisiPengukuran.sewaktu,
                 onTap: () =>
                     setState(() => _filterKondisi = KondisiPengukuran.sewaktu),
@@ -1136,8 +1388,10 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
     BloodGlucoseProvider provider,
     bool isDark,
   ) {
+    final isEn = context.isEn;
     final statusColor = item.status.warna;
-    final timeStr = DateFormat('d MMM yyyy, HH:mm', 'id_ID').format(item.waktu);
+    final timeStr = DateFormat('d MMM yyyy, HH:mm', isEn ? 'en_US' : 'id_ID')
+        .format(item.waktu);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -1175,7 +1429,7 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
               const SizedBox(width: 8),
               // Kondisi
               Text(
-                '${item.kondisi.iconEmoji} ${item.kondisi.label}',
+                '${item.kondisi.iconEmoji} ${_kondisiLabel(item.kondisi, isEn)}',
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
@@ -1191,7 +1445,7 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  item.status.label,
+                  _statusLabel(item.status, isEn),
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
@@ -1213,15 +1467,15 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
                   }
                 },
                 itemBuilder: (_) => [
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'hapus',
                     child: Row(
                       children: [
-                        Icon(Icons.delete_outline_rounded,
+                        const Icon(Icons.delete_outline_rounded,
                             color: Colors.red, size: 18),
-                        SizedBox(width: 8),
-                        Text('Hapus Catatan',
-                            style: TextStyle(color: Colors.red, fontSize: 13)),
+                        const SizedBox(width: 8),
+                        Text(trPair('Hapus Catatan', 'Delete Record'),
+                            style: const TextStyle(color: Colors.red, fontSize: 13)),
                       ],
                     ),
                   ),
@@ -1283,7 +1537,7 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
-                    '${f?.emoji ?? "📌"} ${f?.label ?? key}',
+                    '${f?.emoji ?? "📌"} ${f != null ? _faktorLabel(f, isEn) : key}',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
@@ -1299,7 +1553,10 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
           if (item.catatan != null && item.catatan!.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
-              'Catatan: "${item.catatan}"',
+              context.trPair(
+                'Catatan: "${item.catatan}"',
+                'Note: "${item.catatan}"',
+              ),
               style: TextStyle(
                 fontSize: 12,
                 fontStyle: FontStyle.italic,
@@ -1312,7 +1569,7 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
     );
   }
 
-  Widget _buildEmptyHistory(bool isDark) {
+  Widget _buildEmptyHistory(BuildContext context, bool isDark) {
     return Container(
       padding: const EdgeInsets.all(32),
       child: Center(
@@ -1323,7 +1580,10 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
                 color: isDark ? Colors.white24 : const Color(0xFFCBD5E1)),
             const SizedBox(height: 8),
             Text(
-              'Tidak ada catatan untuk filter ini',
+              context.trPair(
+                'Tidak ada catatan untuk filter ini',
+                'No records for this filter',
+              ),
               style: TextStyle(
                 fontSize: 13.5,
                 color: isDark ? Colors.white54 : const Color(0xFF94A3B8),
@@ -1353,17 +1613,21 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
     CatatanGulaDarah item,
     BloodGlucoseProvider provider,
   ) {
+    final kondisiText = _kondisiLabel(item.kondisi, AppL10n.isEnglish);
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Hapus Catatan?'),
+        title: Text(trPair('Hapus Catatan?', 'Delete Record?')),
         content: Text(
-          'Apakah Anda yakin ingin menghapus catatan ${item.kondisi.label} (${item.nilai.toStringAsFixed(0)} mg/dL)?',
+          trPair(
+            'Apakah Anda yakin ingin menghapus catatan $kondisiText (${item.nilai.toStringAsFixed(0)} mg/dL)?',
+            'Are you sure you want to delete this $kondisiText record (${item.nilai.toStringAsFixed(0)} mg/dL)?',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal'),
+            child: Text(trPair('Batal', 'Cancel')),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -1374,7 +1638,7 @@ class _BloodGlucoseScreenState extends State<BloodGlucoseScreen> {
               provider.hapusCatatan(item.id);
               Navigator.pop(ctx);
             },
-            child: const Text('Hapus'),
+            child: Text(trPair('Hapus', 'Delete')),
           ),
         ],
       ),
@@ -1415,11 +1679,66 @@ class _ModalInputAngkaSheetState extends State<_ModalInputAngkaSheet> {
     setState(() {});
   }
 
+  String _kondisiLabelModal(KondisiPengukuran k, bool isEn) {
+    if (!isEn) return k.label;
+    switch (k) {
+      case KondisiPengukuran.puasa:
+        return 'Fasting (FBG)';
+      case KondisiPengukuran.sebelumMakan:
+        return 'Before Meal';
+      case KondisiPengukuran.setelahMakan:
+        return 'After Meal (2h PP)';
+      case KondisiPengukuran.sebelumTidur:
+        return 'Bedtime';
+      case KondisiPengukuran.sewaktu:
+        return 'Random (RBG)';
+    }
+  }
+
+  String _statusLabelModal(StatusGulaDarah s, bool isEn) {
+    if (!isEn) return s.label;
+    switch (s) {
+      case StatusGulaDarah.hipoglikemia:
+        return 'Hypoglycemia (Low)';
+      case StatusGulaDarah.normal:
+        return 'Normal (Optimal)';
+      case StatusGulaDarah.prediabetes:
+        return 'Caution (Prediabetes)';
+      case StatusGulaDarah.tinggi:
+        return 'High (Hyperglycemia)';
+      case StatusGulaDarah.sangatTinggi:
+        return 'Very High (Critical)';
+    }
+  }
+
+  String _faktorLabelModal(FaktorPengaruhItem f, bool isEn) {
+    if (!isEn) return f.label;
+    switch (f.key) {
+      case 'karbo_tinggi':
+        return 'High Carbs / Sweets';
+      case 'jalan_kaki':
+        return 'Light Walk / Exercise';
+      case 'kurang_tidur':
+        return 'Poor Sleep / Late Night';
+      case 'stres':
+        return 'Stress / Mental Load';
+      case 'minum_obat':
+        return 'Medication / Insulin';
+      case 'dehidrasi':
+        return 'Low Water Intake';
+      case 'sedang_sakit':
+        return 'Fever / Feeling Unwell';
+      default:
+        return f.label;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final primary = theme.colorScheme.primary;
+    final isEn = context.isEn;
     final currentStatus =
         CatatanGulaDarah.evaluasiStatus(_currentNilai, _kondisi);
 
@@ -1460,7 +1779,10 @@ class _ModalInputAngkaSheetState extends State<_ModalInputAngkaSheet> {
                 const Icon(Icons.bloodtype_outlined, size: 22, color: AppColors.accent),
                 const SizedBox(width: 8),
                 Text(
-                  'Catat Kadar Gula Darah',
+                  context.trPair(
+                    'Catat Kadar Gula Darah',
+                    'Log Blood Glucose',
+                  ),
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
@@ -1473,7 +1795,10 @@ class _ModalInputAngkaSheetState extends State<_ModalInputAngkaSheet> {
 
             // ── 1. Pilih Kondisi Pengukuran ────────────────────────────────
             Text(
-              'Kondisi Saat Pengukuran:',
+              context.trPair(
+                'Kondisi Saat Pengukuran:',
+                'Measurement Condition:',
+              ),
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
@@ -1489,7 +1814,7 @@ class _ModalInputAngkaSheetState extends State<_ModalInputAngkaSheet> {
                   return Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: ChoiceChip(
-                      label: Text('${k.iconEmoji} ${k.label}'),
+                      label: Text('${k.iconEmoji} ${_kondisiLabelModal(k, isEn)}'),
                       selected: isSelected,
                       selectedColor: primary,
                       labelStyle: TextStyle(
@@ -1514,7 +1839,10 @@ class _ModalInputAngkaSheetState extends State<_ModalInputAngkaSheet> {
 
             // ── 2. Input Angka & Stepper Cepat ─────────────────────────────
             Text(
-              'Hasil Pengukuran (mg/dL):',
+              context.trPair(
+                'Hasil Pengukuran (mg/dL):',
+                'Measurement Result (mg/dL):',
+              ),
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
@@ -1620,7 +1948,7 @@ class _ModalInputAngkaSheetState extends State<_ModalInputAngkaSheet> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Status: ${currentStatus.label}',
+                      'Status: ${_statusLabelModal(currentStatus, isEn)}',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
@@ -1636,7 +1964,10 @@ class _ModalInputAngkaSheetState extends State<_ModalInputAngkaSheet> {
 
             // ── 3. Faktor Pengaruh Yang Dialami ────────────────────────────
             Text(
-              'Faktor yang Sedang Memengaruhi (Opsional):',
+              context.trPair(
+                'Faktor yang Sedang Memengaruhi (Opsional):',
+                'Contributing Factors (Optional):',
+              ),
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
@@ -1650,7 +1981,7 @@ class _ModalInputAngkaSheetState extends State<_ModalInputAngkaSheet> {
               children: FaktorPengaruhItem.daftarPilihan.map((item) {
                 final isSelected = _faktorTerpilih.contains(item.key);
                 return FilterChip(
-                  label: Text('${item.emoji} ${item.label}'),
+                  label: Text('${item.emoji} ${_faktorLabelModal(item, isEn)}'),
                   selected: isSelected,
                   selectedColor: primary.withValues(alpha: 0.2),
                   checkmarkColor: primary,
@@ -1680,7 +2011,10 @@ class _ModalInputAngkaSheetState extends State<_ModalInputAngkaSheet> {
             TextField(
               controller: _catatanCtrl,
               decoration: InputDecoration(
-                labelText: 'Catatan tambahan (misal: habis makan soto)',
+                labelText: context.trPair(
+                  'Catatan tambahan (misal: habis makan soto)',
+                  'Additional note (e.g. after lunch)',
+                ),
                 labelStyle: const TextStyle(fontSize: 12.5),
                 prefixIcon: const Icon(Icons.note_alt_outlined, size: 18),
                 filled: true,
@@ -1711,6 +2045,8 @@ class _ModalInputAngkaSheetState extends State<_ModalInputAngkaSheet> {
                   final val = _currentNilai;
                   if (val <= 0) return;
 
+                  final nav = Navigator.of(context);
+                  final messenger = ScaffoldMessenger.of(context);
                   final provider = context.read<BloodGlucoseProvider>();
                   await provider.tambahCatatan(
                     nilai: val,
@@ -1721,11 +2057,16 @@ class _ModalInputAngkaSheetState extends State<_ModalInputAngkaSheet> {
                   );
 
                   if (mounted) {
-                    Navigator.pop(context);
-                    ScaffoldMessenger.of(context).showSnackBar(
+                    final kondLabel =
+                        _kondisiLabelModal(_kondisi, AppL10n.isEnglish);
+                    nav.pop();
+                    messenger.showSnackBar(
                       SnackBar(
                         content: Text(
-                          'Catatan ${_kondisi.label} (${val.toStringAsFixed(0)} mg/dL) berhasil disimpan!',
+                          trPair(
+                            'Catatan $kondLabel (${val.toStringAsFixed(0)} mg/dL) berhasil disimpan!',
+                            '$kondLabel record (${val.toStringAsFixed(0)} mg/dL) saved successfully!',
+                          ),
                         ),
                         backgroundColor: currentStatus.warna,
                         duration: const Duration(seconds: 2),
@@ -1733,9 +2074,9 @@ class _ModalInputAngkaSheetState extends State<_ModalInputAngkaSheet> {
                     );
                   }
                 },
-                child: const Text(
-                  'Simpan Catatan',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                child: Text(
+                  context.trPair('Simpan Catatan', 'Save Record'),
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
                 ),
               ),
             ),

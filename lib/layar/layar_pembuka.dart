@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../inti/tema/design_tokens.dart';
 import '../inti/layanan/layanan_notifikasi.dart';
+import '../inti/l10n/app_l10n.dart';
 
 /// Splash screen dengan animasi yang sesuai spesifikasi:
 /// - Logo: 96x96 dp (AppTypography.logoSplashWidth/Height)
@@ -42,14 +43,14 @@ class _SplashScreenState extends State<SplashScreen>
     // - Total duration 2800ms untuk transisi ke halaman berikutnya
     _controller = AnimationController(
       vsync: this,
-      duration: AppTokens.microAnim * 10, // 1500ms total untuk keseluruhan animasi
+      duration: AppTokens.entranceAnim * 2, // 640ms calm entrance
     );
 
-    // Scale: logo membesar dari 0 ke 1 dengan elasticOut
-    _scaleAnim = Tween<double>(begin: 0.0, end: 1.0).animate(
+    // Scale: decelerate curve halus (tanpa bounce/elastic)
+    _scaleAnim = Tween<double>(begin: 0.92, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.0, 0.6, curve: Curves.elasticOut),
+        curve: const Interval(0.0, 0.7, curve: AppTokens.easeEnter),
       ),
     );
 
@@ -57,7 +58,7 @@ class _SplashScreenState extends State<SplashScreen>
     _opacityAnim = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.0, 0.5, curve: Curves.easeIn),
+        curve: const Interval(0.0, 0.6, curve: AppTokens.easeEnter),
       ),
     );
 
@@ -65,7 +66,7 @@ class _SplashScreenState extends State<SplashScreen>
     _taglineAnim = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.6, 1.0, curve: Curves.easeIn),
+        curve: const Interval(0.55, 1.0, curve: AppTokens.easeEnter),
       ),
     );
 
@@ -152,34 +153,7 @@ class _SplashScreenState extends State<SplashScreen>
         builder: (context, child) {
           return Stack(
             children: [
-              // Background gradient lembut
-              Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      theme.colorScheme.primaryContainer.withValues(alpha: 0.4),
-                      theme.scaffoldBackgroundColor,
-                      theme.scaffoldBackgroundColor,
-                    ],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
-                ),
-              ),
-              // Decorative circle (aman di kanan atas, di luar gesture boundary)
-              Positioned(
-                top: -80,
-                right: -60,
-                child: Container(
-                  width: 250,
-                  height: 250,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: theme.colorScheme.primary.withValues(alpha: 0.05),
-                  ),
-                ),
-              ),
-
+              Container(color: theme.scaffoldBackgroundColor),
               // Logo — BRIN kemudian SEHATI-AI
               Center(
                 child: Column(
@@ -193,10 +167,10 @@ class _SplashScreenState extends State<SplashScreen>
                         child: Column(
                           children: [
                             AnimatedSwitcher(
-                              duration: AppTokens.microAnim * 4, // 600ms
+                              duration: AppTokens.smallAnim * 2,
                               child: _showBrin
                                   ? Image.asset(
-                                      'assets/images/logo BRIN.png',
+                                      'assets/images/logo_brin.webp',
                                       key: const ValueKey('brin'),
                                       width: 140,
                                       height: 80,
@@ -207,18 +181,14 @@ class _SplashScreenState extends State<SplashScreen>
                                       width: AppTypography.logoSplashWidth,
                                       height: AppTypography.logoSplashHeight,
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFF0F52BA),
+                                        color: AppColors.primary,
                                         borderRadius: BorderRadius.circular(
-                                          ComponentSpec.cardRadius,
+                                          AppTokens.radiusMd,
                                         ),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: const Color(0xFF0F52BA)
-                                                .withValues(alpha: 0.35),
-                                            blurRadius: 24,
-                                            offset: const Offset(0, 8),
-                                          ),
-                                        ],
+                                        border: Border.all(
+                                          color: AppColors.borderColor(context),
+                                        ),
+                                        boxShadow: AppColors.subtleShadow(context),
                                       ),
                                       child: ClipRRect(
                                         borderRadius:
@@ -269,7 +239,7 @@ class _SplashScreenState extends State<SplashScreen>
                                                   AppTypography.logoTextSize,
                                               fontWeight:
                                                   AppTypography.logoTextWeight,
-                                              color: Color(0xFF0F52BA),
+                                              color: AppColors.primary,
                                               letterSpacing:
                                                   AppTypography.logoTextLetterSpacing,
                                             ),
@@ -287,36 +257,34 @@ class _SplashScreenState extends State<SplashScreen>
                     Opacity(
                       opacity: _taglineAnim.value,
                       child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 500),
+                        duration: AppTokens.modalAnim,
                         child: _showBrin
                             ? Column(
                                 key: const ValueKey('brin_text'),
                                 children: [
-                                  const Text(
-                                    'KOLABORASI RISET & INOVASI',
-                                    style: TextStyle(
+                                  Text(
+                                    context.trPair(
+                                      'Kolaborasi Riset & Inovasi',
+                                      'Research & Innovation Collaboration',
+                                    ),
+                                    style: const TextStyle(
                                       fontFamily: 'Poppins',
                                       fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 1.5,
-                                      color: Color(0xFF0F52BA),
+                                      fontWeight: FontWeight.w600,
+                                      letterSpacing: 0.4,
+                                      color: AppColors.primary,
                                     ),
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
-                                    'BADAN RISET',
-                                    style: theme.textTheme.titleMedium?.copyWith(
-                                      fontFamily: 'Poppins',
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 1.0,
+                                    context.trPair(
+                                      'Badan Riset dan Inovasi Nasional',
+                                      'National Research and Innovation Agency',
                                     ),
-                                  ),
-                                  Text(
-                                    'DAN INOVASI NASIONAL',
+                                    textAlign: TextAlign.center,
                                     style: theme.textTheme.titleMedium?.copyWith(
                                       fontFamily: 'Poppins',
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 1.0,
+                                      fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                 ],
@@ -325,14 +293,20 @@ class _SplashScreenState extends State<SplashScreen>
                                 key: const ValueKey('sehati_tagline'),
                                 children: [
                                   Text(
-                                    'Sistem Evaluasi Holistik Aktivitas Fisik',
+                                    context.trPair(
+                                      'Sistem Evaluasi Holistik Aktivitas Fisik',
+                                      'Holistic Evaluation System for Physical Activity',
+                                    ),
                                     style: theme.textTheme.bodyMedium?.copyWith(
                                       fontWeight: AppTypography.body2Weight,
                                       letterSpacing: 0.5,
                                     ),
                                   ),
                                   Text(
-                                    'dan Nutrisi Terintegrasi dengan AI',
+                                    context.trPair(
+                                      'dan Nutrisi Terintegrasi dengan AI',
+                                      'and Nutrition Integrated with AI',
+                                    ),
                                     style: theme.textTheme.bodyMedium?.copyWith(
                                       fontWeight: AppTypography.body2Weight,
                                       letterSpacing: 0.5,
@@ -345,20 +319,23 @@ class _SplashScreenState extends State<SplashScreen>
                                       vertical: 6,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF0F52BA).withValues(alpha: 0.08),
-                                      borderRadius: BorderRadius.circular(20),
+                                      color: AppColors.primary.withValues(alpha: 0.10),
+                                      borderRadius: BorderRadius.circular(AppTokens.radiusPill),
                                       border: Border.all(
-                                        color: const Color(0xFF0F52BA).withValues(alpha: 0.2),
+                                        color: AppColors.primary.withValues(alpha: 0.25),
                                         width: 1,
                                       ),
                                     ),
-                                    child: const Text(
-                                      'Platform Kesehatan Masa Depan',
-                                      style: TextStyle(
+                                    child: Text(
+                                      context.trPair(
+                                        'Platform Kesehatan Masa Depan',
+                                        'Future Health Platform',
+                                      ),
+                                      style: const TextStyle(
                                         fontFamily: 'Poppins',
                                         fontSize: 12,
                                         fontWeight: FontWeight.w600,
-                                        color: Color(0xFF0F52BA),
+                                        color: AppColors.primary,
                                         letterSpacing: 0.3,
                                       ),
                                     ),

@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../inti/l10n/app_l10n.dart';
+import '../inti/tema/design_tokens.dart';
+import '../inti/tema/ui_komponen.dart';
 import '../penyedia/penyedia_aktivitas.dart';
 import '../widget/nubi_mascot.dart';
 
@@ -69,7 +72,8 @@ class _NubiMascotCardState extends State<NubiMascotCard>
   }
 
   /// Membuat daftar lengkap pengingat kesehatan yang dinamis dan berotasi
-  List<_MascotReminder> _buildReminders(ActivityProvider provider) {
+  List<_MascotReminder> _buildReminders(
+      BuildContext context, ActivityProvider provider) {
     final steps = provider.steps;
     final stepTarget = provider.stepTarget > 0 ? provider.stepTarget : 10000;
     final water = provider.waterGlasses;
@@ -89,92 +93,126 @@ class _NubiMascotCardState extends State<NubiMascotCard>
     return [
       // 1. Air Minum (Hidrasi)
       _MascotReminder(
-        category: 'Air Minum',
+        category: context.trPair('Air Minum', 'Drinking Water'),
         text: water < waterTarget
-            ? 'Nubi ingatkan: jangan lupa minum air! Baru $water dari $waterTarget gelas. Tubuh butuh hidrasi agar segar! 💧'
-            : 'Hebat! Target hidrasimu ($water/$waterTarget gelas) tercapai hari ini. Tubuhmu sangat terhidrasi! 🌊',
-        pose: 'assets/images/maskot_nubi_drink.png',
+            ? context.trPair(
+                'Nubi ingatkan: jangan lupa minum air! Baru $water dari $waterTarget gelas. Tubuh butuh hidrasi agar segar! 💧',
+                'Nubi reminds you: don\'t forget to drink water! Only $water of $waterTarget glasses so far. Your body needs hydration to stay fresh! 💧')
+            : context.trPair(
+                'Hebat! Target hidrasimu ($water/$waterTarget gelas) tercapai hari ini. Tubuhmu sangat terhidrasi! 🌊',
+                'Awesome! Your hydration goal ($water/$waterTarget glasses) is reached today. Your body is well hydrated! 🌊'),
+        pose: 'assets/images/maskot_nubi_drink.webp',
         color: const Color(0xFF0284C7), // Sky Blue
         icon: Icons.water_drop_rounded,
         progress: waterProgress,
-        progressLabel: '$water / $waterTarget gelas',
+        progressLabel: context.trPair(
+            '$water / $waterTarget gelas', '$water / $waterTarget glasses'),
         percentage: '${(waterProgress * 100).round()}%',
         nubiPose: NubiPose.drink,
       ),
 
       // 2. Langkah Kaki (Aktivitas)
       _MascotReminder(
-        category: 'Langkah Kaki',
+        category: context.trPair('Langkah Kaki', 'Steps'),
         text: steps < stepTarget
-            ? 'Yuk melangkah lagi! Baru $steps dari $stepTarget langkah nih. Sedikit lagi capai target harian! 🏃'
-            : 'Luar biasa! Target langkah harian tercapai ($steps langkah). Pertahankan kebiasaan aktif ini! 🎉',
-        pose: 'assets/images/maskot_nubi_run.png',
+            ? context.trPair(
+                'Yuk melangkah lagi! Baru $steps dari $stepTarget langkah nih. Sedikit lagi capai target harian! 🏃',
+                'Let\'s keep walking! $steps of $stepTarget steps so far. Almost at your daily goal! 🏃')
+            : context.trPair(
+                'Luar biasa! Target langkah harian tercapai ($steps langkah). Pertahankan kebiasaan aktif ini! 🎉',
+                'Amazing! Daily step goal reached ($steps steps). Keep up this active habit! 🎉'),
+        pose: 'assets/images/maskot_nubi_run.webp',
         color: const Color(0xFFF43F5E), // Rose 500
         icon: Icons.directions_walk_rounded,
         progress: stepProgress,
-        progressLabel: '$steps / $stepTarget langkah',
+        progressLabel: context.trPair(
+            '$steps / $stepTarget langkah', '$steps / $stepTarget steps'),
         percentage: '${(stepProgress * 100).round()}%',
         nubiPose: NubiPose.run,
       ),
 
       // 3. Nutrisi & Kalori
       _MascotReminder(
-        category: 'Nutrisi & Makanan',
+        category: context.trPair('Nutrisi & Makanan', 'Nutrition & Food'),
         text: calorieConsumed == 0
-            ? 'Belum ada makanan tercatat hari ini. Jangan lupa catat sarapan atau makan siangmu ya! 🍱'
+            ? context.trPair(
+                'Belum ada makanan tercatat hari ini. Jangan lupa catat sarapan atau makan siangmu ya! 🍱',
+                'No meals logged today yet. Don\'t forget to log your breakfast or lunch! 🍱')
             : (calorieConsumed <= calorieTarget
-                ? 'Asupan kalorimu ($calorieConsumed kkal) terkontrol dengan baik hari ini. Mantap! 🥗'
-                : 'Asupan kalori ($calorieConsumed kkal) melebihi target ($calorieTarget kkal). Imbangi dengan olahraga ya! 🚴'),
-        pose: 'assets/images/maskot_nubi_eat.png',
+                ? context.trPair(
+                    'Asupan kalorimu ($calorieConsumed kkal) terkontrol dengan baik hari ini. Mantap! 🥗',
+                    'Your calorie intake ($calorieConsumed kcal) is well-controlled today. Great job! 🥗')
+                : context.trPair(
+                    'Asupan kalori ($calorieConsumed kkal) melebihi target ($calorieTarget kkal). Imbangi dengan olahraga ya! 🚴',
+                    'Calorie intake ($calorieConsumed kcal) exceeded your target ($calorieTarget kcal). Balance it with exercise! 🚴')),
+        pose: 'assets/images/maskot_nubi_eat.webp',
         color: const Color(0xFFF59E0B), // Amber 500
         icon: Icons.restaurant_rounded,
         progress: calorieProgress,
-        progressLabel: '$calorieConsumed / $calorieTarget kkal',
+        progressLabel: context.trPair(
+            '$calorieConsumed / $calorieTarget kkal',
+            '$calorieConsumed / $calorieTarget kcal'),
         percentage: '${(calorieProgress * 100).round()}%',
         nubiPose: NubiPose.eat,
       ),
 
       // 4. Jam Tidur & Istirahat
       _MascotReminder(
-        category: 'Jam Tidur',
+        category: context.trPair('Jam Tidur', 'Sleep Hours'),
         text: sleep == null
-            ? 'Belum ada catatan tidur semalam. Yuk catat jam tidurmu untuk evaluasi pemulihan sel tubuh! 🌙'
+            ? context.trPair(
+                'Belum ada catatan tidur semalam. Yuk catat jam tidurmu untuk evaluasi pemulihan sel tubuh! 🌙',
+                'No sleep record from last night yet. Log your sleep hours to evaluate body cell recovery! 🌙')
             : (sleep.durationHours >= 7.0
-                ? 'Kualitas tidur semalam (${sleep.durationHours.toStringAsFixed(1)} jam) sangat baik! Sel tubuhmu beregenerasi optimal. ✨'
-                : 'Tidur semalam (${sleep.durationHours.toStringAsFixed(1)} jam) kurang dari 7 jam. Yuk tidur lebih awal malam ini! 😴'),
-        pose: 'assets/images/maskot_nubi_sleep.png',
-        color: const Color(0xFF8B5CF6), // Purple 500
+                ? context.trPair(
+                    'Kualitas tidur semalam (${sleep.durationHours.toStringAsFixed(1)} jam) sangat baik! Sel tubuhmu beregenerasi optimal. ✨',
+                    'Last night\'s sleep quality (${sleep.durationHours.toStringAsFixed(1)} hrs) was great! Your body cells regenerated optimally. ✨')
+                : context.trPair(
+                    'Tidur semalam (${sleep.durationHours.toStringAsFixed(1)} jam) kurang dari 7 jam. Yuk tidur lebih awal malam ini! 😴',
+                    'Last night\'s sleep (${sleep.durationHours.toStringAsFixed(1)} hrs) was under 7 hours. Try sleeping earlier tonight! 😴')),
+        pose: 'assets/images/maskot_nubi_sleep.webp',
+        color: AppColors.sleep,
         icon: Icons.bedtime_rounded,
         progress: sleepProgress,
         progressLabel: sleep == null
-            ? 'Belum diisi (Target 8.0 jam)'
-            : '${sleepDuration.toStringAsFixed(1)} / 8.0 jam tidur',
+            ? context.trPair(
+                'Belum diisi (Target 8.0 jam)', 'Not logged (Target 8.0 hrs)')
+            : context.trPair(
+                '${sleepDuration.toStringAsFixed(1)} / 8.0 jam tidur',
+                '${sleepDuration.toStringAsFixed(1)} / 8.0 hrs sleep'),
         percentage: '${(sleepProgress * 100).round()}%',
         nubiPose: NubiPose.sleep,
       ),
 
       // 5. Tren Kesehatan Komposit & AI
       _MascotReminder(
-        category: 'Tren Kesehatan',
-        text: 'Skor kesehatan kompositmu berada di ${compositeScore.round()}/100. Ketuk kartu di atas untuk melihat proyeksi tren 31 hari! 📊',
-        pose: 'assets/images/maskot_nubi_doctor.png',
-        color: const Color(0xFF0F52BA), // Sapphire
+        category: context.trPair('Tren Kesehatan', 'Health Trends'),
+        text: context.trPair(
+            'Skor kesehatan kompositmu berada di ${compositeScore.round()}/100. Ketuk kartu di atas untuk melihat proyeksi tren 31 hari! 📊',
+            'Your composite health score is ${compositeScore.round()}/100. Tap the card above to view the 31-day trend projection! 📊'),
+        pose: 'assets/images/maskot_nubi_doctor.webp',
+        color: AppColors.primary,
         icon: Icons.insights_rounded,
         progress: compositeProgress,
-        progressLabel: 'Skor Komposit ${compositeScore.round()}/100',
+        progressLabel: context.trPair(
+            'Skor Komposit ${compositeScore.round()}/100',
+            'Composite Score ${compositeScore.round()}/100'),
         percentage: '${(compositeProgress * 100).round()}%',
         nubiPose: NubiPose.doctor,
       ),
 
       // 6. Relaksasi & Kelola Stres CERDIK
-      const _MascotReminder(
-        category: 'Kelola Stres',
-        text: 'Tarik napas dalam 4 detik, tahan 7 detik, dan hembuskan perlahan 8 detik. Pikiran tenang membuat tubuh lebih bugar! 🧘',
-        pose: 'assets/images/maskot_nubi_meditate.png',
-        color: Color(0xFF10B981), // Emerald 500
+      _MascotReminder(
+        category: context.trPair('Kelola Stres', 'Stress Management'),
+        text: context.trPair(
+            'Tarik napas dalam 4 detik, tahan 7 detik, dan hembuskan perlahan 8 detik. Pikiran tenang membuat tubuh lebih bugar! 🧘',
+            'Breathe in deeply for 4 seconds, hold for 7 seconds, and exhale slowly for 8 seconds. A calm mind makes a healthier body! 🧘'),
+        pose: 'assets/images/maskot_nubi_meditate.webp',
+        color: const Color(0xFF10B981), // Emerald 500
         icon: Icons.spa_rounded,
         progress: 1.0,
-        progressLabel: 'Metode 4-7-8 Relaks',
+        progressLabel:
+            context.trPair('Metode 4-7-8 Relaks', '4-7-8 Relaxation Method'),
         percentage: '100%',
         nubiPose: NubiPose.meditate,
       ),
@@ -186,7 +224,7 @@ class _NubiMascotCardState extends State<NubiMascotCard>
     return Consumer<ActivityProvider>(
       builder: (context, provider, _) {
         final isDark = Theme.of(context).brightness == Brightness.dark;
-        final reminders = _buildReminders(provider);
+        final reminders = _buildReminders(context, provider);
         final activeIndex = _currentIndex % reminders.length;
         final reminder = reminders[activeIndex];
 
@@ -208,217 +246,161 @@ class _NubiMascotCardState extends State<NubiMascotCard>
             transitionBuilder: (child, animation) {
               return FadeTransition(
                 opacity: animation,
-                child: SlideTransition(
-                  position: Tween<Offset>(
-                    begin: const Offset(0.05, 0),
-                    end: Offset.zero,
-                  ).animate(animation),
-                  child: child,
-                ),
+                child: child,
               );
             },
             child: Container(
               key: ValueKey<int>(activeIndex),
-              margin: const EdgeInsets.only(bottom: 16),
+              margin: const EdgeInsets.only(bottom: AppTokens.medium),
+              padding: const EdgeInsets.all(AppTokens.medium),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(18),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: isDark
-                      ? [
-                          reminder.color.withValues(alpha: 0.16),
-                          reminder.color.withValues(alpha: 0.05),
-                        ]
-                      : [
-                          reminder.color.withValues(alpha: 0.10),
-                          reminder.color.withValues(alpha: 0.02),
-                        ],
-                ),
+                color: isDark ? AppColors.darkSurface : AppColors.surfaceContainer,
+                borderRadius: BorderRadius.circular(AppTokens.radiusMd),
                 border: Border.all(
-                  color: reminder.color.withValues(alpha: 0.25),
-                  width: 1.2,
+                  color: AppColors.borderColor(context),
+                  width: 1,
                 ),
-                boxShadow: isDark
-                    ? []
-                    : [
-                        BoxShadow(
-                          color: reminder.color.withValues(alpha: 0.08),
-                          blurRadius: 14,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
+                boxShadow: AppColors.subtleShadow(context),
               ),
-              child: Stack(
-                clipBehavior: Clip.none,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Main text and progress column
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 125, 14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Header Chips & Dots Indicator
-                        Row(
-                          children: [
-                            // Nubi Pill
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 9, vertical: 3.5),
-                              decoration: BoxDecoration(
-                                color: reminder.color.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                    color:
-                                        reminder.color.withValues(alpha: 0.35)),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(reminder.icon,
-                                      size: 13, color: reminder.color),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    'Nubi',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w800,
-                                      color: reminder.color,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            // Asisten SEHATI-AI Pill
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 3.5),
-                              decoration: BoxDecoration(
-                                color: isDark
-                                    ? Colors.white.withValues(alpha: 0.08)
-                                    : Colors.black.withValues(alpha: 0.05),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Text(
-                                'Asisten SEHATI-AI',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w600,
-                                  color:
-                                      isDark ? Colors.white60 : Colors.black54,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-
-                        // Message Text
-                        Text(
-                          reminder.text,
+                  // Header Chips & Carousel Dots (Flex Row — Zero Overlay)
+                  Row(
+                    children: [
+                      WarmClinicalStatusPill(
+                        label: 'Nubi',
+                        textColor: reminder.color,
+                        backgroundColor: reminder.color.withValues(alpha: 0.14),
+                        icon: reminder.icon,
+                      ),
+                      const SizedBox(width: AppTokens.small),
+                      Expanded(
+                        child: Text(
+                          context.trPair(
+                              'Asisten SEHATI-AI', 'SEHATI-AI Assistant'),
                           style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color:
-                                isDark ? Colors.white : const Color(0xFF0F172A),
-                            height: 1.45,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-
-                        // Linear progress bar
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(6),
-                          child: LinearProgressIndicator(
-                            value: reminder.progress,
-                            minHeight: 6,
-                            backgroundColor:
-                                reminder.color.withValues(alpha: 0.18),
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                                reminder.color),
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-
-                        // Progress label & percentage
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              reminder.progressLabel,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: reminder.color,
-                              ),
-                            ),
-                            Text(
-                              reminder.percentage,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                                color: reminder.color,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // Carousel Dots Indicator (Top Right)
-                  Positioned(
-                    top: 14,
-                    right: 14,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: List.generate(reminders.length, (dotIdx) {
-                        final isActive = dotIdx == activeIndex;
-                        return AnimatedContainer(
-                          duration: const Duration(milliseconds: 300),
-                          margin: const EdgeInsets.symmetric(horizontal: 2),
-                          width: isActive ? 14 : 5,
-                          height: 5,
-                          decoration: BoxDecoration(
-                            color: isActive
-                                ? reminder.color
-                                : (isDark ? Colors.white24 : Colors.black12),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                        );
-                      }),
-                    ),
-                  ),
-
-                  // Mascot Image with gentle floating animation
-                  Positioned(
-                    right: -2,
-                    bottom: -10,
-                    child: AnimatedBuilder(
-                      animation: _floatAnimation,
-                      builder: (_, child) {
-                        return Transform.translate(
-                          offset: Offset(0, _floatAnimation.value),
-                          child: child,
-                        );
-                      },
-                      child: SizedBox(
-                        width: 125,
-                        height: 135,
-                        child: Image.asset(
-                          reminder.pose,
-                          fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) => NubiMascot(
-                            pose: reminder.nubiPose,
-                            size: 95,
-                            autoPlay: true,
-                            showEffects: false,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w500,
+                            color: isDark
+                                ? AppColors.darkTextMuted
+                                : AppColors.textMuted,
                           ),
                         ),
                       ),
-                    ),
+                      const SizedBox(width: AppTokens.small),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: List.generate(reminders.length, (dotIdx) {
+                          final isActive = dotIdx == activeIndex;
+                          return AnimatedContainer(
+                            duration: AppTokens.smallAnim,
+                            curve: AppTokens.easeState,
+                            margin: const EdgeInsets.symmetric(horizontal: 2),
+                            width: isActive ? 14 : 5,
+                            height: 5,
+                            decoration: BoxDecoration(
+                              color: isActive
+                                  ? AppColors.primary
+                                  : AppColors.borderColor(context),
+                              borderRadius:
+                                  BorderRadius.circular(AppTokens.radiusPill),
+                            ),
+                          );
+                        }),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppTokens.rowGap),
+                  // Content + Mascot Row (Zero position: absolute collision)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              reminder.text,
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                                color: isDark
+                                    ? AppColors.darkTextPrimary
+                                    : AppColors.textPrimary,
+                                height: 1.45,
+                              ),
+                            ),
+                            const SizedBox(height: AppTokens.rowGap),
+                            WarmClinicalProgressBar(
+                              value: reminder.progress,
+                              color: reminder.color,
+                              height: 6,
+                            ),
+                            const SizedBox(height: AppTokens.small),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    reminder.progressLabel,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w500,
+                                      color: isDark
+                                          ? AppColors.darkTextSecondary
+                                          : AppColors.textMuted,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: AppTokens.small),
+                                Text(
+                                  reminder.percentage,
+                                  style: AppTypography.tabular(
+                                    TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: isDark
+                                          ? AppColors.darkPrimaryBright
+                                          : AppColors.primary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: AppTokens.rowGap),
+                      SizedBox(
+                        width: 84,
+                        height: 92,
+                        child: AnimatedBuilder(
+                          animation: _floatAnimation,
+                          builder: (_, child) {
+                            if (MediaQuery.disableAnimationsOf(context)) {
+                              return child!;
+                            }
+                            return Transform.translate(
+                              offset: Offset(0, _floatAnimation.value * 0.5),
+                              child: child,
+                            );
+                          },
+                          child: Image.asset(
+                            reminder.pose,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) => NubiMascot(
+                              pose: reminder.nubiPose,
+                              size: 76,
+                              autoPlay: true,
+                              showEffects: false,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -479,7 +461,7 @@ class NubiChatAvatar extends StatelessWidget {
                 ),
               )
             : Image.asset(
-                'assets/images/maskot_nubi_doctor.png',
+                'assets/images/maskot_nubi_doctor.webp',
                 fit: BoxFit.contain,
                 errorBuilder: (_, __, ___) => Center(
                   child: Icon(Icons.smart_toy_rounded,
@@ -525,7 +507,7 @@ class NubiFloatingHint extends StatelessWidget {
             const SizedBox(width: 10),
             Flexible(
               child: Text(
-                message,
+                context.tr(message),
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,

@@ -345,25 +345,25 @@ class _NubiMascotState extends State<NubiMascot> with TickerProviderStateMixin {
   String get _imagePath {
     switch (widget.pose) {
       case NubiPose.meditate:
-        return 'assets/images/maskot_nubi_meditate.png';
+        return 'assets/images/maskot_nubi_meditate.webp';
       case NubiPose.run:
-        return 'assets/images/maskot_nubi_run.png';
+        return 'assets/images/maskot_nubi_run.webp';
       case NubiPose.sleep:
-        return 'assets/images/maskot_nubi_sleep.png';
+        return 'assets/images/maskot_nubi_sleep.webp';
       case NubiPose.study:
-        return 'assets/images/maskot_nubi_study.png';
+        return 'assets/images/maskot_nubi_study.webp';
       case NubiPose.success:
-        return 'assets/images/maskot_nubi_success.png';
+        return 'assets/images/maskot_nubi_success.webp';
       case NubiPose.wave:
-        return 'assets/images/maskot_nubi_wave.png';
+        return 'assets/images/maskot_nubi_wave.webp';
       case NubiPose.doctor:
-        return 'assets/images/maskot_nubi_doctor.png';
+        return 'assets/images/maskot_nubi_doctor.webp';
       case NubiPose.drink:
-        return 'assets/images/maskot_nubi_drink.png';
+        return 'assets/images/maskot_nubi_drink.webp';
       case NubiPose.eat:
-        return 'assets/images/maskot_nubi_eat.png';
+        return 'assets/images/maskot_nubi_eat.webp';
       case NubiPose.fit:
-        return 'assets/images/maskot_nubi_fit.png';
+        return 'assets/images/maskot_nubi_fit.webp';
     }
   }
 

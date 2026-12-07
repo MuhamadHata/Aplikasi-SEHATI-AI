@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../inti/tema/design_tokens.dart';
+import '../../inti/tema/ui_komponen.dart';
+import '../../inti/l10n/app_l10n.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -13,38 +15,29 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
 
-  final List<_SlideData> _slides = [
+  List<_SlideData> _buildSlides(bool isEn) => [
     _SlideData(
-      emoji: '🍱',
-      title: 'Scan Makanan dengan AI',
-      description:
-          'Identifikasi makanan otomatis menggunakan kamera pintar. Hitung kalori, protein, karbohidrat secara real-time!',
-      gradientColors: [
-        AppColors.primaryLight.withValues(alpha: 0.4),
-        AppColors.background
-      ],
+      icon: Icons.camera_alt_outlined,
+      title: isEn ? 'Scan Food with AI' : 'Scan Makanan dengan AI',
+      description: isEn
+          ? 'Automatically identify food using the smart camera. Calculate calories, protein, and carbs in real-time.'
+          : 'Identifikasi makanan otomatis menggunakan kamera pintar. Hitung kalori, protein, dan karbohidrat secara real-time.',
       accentColor: AppColors.primary,
     ),
     _SlideData(
-      emoji: '✨',
-      title: 'Analisis Kecantikan AI',
-      description:
-          'Deteksi kondisi kulit, level kelelahan wajah, dan dapatkan rekomendasi hidrasi personal khusus untuk Anda.',
-      gradientColors: [
-        AppColors.accentLight.withValues(alpha: 0.4),
-        AppColors.background
-      ],
-      accentColor: AppColors.accent,
+      icon: Icons.face_retouching_natural_outlined,
+      title: isEn ? 'AI Beauty Analysis' : 'Analisis Kecantikan AI',
+      description: isEn
+          ? 'Detect skin conditions, facial fatigue levels, and get personalized hydration recommendations just for you.'
+          : 'Deteksi kondisi kulit, level kelelahan wajah, dan dapatkan rekomendasi hidrasi personal khusus untuk Anda.',
+      accentColor: AppColors.primary,
     ),
     _SlideData(
-      emoji: '🏃',
-      title: 'Pelacak Aktivitas Lengkap',
-      description:
-          'Pantau lari, jalan kaki, konsumsi air, dan statistik harian Anda dalam satu platform terintegrasi.',
-      gradientColors: [
-        AppColors.successLight.withValues(alpha: 0.4),
-        AppColors.background
-      ],
+      icon: Icons.directions_run_outlined,
+      title: isEn ? 'Complete Activity Tracker' : 'Pelacak Aktivitas Lengkap',
+      description: isEn
+          ? 'Track running, walking, water intake, and daily health statistics in one integrated platform.'
+          : 'Pantau lari, jalan kaki, konsumsi air, dan statistik harian Anda dalam satu platform terintegrasi.',
       accentColor: AppColors.success,
     ),
   ];
@@ -57,11 +50,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
   }
 
-  void _goNext() {
-    if (_currentPage < _slides.length - 1) {
+  void _goNext(int totalSlides) {
+    if (_currentPage < totalSlides - 1) {
       _pageController.nextPage(
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.easeInOut,
+        duration: AppTokens.pageAnim,
+        curve: AppTokens.easeEnter,
       );
     } else {
       _finishOnboarding();
@@ -70,28 +63,36 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isEn = context.isEn;
+    final slides = _buildSlides(isEn);
+    final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: theme.scaffoldBackgroundColor,
       body: Stack(
         children: [
           PageView.builder(
             controller: _pageController,
             onPageChanged: (i) => setState(() => _currentPage = i),
-            itemCount: _slides.length,
-            itemBuilder: (context, index) => _SlidePage(slide: _slides[index]),
+            itemCount: slides.length,
+            itemBuilder: (context, index) => _SlidePage(slide: slides[index]),
           ),
           // Skip button
           Positioned(
             top: MediaQuery.of(context).padding.top + 12,
             right: 20,
-            child: GestureDetector(
+            child: WarmClinicalTapScale(
               onTap: _finishOnboarding,
-              child: Text(
-                'Lewati',
-                style: TextStyle(
-                    color: Theme.of(context).textTheme.bodyMedium?.color,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600),
+              minHeight: AppTokens.touchMin,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                child: Text(
+                  context.tr('Lewati'),
+                  style: TextStyle(
+                    color: theme.textTheme.bodyMedium?.color,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
             ),
           ),
@@ -103,92 +104,77 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             child: SafeArea(
               top: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
                 child: Column(
                   children: [
                     // Dots
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
-                    children: List.generate(_slides.length, (i) {
-                      final isActive = i == _currentPage;
-                      return AnimatedContainer(
-                        duration: const Duration(milliseconds: 250),
-                        width: isActive ? 24 : 8,
-                        height: 8,
-                        margin: const EdgeInsets.symmetric(horizontal: 4),
-                        decoration: BoxDecoration(
-                          color: isActive
-                              ? _slides[_currentPage].accentColor
-                              : Theme.of(context)
-                                  .dividerColor
-                                  .withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      );
-                    }),
-                  ),
-                  const SizedBox(height: 24),
-                  // Next button
-                  GestureDetector(
-                    onTap: _goNext,
-                    child: Container(
-                      height: 56,
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: AppColors.gradientPrimary,
-                          begin: Alignment.centerLeft,
-                          end: Alignment.centerRight,
-                        ),
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .primary
-                                .withValues(alpha: 0.4),
-                            blurRadius: 14,
-                            offset: const Offset(0, 6),
+                      children: List.generate(slides.length, (i) {
+                        final isActive = i == _currentPage;
+                        return AnimatedContainer(
+                          duration: AppTokens.smallAnim,
+                          curve: AppTokens.easeState,
+                          width: isActive ? 24 : 8,
+                          height: 8,
+                          margin: const EdgeInsets.symmetric(horizontal: 4),
+                          decoration: BoxDecoration(
+                            color: isActive
+                                ? AppColors.primary
+                                : AppColors.borderColor(context),
+                            borderRadius: BorderRadius.circular(AppTokens.radiusPill),
                           ),
-                        ],
-                      ),
-                      child: Center(
-                        child: Text(
-                          _currentPage == _slides.length - 1
-                              ? 'Mulai Sekarang 🚀'
-                              : 'Lanjut →',
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                            fontFamily: 'Poppins',
+                        );
+                      }),
+                    ),
+                    const SizedBox(height: AppTokens.large),
+                    // Next button
+                    WarmClinicalTapScale(
+                      onTap: () => _goNext(slides.length),
+                      minHeight: 50,
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 20),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                        ),
+                        child: Center(
+                          child: Text(
+                            _currentPage == slides.length - 1
+                                ? context.trPair('Mulai Sekarang', 'Get Started')
+                                : context.trPair('Lanjut →', 'Next →'),
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                              fontFamily: 'Poppins',
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-      ],
-    ),
-  );
-}
+        ],
+      ),
+    );
+  }
 }
 
 class _SlideData {
-  final String emoji;
+  final IconData icon;
   final String title;
   final String description;
-  final List<Color> gradientColors;
   final Color accentColor;
 
   const _SlideData({
-    required this.emoji,
+    required this.icon,
     required this.title,
     required this.description,
-    required this.gradientColors,
     required this.accentColor,
   });
 }
@@ -199,63 +185,68 @@ class _SlidePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: slide.gradientColors,
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ),
-      ),
-      child: SafeArea(
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 40),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const SizedBox(height: 40),
-              Container(
-                width: 150,
-                height: 150,
-                decoration: BoxDecoration(
-                  color: slide.accentColor.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(40),
-                  border: Border.all(
-                      color: slide.accentColor.withValues(alpha: 0.4),
-                      width: 1.5),
-                ),
-                child: Center(
-                  child:
-                      Text(slide.emoji, style: const TextStyle(fontSize: 75)),
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    return SafeArea(
+      child: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const SizedBox(height: 56),
+            Container(
+              width: 120,
+              height: 120,
+              decoration: BoxDecoration(
+                color: isDark ? AppColors.darkSurface : AppColors.surfaceContainer,
+                borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                border: Border.all(color: AppColors.borderColor(context)),
+                boxShadow: AppColors.subtleShadow(context),
+              ),
+              child: Center(
+                child: Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    color: slide.accentColor.withValues(alpha: isDark ? 0.18 : 0.10),
+                    borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                  ),
+                  child: Icon(
+                    slide.icon,
+                    size: 32,
+                    color: isDark
+                        ? AppColors.darkPrimaryBright
+                        : slide.accentColor,
+                  ),
                 ),
               ),
-              const SizedBox(height: 48),
-              Text(
-                slide.title,
-                style: TextStyle(
-                  fontSize: 29,
-                  fontWeight: FontWeight.w800,
-                  color: Theme.of(context).colorScheme.onSurface,
-                  height: 1.3,
-                  fontFamily: 'Poppins',
-                ),
-                textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 32),
+            Text(
+              slide.title,
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w700,
+                color: theme.colorScheme.onSurface,
+                height: 1.3,
+                fontFamily: 'Poppins',
               ),
-              const SizedBox(height: 16),
-              Text(
-                slide.description,
-                style: TextStyle(
-                  fontSize: 17,
-                  color: Theme.of(context).textTheme.bodyMedium?.color,
-                  height: 1.6,
-                  fontFamily: 'Poppins',
-                ),
-                textAlign: TextAlign.center,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              slide.description,
+              style: TextStyle(
+                fontSize: 15,
+                color: theme.textTheme.bodyMedium?.color,
+                height: 1.55,
+                fontFamily: 'Poppins',
               ),
-              const SizedBox(height: 160),
-            ],
-          ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 140),
+          ],
         ),
       ),
     );

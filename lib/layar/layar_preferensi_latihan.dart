@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:sehati_ai/inti/l10n/app_l10n.dart';
 import '../../inti/tema/design_tokens.dart';
 import '../../penyedia/penyedia_aktivitas.dart';
 
@@ -31,83 +32,111 @@ class _WorkoutPreferencesScreenState extends State<WorkoutPreferencesScreen> {
     {
       'id': 'Build Muscle',
       'label': 'Bangun Otot',
+      'labelEn': 'Build Muscle',
       'emoji': '💪',
       'color': 0xFFFF7A96
     },
     {
       'id': 'Lose Weight',
       'label': 'Turunkan Berat',
+      'labelEn': 'Lose Weight',
       'emoji': '🔥',
       'color': 0xFFFB923C
     },
     {
       'id': 'Gain Strength',
       'label': 'Tambah Kekuatan',
+      'labelEn': 'Gain Strength',
       'emoji': '⚡',
       'color': 0xFF34D399
     },
     {
       'id': 'Stay Fit',
       'label': 'Tetap Bugar',
+      'labelEn': 'Stay Fit',
       'emoji': '🏃',
       'color': 0xFF38BDF8
     },
     {
       'id': 'Conditioning',
       'label': 'Kondisi Tubuh',
+      'labelEn': 'Conditioning',
       'emoji': '🧠',
       'color': 0xFFA78BFA
     },
-    {'id': 'Sport', 'label': 'Olahraga', 'emoji': '⚽', 'color': 0xFFFBBF24},
+    {
+      'id': 'Sport',
+      'label': 'Olahraga',
+      'labelEn': 'Sports',
+      'emoji': '⚽',
+      'color': 0xFFFBBF24
+    },
   ];
 
   final _muscles = [
-    {'id': 'chest', 'label': 'Dada', 'emoji': '🫀'},
-    {'id': 'back', 'label': 'Punggung', 'emoji': '🦾'},
-    {'id': 'arms', 'label': 'Lengan', 'emoji': '💪'},
-    {'id': 'shoulders', 'label': 'Bahu', 'emoji': '🫷'},
-    {'id': 'abs', 'label': 'Perut', 'emoji': '🎯'},
-    {'id': 'legs', 'label': 'Kaki', 'emoji': '🦵'},
-    {'id': 'glutes', 'label': 'Bokong', 'emoji': '🍑'},
-    {'id': 'cardio', 'label': 'Seluruh Tubuh', 'emoji': '🔄'},
+    {'id': 'chest', 'label': 'Dada', 'labelEn': 'Chest', 'emoji': '🫀'},
+    {'id': 'back', 'label': 'Punggung', 'labelEn': 'Back', 'emoji': '🦾'},
+    {'id': 'arms', 'label': 'Lengan', 'labelEn': 'Arms', 'emoji': '💪'},
+    {'id': 'shoulders', 'label': 'Bahu', 'labelEn': 'Shoulders', 'emoji': '🫷'},
+    {'id': 'abs', 'label': 'Perut', 'labelEn': 'Abs / Core', 'emoji': '🎯'},
+    {'id': 'legs', 'label': 'Kaki', 'labelEn': 'Legs', 'emoji': '🦵'},
+    {'id': 'glutes', 'label': 'Bokong', 'labelEn': 'Glutes', 'emoji': '🍑'},
+    {
+      'id': 'cardio',
+      'label': 'Seluruh Tubuh',
+      'labelEn': 'Full Body',
+      'emoji': '🔄'
+    },
   ];
 
   final _equipment = [
     {
       'id': 'Full Gym',
       'label': 'Full Gym',
+      'labelEn': 'Full Gym',
       'emoji': '🏟️',
-      'desc': 'Semua alat tersedia'
+      'desc': 'Semua alat tersedia',
+      'descEn': 'All gym equipment available',
     },
     {
       'id': 'barbell',
       'label': 'Barbel',
+      'labelEn': 'Barbell',
       'emoji': '🏋️',
-      'desc': 'Barbel & rak beban'
+      'desc': 'Barbel & rak beban',
+      'descEn': 'Barbell & weight rack',
     },
     {
       'id': 'dumbbell',
       'label': 'Dumbbell',
+      'labelEn': 'Dumbbell',
       'emoji': '🪃',
-      'desc': 'Dumbbell saja'
+      'desc': 'Dumbbell saja',
+      'descEn': 'Dumbbells only',
     },
     {
       'id': 'kettle',
       'label': 'Kettlebell',
+      'labelEn': 'Kettlebell',
       'emoji': '⚙️',
-      'desc': 'Kettlebell ajah'
+      'desc': 'Kettlebell ajah',
+      'descEn': 'Kettlebells only',
     },
     {
       'id': 'machine',
       'label': 'Mesin Gym',
+      'labelEn': 'Gym Machines',
       'emoji': '🤖',
-      'desc': 'Mesin & kabel'
+      'desc': 'Mesin & kabel',
+      'descEn': 'Machines & cables',
     },
     {
       'id': 'bodyweight',
       'label': 'Tanpa Alat',
+      'labelEn': 'No Equipment',
       'emoji': '🤸',
-      'desc': 'Bodyweight only'
+      'desc': 'Bodyweight only',
+      'descEn': 'Bodyweight only',
     },
   ];
 
@@ -251,7 +280,8 @@ class _WorkoutPreferencesScreenState extends State<WorkoutPreferencesScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Setup Latihan SEHATI-AI',
+                      context.trPair(
+                          'Setup Latihan SEHATI-AI', 'SEHATI-AI Workout Setup'),
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
@@ -259,7 +289,9 @@ class _WorkoutPreferencesScreenState extends State<WorkoutPreferencesScreen> {
                       ),
                     ),
                     Text(
-                      'Langkah ${_currentPage + 1} dari $_totalSteps',
+                      context.trPair(
+                          'Langkah ${_currentPage + 1} dari $_totalSteps',
+                          'Step ${_currentPage + 1} of $_totalSteps'),
                       style: TextStyle(
                         fontSize: 13,
                         color: theme.textTheme.bodyMedium?.color,
@@ -327,7 +359,10 @@ class _WorkoutPreferencesScreenState extends State<WorkoutPreferencesScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  isLast ? 'Mulai! Buat Program 🚀' : 'Lanjutkan',
+                  isLast
+                      ? context.trPair(
+                          'Mulai! Buat Program 🚀', 'Start! Create Program 🚀')
+                      : context.trPair('Lanjutkan', 'Continue'),
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
@@ -363,6 +398,7 @@ class _GoalStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isEn = context.isEn;
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
       child: Column(
@@ -372,80 +408,98 @@ class _GoalStep extends StatelessWidget {
             children: [
               Icon(Icons.track_changes_rounded, size: 24, color: theme.colorScheme.primary),
               const SizedBox(width: 8),
-              Text('Apa Tujuanmu?',
+              Expanded(
+                child: Text(
+                  context.trPair('Apa Tujuanmu?', 'What Is Your Goal?'),
                   style: TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.w900,
-                      color: theme.colorScheme.onSurface)),
+                      color: theme.colorScheme.onSurface),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 6),
-          Text('Pilih satu atau lebih tujuan latihan kamu.',
+          Text(
+              context.trPair('Pilih satu atau lebih tujuan latihan kamu.',
+                  'Choose one or more workout goals.'),
               style: TextStyle(
                   fontSize: 15, color: theme.textTheme.bodyMedium?.color)),
           const SizedBox(height: 24),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
-            childAspectRatio: 1.15,
-            children: goals.map((g) {
-              final isSelected = selected.contains(g['id']);
-              final color = Color(g['color'] as int);
-              return GestureDetector(
-                onTap: () => onToggle(g['id']),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? color.withValues(alpha: 0.12)
-                        : theme.colorScheme.surface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: isSelected
-                          ? color
-                          : theme.dividerColor.withValues(alpha: 0.2),
-                      width: isSelected ? 2 : 1.5,
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final tileWidth = (constraints.maxWidth - 12) / 2;
+              final ratio = tileWidth < 155 ? 0.92 : 1.12;
+              return GridView.count(
+                crossAxisCount: 2,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                childAspectRatio: ratio,
+                children: goals.map((g) {
+                  final isSelected = selected.contains(g['id']);
+                  final color = Color(g['color'] as int);
+                  return GestureDetector(
+                    onTap: () => onToggle(g['id']),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? color.withValues(alpha: 0.12)
+                            : theme.colorScheme.surface,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: isSelected
+                              ? color
+                              : theme.dividerColor.withValues(alpha: 0.2),
+                          width: isSelected ? 2 : 1.5,
+                        ),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: color.withValues(alpha: 0.15),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Center(
+                              child: Text(g['emoji'],
+                                  style: const TextStyle(fontSize: 24)),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            (isEn ? g['labelEn'] : g['label']) as String,
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: isSelected
+                                  ? FontWeight.w800
+                                  : FontWeight.w600,
+                              color: isSelected
+                                  ? color
+                                  : theme.colorScheme.onSurface,
+                            ),
+                          ),
+                          if (isSelected) ...[
+                            const SizedBox(height: 4),
+                            Icon(Icons.check_circle, color: color, size: 16),
+                          ],
+                        ],
+                      ),
                     ),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        width: 52,
-                        height: 52,
-                        decoration: BoxDecoration(
-                          color: color.withValues(alpha: 0.15),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Center(
-                          child: Text(g['emoji'],
-                              style: const TextStyle(fontSize: 26)),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        g['label'],
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight:
-                              isSelected ? FontWeight.w800 : FontWeight.w600,
-                          color:
-                              isSelected ? color : theme.colorScheme.onSurface,
-                        ),
-                      ),
-                      if (isSelected) ...[
-                        const SizedBox(height: 4),
-                        Icon(Icons.check_circle, color: color, size: 16),
-                      ],
-                    ],
-                  ),
-                ),
+                  );
+                }).toList(),
               );
-            }).toList(),
+            },
           ),
         ],
       ),
@@ -466,6 +520,7 @@ class _MuscleStep extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final primary = theme.colorScheme.primary;
+    final isEn = context.isEn;
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
       child: Column(
@@ -475,15 +530,21 @@ class _MuscleStep extends StatelessWidget {
             children: [
               Icon(Icons.accessibility_new_rounded, size: 24, color: theme.colorScheme.primary),
               const SizedBox(width: 8),
-              Text('Area Fokus Otot',
+              Expanded(
+                child: Text(
+                  context.trPair('Area Fokus Otot', 'Muscle Focus Area'),
                   style: TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.w900,
-                      color: theme.colorScheme.onSurface)),
+                      color: theme.colorScheme.onSurface),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 6),
-          Text('Pilih bagian tubuh yang ingin dilatih.',
+          Text(
+              context.trPair('Pilih bagian tubuh yang ingin dilatih.',
+                  'Select the body parts you want to train.'),
               style: TextStyle(
                   fontSize: 15, color: theme.textTheme.bodyMedium?.color)),
           const SizedBox(height: 24),
@@ -516,7 +577,7 @@ class _MuscleStep extends StatelessWidget {
                       Text(m['emoji'], style: const TextStyle(fontSize: 18)),
                       const SizedBox(width: 8),
                       Text(
-                        m['label'],
+                        (isEn ? m['labelEn'] : m['label']) as String,
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
@@ -545,7 +606,9 @@ class _MuscleStep extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      '"Seluruh Tubuh" mencakup semua grup otot sekaligus.',
+                      context.trPair(
+                          '"Seluruh Tubuh" mencakup semua grup otot sekaligus.',
+                          '"Full Body" targets all muscle groups at once.'),
                       style: TextStyle(
                           fontSize: 13,
                           color: theme.textTheme.bodyMedium?.color),
@@ -575,6 +638,7 @@ class _EquipmentStep extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final primary = theme.colorScheme.primary;
+    final isEn = context.isEn;
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
       child: Column(
@@ -584,15 +648,22 @@ class _EquipmentStep extends StatelessWidget {
             children: [
               Icon(Icons.fitness_center_rounded, size: 24, color: theme.colorScheme.primary),
               const SizedBox(width: 8),
-              Text('Peralatan Tersedia',
+              Expanded(
+                child: Text(
+                  context.trPair('Peralatan Tersedia', 'Available Equipment'),
                   style: TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.w900,
-                      color: theme.colorScheme.onSurface)),
+                      color: theme.colorScheme.onSurface),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 6),
-          Text('SEHATI-AI akan menyesuaikan gerakan berdasarkan alatmu.',
+          Text(
+              context.trPair(
+                  'SEHATI-AI akan menyesuaikan gerakan berdasarkan alatmu.',
+                  'SEHATI-AI will tailor exercises based on your equipment.'),
               style: TextStyle(
                   fontSize: 15, color: theme.textTheme.bodyMedium?.color)),
           const SizedBox(height: 24),
@@ -625,14 +696,14 @@ class _EquipmentStep extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(e['label'],
+                          Text((isEn ? e['labelEn'] : e['label']) as String,
                               style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w700,
                                   color: isSel
                                       ? primary
                                       : theme.colorScheme.onSurface)),
-                          Text(e['desc'],
+                          Text((isEn ? e['descEn'] : e['desc']) as String,
                               style: TextStyle(
                                   fontSize: 13,
                                   color: theme.textTheme.bodyMedium?.color)),
@@ -672,13 +743,13 @@ class _FrequencyStep extends StatelessWidget {
     final primary = theme.colorScheme.primary;
 
     final freqLabels = {
-      1: '1x / minggu',
-      2: '2x / minggu',
-      3: '3x / minggu',
-      4: '4x / minggu',
-      5: '5x / minggu',
-      6: '6x / minggu',
-      7: 'Setiap hari',
+      1: context.trPair('1x / minggu', '1x / week'),
+      2: context.trPair('2x / minggu', '2x / week'),
+      3: context.trPair('3x / minggu', '3x / week'),
+      4: context.trPair('4x / minggu', '4x / week'),
+      5: context.trPair('5x / minggu', '5x / week'),
+      6: context.trPair('6x / minggu', '6x / week'),
+      7: context.trPair('Setiap hari', 'Every day'),
     };
 
     final freqIcons = {
@@ -700,64 +771,87 @@ class _FrequencyStep extends StatelessWidget {
             children: [
               Icon(Icons.calendar_month_rounded, size: 24, color: theme.colorScheme.primary),
               const SizedBox(width: 8),
-              Text('Seberapa Sering?',
+              Expanded(
+                child: Text(
+                  context.trPair('Seberapa Sering?', 'How Often?'),
                   style: TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.w900,
-                      color: theme.colorScheme.onSurface)),
+                      color: theme.colorScheme.onSurface),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 6),
-          Text('Berapa kali per minggu kamu ingin berlatih?',
+          Text(
+              context.trPair('Berapa kali per minggu kamu ingin berlatih?',
+                  'How many times per week do you want to work out?'),
               style: TextStyle(
                   fontSize: 15, color: theme.textTheme.bodyMedium?.color)),
           const SizedBox(height: 24),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            childAspectRatio: 2.0,
-            children: List.generate(7, (i) {
-              final freq = i + 1;
-              final isSel = selected == freq;
-              return GestureDetector(
-                onTap: () => onSelect(freq),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  decoration: BoxDecoration(
-                    color: isSel
-                        ? primary.withValues(alpha: 0.1)
-                        : theme.colorScheme.surface,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: isSel
-                          ? primary
-                          : theme.dividerColor.withValues(alpha: 0.2),
-                      width: isSel ? 2 : 1.5,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(freqIcons[freq]!,
-                          size: 18,
-                          color: isSel ? primary : theme.colorScheme.primary.withValues(alpha: 0.6)),
-                      const SizedBox(width: 8),
-                      Text(
-                        freqLabels[freq]!,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: isSel ? FontWeight.w800 : FontWeight.w500,
-                          color: isSel ? primary : theme.colorScheme.onSurface,
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final tileWidth = (constraints.maxWidth - 10) / 2;
+              final ratio = tileWidth < 155 ? 1.55 : 2.0;
+              return GridView.count(
+                crossAxisCount: 2,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+                childAspectRatio: ratio,
+                children: List.generate(7, (i) {
+                  final freq = i + 1;
+                  final isSel = selected == freq;
+                  return GestureDetector(
+                    onTap: () => onSelect(freq),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      decoration: BoxDecoration(
+                        color: isSel
+                            ? primary.withValues(alpha: 0.1)
+                            : theme.colorScheme.surface,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: isSel
+                              ? primary
+                              : theme.dividerColor.withValues(alpha: 0.2),
+                          width: isSel ? 2 : 1.5,
                         ),
                       ),
-                    ],
-                  ),
-                ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(freqIcons[freq]!,
+                              size: 18,
+                              color: isSel
+                                  ? primary
+                                  : theme.colorScheme.primary
+                                      .withValues(alpha: 0.6)),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              freqLabels[freq]!,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight:
+                                    isSel ? FontWeight.w800 : FontWeight.w500,
+                                color: isSel
+                                    ? primary
+                                    : theme.colorScheme.onSurface,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
               );
-            }),
+            },
           ),
         ],
       ),

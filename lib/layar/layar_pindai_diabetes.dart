@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../inti/l10n/app_l10n.dart';
 import '../../penyedia/penyedia_aktivitas.dart';
 import '../../penyedia/penyedia_gula_darah.dart';
 import '../../inti/tema/design_tokens.dart';
@@ -7,6 +8,7 @@ import '../../inti/layanan/layanan_gemini.dart';
 import '../../inti/layanan/layanan_referensi.dart';
 import '../../inti/model/referensi.dart';
 import 'dart:convert';
+import '../../widget/widget_ai_scan_overlay.dart';
 import 'layar_referensi.dart';
 
 class DiabetesScanScreen extends StatefulWidget {
@@ -16,13 +18,32 @@ class DiabetesScanScreen extends StatefulWidget {
   State<DiabetesScanScreen> createState() => _DiabetesScanScreenState();
 }
 
-class _DiabetesScanScreenState extends State<DiabetesScanScreen> {
+class _DiabetesScanScreenState extends State<DiabetesScanScreen>
+    with TickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
   List<String> _citations = const [];
+  late final AnimationController _pulseCtrl;
+  late final Animation<double> _pulseAnim;
+  late final AnimationController _scanLineCtrl;
+  late final Animation<double> _scanLineAnim;
 
   @override
   void initState() {
     super.initState();
+    _pulseCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    )..repeat(reverse: true);
+    _pulseAnim = Tween<double>(begin: 0.94, end: 1.06).animate(
+      CurvedAnimation(parent: _pulseCtrl, curve: Curves.easeInOut),
+    );
+    _scanLineCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1800),
+    )..repeat(reverse: true);
+    _scanLineAnim = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _scanLineCtrl, curve: Curves.easeInOut),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final ap = context.read<ActivityProvider>();
@@ -49,6 +70,8 @@ class _DiabetesScanScreenState extends State<DiabetesScanScreen> {
 
   @override
   void dispose() {
+    _pulseCtrl.dispose();
+    _scanLineCtrl.dispose();
     _pregnanciesCtrl.dispose();
     _glucoseCtrl.dispose();
     _bloodPressureCtrl.dispose();
@@ -70,7 +93,9 @@ class _DiabetesScanScreenState extends State<DiabetesScanScreen> {
     try {
       final ap = context.read<ActivityProvider>();
       final String gender = ap.gender;
-      final fastingMode = ap.fastingMode;
+      final fastingMode = ap.fastingInfo.isNone
+          ? 'none'
+          : '${ap.fastingInfo.name} (${ap.fastingInfo.categoryLabel})';
       final fastingPhase = ap.fastingPhaseLabel;
       final isFastingNow = ap.isFastingNow;
 
@@ -91,16 +116,40 @@ class _DiabetesScanScreenState extends State<DiabetesScanScreen> {
         if (v == null || v.trim().isEmpty) return null;
         final dt = DateTime.tryParse(v.trim());
         if (dt != null) return dt.year.toString();
-        final m = RegExp(r'\\b(19\\d{2}|20\\d{2})\\b').firstMatch(v);
+        final m = RegExp(r'\b(19\d{2}|20\d{2})\b').firstMatch(v);
         return m?.group(0);
       }
 
       final allowedSources = refItems
           .map((it) =>
               '- ${it.code}: ${citeName(it)} (${citeYear(it) ?? 'n/a'})')
-          .join('\\n');
+          .join('\n');
 
-      final systemPrompt = '''
+      final isEn = AppL10n.isEnglish;
+      final systemPrompt = isEn
+          ? '''
+You are an Endocrinologist and diabetes screening AI (educational, not a definitive diagnosis).
+Your task: explain the estimated risk based on user inputs and provide safe lifestyle recommendations.
+
+MANDATORY CITATION RULES:
+- Every recommendation sentence MUST include a citation formatted as (Source, Year), e.g., (WHO, 2024).
+- You may ONLY use sources from this list (use the appropriate name & year):
+$allowedSources
+- Do not invent new sources.
+${AppL10n.aiLanguageDirective()}
+
+Respond ONLY in this exact JSON format, without markdown blocks:
+{
+  "riskPercentage": 75,
+  "riskType": "Type 2 Diabetes / Prediabetes / High Risk due to Obesity",
+  "riskLevel": "High | Low",
+  "explanation": "Brief 2-3 paragraph explanation of why this result is given (dominant factors).",
+  "recommendations": ["Advice 1 (Source, Year)", "Advice 2 (Source, Year)", "Advice 3 (Source, Year)"],
+  "citations": ["WHO-DIABETES-FACTSHEET"]
+}
+IMPORTANT: Do not output anything other than the JSON above.
+'''
+          : '''
 Anda adalah Dokter Spesialis Endokrinologi dan AI skrining diabetes (edukasi, bukan diagnosis definitif).
 Tugas Anda: menjelaskan estimasi risiko berdasarkan input pengguna, dan memberi rekomendasi gaya hidup yang aman.
 
@@ -109,6 +158,7 @@ ATURAN KUTIPAN WAJIB:
 - Anda hanya boleh menggunakan sumber dari daftar ini (gunakan nama & tahun yang sesuai):
 $allowedSources
 - Jangan membuat sumber baru.
+${AppL10n.aiLanguageDirective()}
 
 Berikan respons HANYA dalam format JSON persis seperti ini, tanpa markdown block:
 {
@@ -122,7 +172,25 @@ Berikan respons HANYA dalam format JSON persis seperti ini, tanpa markdown block
 PENTING: Jangan berikan output selain JSON di atas.
 ''';
 
-      final prompt = '''
+      final prompt = isEn
+          ? '''
+Analyze the following patient health metrics and provide a risk prediction:
+- Gender: $gender
+- Pregnancies: ${_pregnanciesCtrl.text}
+- Glucose: ${_glucoseCtrl.text} mg/dL (Normal: 70-99, Prediabetes: 100-125, Diabetes: >=126)
+- BloodPressure (Diastolic): ${_bloodPressureCtrl.text} mm Hg
+- BMI: ${_bmiCtrl.text}
+- DiabetesPedigreeFunction (Family History): ${_dpfCtrl.text}
+- Age: ${_ageCtrl.text} years
+
+Additional context:
+- Fasting mode: $fastingMode
+- Current status: ${isFastingNow ? 'currently fasting' : 'eating window'}
+- Phase: $fastingPhase
+
+Based on the data above (especially Glucose and BMI as primary factors in the Pima dataset), provide your JSON output now.
+      '''
+          : '''
 Analisis metrik kesehatan pasien berikut dan berikan prediksi risikonya:
 - Gender: $gender
 - Pregnancies (Kehamilan): ${_pregnanciesCtrl.text}
@@ -143,12 +211,14 @@ Berdasarkan data di atas (khususnya Glukosa dan BMI sebagai faktor utama dalam d
       final responseText = await GeminiService.instance
           .generateText(prompt, systemPrompt: systemPrompt);
 
-      if (responseText != null) {
+      if (responseText != null && responseText.trim().isNotEmpty) {
         final match = RegExp(r'\{[\s\S]*\}').firstMatch(responseText);
         final jsonString = (match?.group(0) ?? responseText).trim();
 
         final isHigh = jsonString.contains('"riskLevel": "Tinggi"') ||
-            jsonString.contains('"riskLevel":"Tinggi"');
+            jsonString.contains('"riskLevel":"Tinggi"') ||
+            jsonString.contains('"riskLevel": "High"') ||
+            jsonString.contains('"riskLevel":"High"');
 
         try {
           final parsed = jsonDecode(jsonString) as Map<String, dynamic>;
@@ -157,10 +227,14 @@ Berdasarkan data di atas (khususnya Glukosa dan BMI sebagai faktor utama dalam d
           _citations = const [];
         }
 
-        setState(() {
-          _isHighRisk = isHigh;
-          _result = jsonString;
-        });
+        if (mounted) {
+          setState(() {
+            _isHighRisk = isHigh;
+            _result = jsonString;
+          });
+        }
+      } else {
+        throw Exception('Empty AI response');
       }
     } catch (e) {
       if (!mounted) return;
@@ -169,10 +243,16 @@ Berdasarkan data di atas (khususnya Glukosa dan BMI sebagai faktor utama dalam d
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(isQuota
-              ? '⚠️ Kuota AI habis. Ganti API key di aistudio.google.com'
-              : '❌ Terjadi kesalahan. Coba lagi.'),
+              ? trPair(
+                  '⚠️ Layanan AI sedang padat. Silakan coba beberapa saat lagi.',
+                  '⚠️ AI service is currently busy. Please try again in a moment.',
+                )
+              : trPair(
+                  '❌ Gagal menganalisis risiko diabetes. Periksa koneksi lalu coba lagi.',
+                  '❌ Failed to analyze diabetes risk. Check your connection and try again.',
+                )),
           backgroundColor: isQuota ? Colors.orange : Colors.red,
-          duration: const Duration(seconds: 5),
+          duration: const Duration(seconds: 4),
         ),
       );
     } finally {
@@ -219,10 +299,10 @@ Berdasarkan data di atas (khususnya Glukosa dan BMI sebagai faktor utama dalam d
         ),
         validator: (value) {
           if (value == null || value.isEmpty) {
-            return 'Wajib diisi';
+            return trPair('Wajib diisi', 'Required');
           }
           if (double.tryParse(value) == null) {
-            return 'Harus berupa angka';
+            return trPair('Harus berupa angka', 'Must be a number');
           }
           return null;
         },
@@ -236,9 +316,20 @@ Berdasarkan data di atas (khususnya Glukosa dan BMI sebagai faktor utama dalam d
     final ap = context.watch<ActivityProvider>();
     final String gender = ap.gender;
     final bpHelper = ap.fastingMode == 'none'
-        ? 'Tekanan Darah Diastolik (mm Hg)'
-        : 'Tekanan Darah Diastolik (mm Hg)\nMode puasa: ${ap.fastingPhaseLabel}. Isi sesuai jam pengukuran.';
-    if (gender == 'Pria' && _pregnanciesCtrl.text != '0') {
+        ? context.trPair(
+            'Tekanan Darah Diastolik (mm Hg)',
+            'Diastolic Blood Pressure (mm Hg)',
+          )
+        : context.trPair(
+            'Tekanan Darah Diastolik (mm Hg)\nMode puasa: ${ap.fastingPhaseLabel}. Isi sesuai jam pengukuran.',
+            'Diastolic Blood Pressure (mm Hg)\nFasting mode: ${ap.fastingPhaseLabel}. Enter value per measurement time.',
+          );
+    final gLower = gender.trim().toLowerCase();
+    final bool isMale = gLower == 'pria' ||
+        gLower == 'male' ||
+        gLower == 'laki-laki' ||
+        gLower == 'l';
+    if (isMale && _pregnanciesCtrl.text != '0') {
       _pregnanciesCtrl.text = '0';
     }
 
@@ -252,14 +343,29 @@ Berdasarkan data di atas (khususnya Glukosa dan BMI sebagai faktor utama dalam d
     if (_result != null) {
       try {
         final Map<String, dynamic> data = jsonDecode(_result!);
-        explanation = data['explanation'];
-        riskPercentage = data['riskPercentage'];
-        riskType = data['riskType'];
-        recommendations =
-            List<String>.from(data['recommendations'] ?? const []);
-        citations = List<String>.from(data['citations'] ?? citations);
+        explanation = data['explanation']?.toString();
+        final rawPct = data['riskPercentage'];
+        if (rawPct is num) {
+          riskPercentage = rawPct.round().clamp(0, 100);
+        } else if (rawPct != null) {
+          riskPercentage =
+              int.tryParse(rawPct.toString().replaceAll(RegExp(r'[^0-9]'), ''))
+                  ?.clamp(0, 100);
+        }
+        riskType = data['riskType']?.toString();
+        recommendations = (data['recommendations'] is List)
+            ? (data['recommendations'] as List)
+                .map((e) => e.toString())
+                .toList()
+            : const [];
+        citations = (data['citations'] is List)
+            ? (data['citations'] as List).map((e) => e.toString()).toList()
+            : citations;
       } catch (e) {
-        explanation = "Gagal memparsing penjelasan AI.";
+        explanation = context.trPair(
+          "Gagal memparsing penjelasan AI.",
+          "Failed to parse AI explanation.",
+        );
       }
     }
 
@@ -268,7 +374,7 @@ Berdasarkan data di atas (khususnya Glukosa dan BMI sebagai faktor utama dalam d
       appBar: AppBar(
         backgroundColor: theme.scaffoldBackgroundColor,
         elevation: 0,
-        title: Text('Deteksi Diabetes',
+        title: Text(context.trPair('Deteksi Diabetes', 'Diabetes Screening'),
             style: TextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
@@ -313,7 +419,7 @@ Berdasarkan data di atas (khususnya Glukosa dan BMI sebagai faktor utama dalam d
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Skrining Medis',
+                            context.trPair('Skrining Medis', 'Medical Screening'),
                             style: TextStyle(
                                 fontSize: 21,
                                 fontWeight: FontWeight.bold,
@@ -322,7 +428,10 @@ Berdasarkan data di atas (khususnya Glukosa dan BMI sebagai faktor utama dalam d
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'Masukkan data metrik tubuh untuk memprediksi risiko diabetes.',
+                            context.trPair(
+                              'Masukkan data metrik tubuh untuk memprediksi risiko diabetes.',
+                              'Enter body metrics to predict diabetes risk.',
+                            ),
                             style: TextStyle(
                                 color: theme.colorScheme.onSurface
                                     .withValues(alpha: 0.7),
@@ -335,10 +444,17 @@ Berdasarkan data di atas (khususnya Glukosa dan BMI sebagai faktor utama dalam d
                 ),
               ),
               const SizedBox(height: 32),
-              _buildTextField(context, 'Umur (Tahun)', _ageCtrl,
-                  hint: 'Contoh: 45'),
-              _buildTextField(context, 'Gula Darah (Glucose)', _glucoseCtrl,
-                  hint: 'Contoh: 120', helper: '0 - 200 mg/dL'),
+              _buildTextField(
+                  context,
+                  context.trPair('Umur (Tahun)', 'Age (Years)'),
+                  _ageCtrl,
+                  hint: context.trPair('Contoh: 45', 'Example: 45')),
+              _buildTextField(
+                  context,
+                  context.trPair('Gula Darah (Glucose)', 'Blood Glucose'),
+                  _glucoseCtrl,
+                  hint: context.trPair('Contoh: 120', 'Example: 120'),
+                  helper: '0 - 200 mg/dL'),
               Align(
                 alignment: Alignment.centerRight,
                 child: Padding(
@@ -358,35 +474,62 @@ Berdasarkan data di atas (khususnya Glukosa dan BMI sebagai faktor utama dalam d
                       }
                     },
                     icon: const Icon(Icons.monitor_heart_outlined, size: 16),
-                    label: const Text(
-                      'Buka Monitor & Log Gula Darah',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    label: Text(
+                      context.trPair(
+                        'Buka Monitor & Log Gula Darah',
+                        'Open Blood Glucose Monitor & Log',
+                      ),
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                     ),
                   ),
                 ),
               ),
-              _buildTextField(context, 'Indeks Massa Tubuh (BMI)', _bmiCtrl,
-                  hint: 'Contoh: 28.5', helper: 'Berat(kg) / Tinggi(m)²'),
               _buildTextField(
-                  context, 'Tekanan Darah (Blood Pressure)', _bloodPressureCtrl,
-                  hint: 'Contoh: 70', helper: bpHelper),
-              if (gender != 'Pria')
+                  context,
+                  context.trPair('Indeks Massa Tubuh (BMI)', 'Body Mass Index (BMI)'),
+                  _bmiCtrl,
+                  hint: context.trPair('Contoh: 28.5', 'Example: 28.5'),
+                  helper: context.trPair(
+                    'Berat(kg) / Tinggi(m)²',
+                    'Weight(kg) / Height(m)²',
+                  )),
+              _buildTextField(
+                  context,
+                  context.trPair('Tekanan Darah (Blood Pressure)', 'Blood Pressure'),
+                  _bloodPressureCtrl,
+                  hint: context.trPair('Contoh: 70', 'Example: 70'),
+                  helper: bpHelper),
+              if (!isMale)
                 _buildTextField(
-                    context, 'Kehamilan (Pregnancies)', _pregnanciesCtrl,
-                    hint: 'Contoh: 0', helper: 'Jumlah kehamilan'),
+                    context,
+                    context.trPair('Kehamilan (Pregnancies)', 'Pregnancies'),
+                    _pregnanciesCtrl,
+                    hint: context.trPair('Contoh: 0', 'Example: 0'),
+                    helper: context.trPair('Jumlah kehamilan', 'Number of pregnancies')),
               _buildTextField(
-                  context, 'Riwayat Keluarga (Pedigree Function)', _dpfCtrl,
-                  hint: 'Contoh: 0.5',
-                  helper: 'Riwayat diabetes keluarga (0.1 - 2.5)'),
+                  context,
+                  context.trPair(
+                    'Riwayat Keluarga (Pedigree Function)',
+                    'Family History (Pedigree Function)',
+                  ),
+                  _dpfCtrl,
+                  hint: context.trPair('Contoh: 0.5', 'Example: 0.5'),
+                  helper: context.trPair(
+                    'Riwayat diabetes keluarga (0.1 - 2.5)',
+                    'Family diabetes history (0.1 - 2.5)',
+                  )),
               _PedigreeQuickPick(
                 onPick: (v) => setState(() => _dpfCtrl.text = v),
                 onOpenSources: () {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => const ReferencesScreen(
-                        tags: ['diabetes', 'dpf', 'dataset'],
-                        title: 'Sumber: Pedigree Function',
+                      builder: (_) => ReferencesScreen(
+                        tags: const ['diabetes', 'dpf', 'dataset'],
+                        title: trPair(
+                          'Sumber: Pedigree Function',
+                          'Sources: Pedigree Function',
+                        ),
                       ),
                     ),
                   );
@@ -394,7 +537,49 @@ Berdasarkan data di atas (khususnya Glukosa dan BMI sebagai faktor utama dalam d
               ),
               const SizedBox(height: 16),
               _isLoading
-                  ? const Center(child: CircularProgressColor())
+                  ? Container(
+                      height: 210,
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surface,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: AppColors.error,
+                          width: 2,
+                        ),
+                      ),
+                      clipBehavior: Clip.hardEdge,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Center(
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 42),
+                              child: AiPulseReticle(
+                                pulseAnimation: _pulseAnim,
+                                scanning: true,
+                                accentColor: AppColors.error,
+                                icon: Icons.bloodtype_rounded,
+                                width: 120,
+                                height: 120,
+                                borderRadius: 60,
+                              ),
+                            ),
+                          ),
+                          Positioned.fill(
+                            child: AiBeautyScanOverlay(
+                              scanning: true,
+                              scanLineAnimation: _scanLineAnim,
+                              accentColor: AppColors.error,
+                              badgeLabel: 'DIABETES RISK AI',
+                              statusText: context.trPair(
+                                'Memindai & menganalisis profil risiko...',
+                                'Scanning & analyzing risk profile...',
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
                   : ElevatedButton(
                       onPressed: _analyzeDiabetesRisk,
                       style: ElevatedButton.styleFrom(
@@ -405,8 +590,9 @@ Berdasarkan data di atas (khususnya Glukosa dan BMI sebagai faktor utama dalam d
                         ),
                         elevation: 4,
                       ),
-                      child: const Text('Mulai Analisis',
-                          style: TextStyle(
+                      child: Text(
+                          context.trPair('Mulai Analisis', 'Start Analysis'),
+                          style: const TextStyle(
                               fontSize: 19,
                               fontWeight: FontWeight.bold,
                               color: Colors.white,
@@ -429,7 +615,9 @@ Berdasarkan data di atas (khususnya Glukosa dan BMI sebagai faktor utama dalam d
                   child: Column(
                     children: [
                       Text(
-                        _isHighRisk ? 'RISIKO TINGGI' : 'RISIKO RENDAH',
+                        _isHighRisk
+                            ? context.trPair('RISIKO TINGGI', 'HIGH RISK')
+                            : context.trPair('RISIKO RENDAH', 'LOW RISK'),
                         style: TextStyle(
                           fontSize: 25,
                           fontWeight: FontWeight.w900,
@@ -453,7 +641,7 @@ Berdasarkan data di atas (khususnya Glukosa dan BMI sebagai faktor utama dalam d
                           ),
                         ),
                         Text(
-                          'Estimasi Risiko',
+                          context.trPair('Estimasi Risiko', 'Estimated Risk'),
                           style: TextStyle(
                             fontSize: 14,
                             color: theme.colorScheme.onSurface
@@ -490,7 +678,11 @@ Berdasarkan data di atas (khususnya Glukosa dan BMI sebagai faktor utama dalam d
                       ],
                       const SizedBox(height: 12),
                       Text(
-                        explanation ?? 'Data diterima dan teranalisis.',
+                        explanation ??
+                            context.trPair(
+                              'Data diterima dan teranalisis.',
+                              'Data received and analyzed.',
+                            ),
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: theme.colorScheme.onSurface,
@@ -503,7 +695,7 @@ Berdasarkan data di atas (khususnya Glukosa dan BMI sebagai faktor utama dalam d
                         Align(
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            'Rekomendasi',
+                            context.trPair('Rekomendasi', 'Recommendations'),
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w900,
@@ -546,12 +738,12 @@ Berdasarkan data di atas (khususnya Glukosa dan BMI sebagai faktor utama dalam d
                               MaterialPageRoute(
                                 builder: (_) => ReferencesScreen(
                                   codes: citations,
-                                  title: 'Sumber Saran AI',
+                                  title: trPair('Sumber Saran AI', 'AI Advice Sources'),
                                 ),
                               ),
                             ),
-                            icon: Icon(Icons.menu_book_rounded, size: 18),
-                            label: const Text('Lihat sumber'),
+                            icon: const Icon(Icons.menu_book_rounded, size: 18),
+                            label: Text(context.trPair('Lihat sumber', 'View sources')),
                           ),
                         ),
                       ],
@@ -590,41 +782,59 @@ class _PedigreeQuickPick extends StatelessWidget {
   void _showDpfDetail(BuildContext context) {
     final theme = Theme.of(context);
     // DPF value table
-    const dpfEntries = [
+    final dpfEntries = [
       {
         'val': '0.1',
-        'label': 'Tidak ada riwayat',
-        'who': 'Tidak diketahui ada anggota keluarga dengan diabetes.',
+        'label': trPair('Tidak ada riwayat', 'No family history'),
+        'who': trPair(
+          'Tidak diketahui ada anggota keluarga dengan diabetes.',
+          'No known family members with diabetes.',
+        ),
         'color': 0xFF10B981,
       },
       {
         'val': '0.3',
-        'label': 'Riwayat jauh (kakek/nenek)',
-        'who': 'Satu atau dua kakek/nenek/paman/tante dengan diabetes. Pengaruh genetik lebih rendah.',
+        'label': trPair('Riwayat jauh (kakek/nenek)', 'Distant history (grandparents)'),
+        'who': trPair(
+          'Satu atau dua kakek/nenek/paman/tante dengan diabetes. Pengaruh genetik lebih rendah.',
+          'One or two grandparents/aunts/uncles with diabetes. Lower genetic influence.',
+        ),
         'color': 0xFF84CC16,
       },
       {
         'val': '0.5',
-        'label': 'Satu orang tua / saudara kandung',
-        'who': 'Ibu, ayah, atau satu saudara kandung terdiagnosis diabetes. Risiko meningkat ~2×.',
+        'label': trPair('Satu orang tua / saudara kandung', 'One parent / sibling'),
+        'who': trPair(
+          'Ibu, ayah, atau satu saudara kandung terdiagnosis diabetes. Risiko meningkat ~2×.',
+          'Mother, father, or one sibling diagnosed with diabetes. Risk increases ~2×.',
+        ),
         'color': 0xFFF59E0B,
       },
       {
         'val': '1.0',
-        'label': '≥2 anggota keluarga inti',
-        'who': 'Misal: dua orang tua, atau satu orang tua + saudara kandung. Risiko cukup signifikan.',
+        'label': trPair('≥2 anggota keluarga inti', '≥2 immediate family members'),
+        'who': trPair(
+          'Misal: dua orang tua, atau satu orang tua + saudara kandung. Risiko cukup signifikan.',
+          'E.g., both parents, or one parent + sibling. Fairly significant risk.',
+        ),
         'color': 0xFFF97316,
       },
       {
         'val': '1.5',
-        'label': 'Banyak riwayat (3+ orang)',
-        'who': 'Tiga atau lebih anggota keluarga inti/kakek-nenek. Riwayat keluarga kuat.',
+        'label': trPair('Banyak riwayat (3+ orang)', 'Multiple history (3+ relatives)'),
+        'who': trPair(
+          'Tiga atau lebih anggota keluarga inti/kakek-nenek. Riwayat keluarga kuat.',
+          'Three or more immediate family members/grandparents. Strong family history.',
+        ),
         'color': 0xFFEF4444,
       },
       {
         'val': '2.0+',
-        'label': 'Riwayat sangat kuat',
-        'who': 'Diabetes lintas generasi (kakek, orang tua, saudara). Pengaruh genetik dominan.',
+        'label': trPair('Riwayat sangat kuat', 'Very strong history'),
+        'who': trPair(
+          'Diabetes lintas generasi (kakek, orang tua, saudara). Pengaruh genetik dominan.',
+          'Diabetes across generations (grandparents, parents, siblings). Dominant genetic influence.',
+        ),
         'color': 0xFF9F1239,
       },
     ];
@@ -647,7 +857,7 @@ class _PedigreeQuickPick extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
           children: [
             Text(
-              'Panduan Nilai DPF',
+              trPair('Panduan Nilai DPF', 'DPF Value Guide'),
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w900,
@@ -657,9 +867,14 @@ class _PedigreeQuickPick extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              'DiabetesPedigreeFunction (DPF) adalah fitur dari dataset Pima Indians Diabetes '
-              '(NIDDK, 1988) untuk merangkum pengaruh riwayat keluarga dalam satu angka. '
-              'Gunakan tabel berikut untuk memilih nilai yang paling mendekati kondisi Anda.',
+              trPair(
+                'DiabetesPedigreeFunction (DPF) adalah fitur dari dataset Pima Indians Diabetes '
+                    '(NIDDK, 1988) untuk merangkum pengaruh riwayat keluarga dalam satu angka. '
+                    'Gunakan tabel berikut untuk memilih nilai yang paling mendekati kondisi Anda.',
+                'DiabetesPedigreeFunction (DPF) is a feature from the Pima Indians Diabetes dataset '
+                    '(NIDDK, 1988) summarizing family history influence into a single number. '
+                    'Use the table below to select the value closest to your condition.',
+              ),
               style: TextStyle(
                 fontSize: 13,
                 height: 1.5,
@@ -751,7 +966,11 @@ class _PedigreeQuickPick extends StatelessWidget {
                       Icon(Icons.library_books_rounded,
                           size: 14, color: theme.hintColor),
                       const SizedBox(width: 6),
-                      Text('Sumber Dataset & Kutipan',
+                      Text(
+                          trPair(
+                            'Sumber Dataset & Kutipan',
+                            'Dataset Sources & Citations',
+                          ),
                           style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
@@ -762,11 +981,18 @@ class _PedigreeQuickPick extends StatelessWidget {
                   _CiteRow(Icons.health_and_safety_rounded,
                       'Smith et al., Pima Indians Diabetes Dataset, 1988 (NIDDK/UCI ML Repository)'),
                   _CiteRow(Icons.health_and_safety_rounded, 'WHO Diabetes Fact Sheet, 2023'),
-                  _CiteRow(Icons.health_and_safety_rounded,
-                      'Kemenkes RI, Pedoman Pengendalian Diabetes Melitus, 2021'),
+                  _CiteRow(
+                      Icons.health_and_safety_rounded,
+                      trPair(
+                        'Kemenkes RI, Pedoman Pengendalian Diabetes Melitus, 2021',
+                        'Indonesian MoH, Diabetes Mellitus Control Guidelines, 2021',
+                      )),
                   const SizedBox(height: 6),
                   Text(
-                    'Angka DPF adalah estimasi untuk keperluan prediksi model. Bukan pengganti diagnosis klinis.',
+                    trPair(
+                      'Angka DPF adalah estimasi untuk keperluan prediksi model. Bukan pengganti diagnosis klinis.',
+                      'DPF values are estimates for model prediction purposes. Not a substitute for clinical diagnosis.',
+                    ),
                     style: TextStyle(
                         fontSize: 11,
                         fontStyle: FontStyle.italic,
@@ -781,8 +1007,8 @@ class _PedigreeQuickPick extends StatelessWidget {
                 Navigator.pop(context);
                 onOpenSources();
               },
-              icon: Icon(Icons.menu_book_rounded, size: 18),
-              label: const Text('Lihat Semua Sumber'),
+              icon: const Icon(Icons.menu_book_rounded, size: 18),
+              label: Text(trPair('Lihat Semua Sumber', 'View All Sources')),
               style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
@@ -811,17 +1037,21 @@ class _PedigreeQuickPick extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text(
-                'Pilihan cepat DPF',
-                style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    color: theme.colorScheme.onSurface),
+              Expanded(
+                child: Text(
+                  context.trPair('Pilihan cepat DPF', 'Quick DPF pick'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: theme.colorScheme.onSurface),
+                ),
               ),
-              const Spacer(),
+              const SizedBox(width: 8),
               TextButton.icon(
                 onPressed: () => _showDpfDetail(context),
-                icon: Icon(Icons.info_outline_rounded, size: 18),
-                label: const Text('Panduan Nilai'),
+                icon: const Icon(Icons.info_outline_rounded, size: 18),
+                label: Text(context.trPair('Panduan Nilai', 'Value Guide')),
               )
             ],
           ),
@@ -831,26 +1061,41 @@ class _PedigreeQuickPick extends StatelessWidget {
             runSpacing: 8,
             children: [
               _PickChip(
-                label: '0.1 – Tidak ada riwayat',
+                label: context.trPair(
+                  '0.1 – Tidak ada riwayat',
+                  '0.1 – No family history',
+                ),
                 onTap: () => onPick('0.1'),
               ),
               _PickChip(
-                label: '0.5 – Satu orang tua/saudara',
+                label: context.trPair(
+                  '0.5 – Satu orang tua/saudara',
+                  '0.5 – One parent/sibling',
+                ),
                 onTap: () => onPick('0.5'),
               ),
               _PickChip(
-                label: '1.0 – ≥2 keluarga inti',
+                label: context.trPair(
+                  '1.0 – ≥2 keluarga inti',
+                  '1.0 – ≥2 immediate family',
+                ),
                 onTap: () => onPick('1.0'),
               ),
               _PickChip(
-                label: '1.5 – Banyak riwayat',
+                label: context.trPair(
+                  '1.5 – Banyak riwayat',
+                  '1.5 – Strong family history',
+                ),
                 onTap: () => onPick('1.5'),
               ),
             ],
           ),
           const SizedBox(height: 8),
           Text(
-            'Tap "Panduan Nilai" untuk melihat tabel penjelasan per nilai beserta kutipan sumber.',
+            context.trPair(
+              'Tap "Panduan Nilai" untuk melihat tabel penjelasan per nilai beserta kutipan sumber.',
+              'Tap "Value Guide" to view the detailed explanation table and source citations.',
+            ),
             style: TextStyle(fontSize: 12, color: theme.hintColor, height: 1.3),
           ),
         ],

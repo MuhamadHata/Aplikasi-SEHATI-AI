@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sehati_ai/inti/l10n/app_l10n.dart';
 import '../inti/tema/design_tokens.dart';
 import '../inti/layanan/layanan_feedback_ai.dart';
 
@@ -36,30 +37,56 @@ class _KartuKontribusiAIState extends State<KartuKontribusiAI> {
   }
 
   // ── Badge level berdasarkan total koreksi ─────────────────────────────
-  _BadgeInfo _badgeFor(int corrections) {
+  _BadgeInfo _badgeFor(int corrections, bool isEn) {
     if (corrections >= 50) {
-      return _BadgeInfo(Icons.health_and_safety_rounded, 'Master AI', const Color(0xFFFFD700), 50, null);
+      return _BadgeInfo(
+        Icons.health_and_safety_rounded,
+        isEn ? 'AI Master' : 'Master AI',
+        const Color(0xFFFFD700),
+        50,
+        null,
+      );
     } else if (corrections >= 20) {
-      return _BadgeInfo(Icons.health_and_safety_rounded, 'Pakar', const Color(0xFF6C63FF), 20, 50);
+      return _BadgeInfo(
+        Icons.health_and_safety_rounded,
+        isEn ? 'Expert' : 'Pakar',
+        const Color(0xFF6C63FF),
+        20,
+        50,
+      );
     } else if (corrections >= 6) {
-      return _BadgeInfo(Icons.health_and_safety_rounded, 'Kontributor', AppColors.primary, 6, 20);
+      return _BadgeInfo(
+        Icons.health_and_safety_rounded,
+        isEn ? 'Contributor' : 'Kontributor',
+        AppColors.primary,
+        6,
+        20,
+      );
     } else {
-      return _BadgeInfo(Icons.health_and_safety_rounded, 'Pemula', AppColors.success, 0, 6);
+      return _BadgeInfo(
+        Icons.health_and_safety_rounded,
+        isEn ? 'Beginner' : 'Pemula',
+        AppColors.success,
+        0,
+        6,
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final isEn = context.isEn;
     final theme = Theme.of(context);
     final corrections = _stats['corrections'] ?? 0;
-    final badge = _badgeFor(corrections);
+    final badge = _badgeFor(corrections, isEn);
 
-    if (widget.compact) return _buildCompact(theme, corrections, badge);
-    return _buildFull(theme, corrections, badge);
+    if (widget.compact) return _buildCompact(context, theme, corrections, badge);
+    return _buildFull(context, theme, corrections, badge);
   }
 
   // ── Versi compact (untuk beranda, dalam card kecil) ───────────────────
-  Widget _buildCompact(ThemeData theme, int corrections, _BadgeInfo badge) {
+  Widget _buildCompact(
+      BuildContext context, ThemeData theme, int corrections, _BadgeInfo badge) {
     return GestureDetector(
       onTap: _load,
       child: Container(
@@ -79,7 +106,7 @@ class _KartuKontribusiAIState extends State<KartuKontribusiAI> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  '$corrections Koreksi AI',
+                  '$corrections ${context.trPair('Koreksi AI', corrections == 1 ? 'AI Correction' : 'AI Corrections')}',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -102,7 +129,8 @@ class _KartuKontribusiAIState extends State<KartuKontribusiAI> {
   }
 
   // ── Versi full (untuk halaman profil) ────────────────────────────────
-  Widget _buildFull(ThemeData theme, int corrections, _BadgeInfo badge) {
+  Widget _buildFull(
+      BuildContext context, ThemeData theme, int corrections, _BadgeInfo badge) {
     final onSurface = theme.colorScheme.onSurface;
     final progress = badge.nextLevel != null
         ? (corrections - badge.currentLevel) /
@@ -152,7 +180,8 @@ class _KartuKontribusiAIState extends State<KartuKontribusiAI> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Kontribusi AI Saya',
+                            context.trPair(
+                                'Kontribusi AI Saya', 'My AI Contributions'),
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w800,
@@ -184,7 +213,11 @@ class _KartuKontribusiAIState extends State<KartuKontribusiAI> {
                           ),
                         ),
                         Text(
-                          'koreksi',
+                          context.trPair(
+                              'koreksi',
+                              corrections == 1
+                                  ? 'correction'
+                                  : 'corrections'),
                           style: TextStyle(
                             fontSize: 11,
                             color: onSurface.withValues(alpha: 0.5),
@@ -201,17 +234,17 @@ class _KartuKontribusiAIState extends State<KartuKontribusiAI> {
                 Row(
                   children: [
                     _StatItem(
-                      label: 'Total Feedback',
+                      label: context.trPair('Total Feedback', 'Total Feedback'),
                       value: '${_stats['total']}',
                       color: badge.color,
                     ),
                     _StatItem(
-                      label: 'Koreksi',
+                      label: context.trPair('Koreksi', 'Corrections'),
                       value: '${_stats['corrections']}',
                       color: AppColors.warning,
                     ),
                     _StatItem(
-                      label: 'Konfirmasi',
+                      label: context.trPair('Konfirmasi', 'Confirmations'),
                       value: '${_stats['confirmations']}',
                       color: AppColors.success,
                     ),
@@ -226,7 +259,8 @@ class _KartuKontribusiAIState extends State<KartuKontribusiAI> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Menuju level berikutnya',
+                        context.trPair('Menuju level berikutnya',
+                            'Progress to next level'),
                         style: TextStyle(
                           fontSize: 12,
                           color: onSurface.withValues(alpha: 0.6),
@@ -260,17 +294,21 @@ class _KartuKontribusiAIState extends State<KartuKontribusiAI> {
                       color: const Color(0xFFFFD700).withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text('🏆', style: TextStyle(fontSize: 16)),
-                        SizedBox(width: 6),
-                        Text(
-                          'Level Tertinggi! Terima kasih atas kontribusimu!',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFFB8860B),
+                        const Text('🏆', style: TextStyle(fontSize: 16)),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            context.trPair(
+                                'Level Tertinggi! Terima kasih atas kontribusimu!',
+                                'Highest Level! Thank you for your contribution!'),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFFB8860B),
+                            ),
                           ),
                         ),
                       ],
@@ -282,8 +320,12 @@ class _KartuKontribusiAIState extends State<KartuKontribusiAI> {
 
                 // ── Penjelasan singkat ──────────────────────────────────
                 Text(
-                  '💡 Setiap koreksi Anda membantu AI SEHATI-AI belajar lebih akurat '
-                  'untuk semua pengguna melalui fine-tuning model.',
+                  context.trPair(
+                    '💡 Setiap koreksi Anda membantu AI SEHATI-AI belajar lebih akurat '
+                    'untuk semua pengguna melalui fine-tuning model.',
+                    '💡 Every correction helps SEHATI-AI learn more accurately '
+                    'for all users through model fine-tuning.',
+                  ),
                   style: TextStyle(
                     fontSize: 11,
                     color: onSurface.withValues(alpha: 0.5),

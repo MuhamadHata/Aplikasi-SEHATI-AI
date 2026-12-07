@@ -1,21 +1,54 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../inti/model/catatan_gula_darah.dart';
 import '../inti/layanan/layanan_gemini.dart';
+import '../inti/l10n/app_l10n.dart';
 
 class BloodGlucoseProvider extends ChangeNotifier {
-  static const String _prefKey = 'sehati_blood_glucose_logs_v1';
-  static const String _insightPrefKey = 'sehati_blood_glucose_ai_insight_v1';
+  static const String _prefKeyBase = 'sehati_blood_glucose_logs_v1';
+  static const String _insightPrefKeyBase = 'sehati_blood_glucose_ai_insight_v1';
 
+  StreamSubscription<AuthState>? _authSub;
   List<CatatanGulaDarah> _daftarCatatan = [];
   bool _isLoading = false;
   bool _isAiAnalyzing = false;
   String? _aiInsight;
 
+  String get _userPrefix {
+    try {
+      final uid = Supabase.instance.client.auth.currentUser?.id;
+      return uid != null ? '${uid}_' : 'guest_';
+    } catch (_) {
+      return 'guest_';
+    }
+  }
+
+  String get _prefKey => '$_userPrefix$_prefKeyBase';
+  String get _insightPrefKey => '$_userPrefix$_insightPrefKeyBase';
+
   BloodGlucoseProvider() {
     init();
+    try {
+      _authSub = Supabase.instance.client.auth.onAuthStateChange.listen((data) {
+        if (data.event == AuthChangeEvent.signedOut) {
+          _daftarCatatan = [];
+          _aiInsight = null;
+          notifyListeners();
+        } else if (data.event == AuthChangeEvent.signedIn ||
+            data.event == AuthChangeEvent.initialSession) {
+          init();
+        }
+      });
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    super.dispose();
   }
 
   bool get isLoading => _isLoading;
@@ -91,6 +124,8 @@ class BloodGlucoseProvider extends ChangeNotifier {
             .map((item) => CatatanGulaDarah.fromJson(Map<String, dynamic>.from(item)))
             .toList();
         _daftarCatatan.sort((a, b) => b.waktu.compareTo(a.waktu));
+      } else {
+        _daftarCatatan = [];
       }
     } catch (e) {
       debugPrint('[BloodGlucoseProvider] Simpan lokal gagal dimuat: $e');
@@ -243,8 +278,10 @@ class BloodGlucoseProvider extends ChangeNotifier {
     dynamic list,
   }) async {
     if (_daftarCatatan.isEmpty) {
-      _aiInsight =
-          'Belum ada catatan gula darah yang cukup untuk dianalisis. Silakan masukkan minimal 1–3 catatan pengukuran untuk evaluasi AI.';
+      _aiInsight = trPair(
+        'Belum ada catatan gula darah yang cukup untuk dianalisis. Silakan masukkan minimal 1–3 catatan pengukuran untuk evaluasi AI.',
+        'Not enough blood glucose records to analyze yet. Please add at least 1–3 measurements for an AI evaluation.',
+      );
       notifyListeners();
       return _aiInsight!;
     }
@@ -253,20 +290,44 @@ class BloodGlucoseProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final name = userName ?? 'Sahabat Sehat';
+      final name = userName ?? trPair('Sahabat Sehat', 'Healthy Friend');
       final count = _daftarCatatan.length;
       final avg = rataRataTotal.toStringAsFixed(1);
       final tir = persentaseTimeInRange.toStringAsFixed(0);
       final minVal = nilaiTerendah.toStringAsFixed(0);
       final maxVal = nilaiTertinggi.toStringAsFixed(0);
 
+      final factorTag = trPair('Faktor', 'Factors');
       final buffer = StringBuffer();
       for (final it in _daftarCatatan.take(10)) {
         buffer.writeln(
-            '- ${it.waktu.toString().substring(0, 16)} | ${it.kondisi.label}: ${it.nilai} mg/dL (${it.status.label})${it.faktorPengaruh.isNotEmpty ? ' [Faktor: ${it.faktorPengaruh.join(', ')}]' : ''}${it.catatan != null && it.catatan!.isNotEmpty ? ' "${it.catatan}"' : ''}');
+            '- ${it.waktu.toString().substring(0, 16)} | ${it.kondisi.label}: ${it.nilai} mg/dL (${it.status.label})${it.faktorPengaruh.isNotEmpty ? ' [$factorTag: ${it.faktorPengaruh.join(', ')}]' : ''}${it.catatan != null && it.catatan!.isNotEmpty ? ' "${it.catatan}"' : ''}');
       }
 
-      final prompt = '''
+      final prompt = AppL10n.isEnglish
+          ? '''
+You are Nubi, a smart Medical Consultant & Glycemic Advisor in SEHATI-AI.
+Clinical reference standards: PERKENI 2021 (Indonesian Type 2 Diabetes Management Guidelines) and ADA 2024 (Standards of Care in Diabetes).
+
+User Name: $name
+Total Records: $count
+Average Blood Glucose: $avg mg/dL
+Time in Range (Normal TIR): $tir%
+Value Range: $minVal - $maxVal mg/dL
+
+Last 10 Measurements:
+${buffer.toString()}
+
+Provide a concise, structured, friendly, and actionable glycemic evaluation (maximum 3-4 paragraphs) covering:
+1. Summary of current blood glucose stability (whether stable, frequent post-meal spikes, or hypoglycemia risk).
+2. Correlation analysis of trigger factors (food, poor sleep, stress, or low physical activity) if visible in the data.
+3. 2-3 practical daily lifestyle recommendations (veggies-protein-carbs eating order, 15-minute post-meal walk, hydration).
+4. Educational reminder that this analysis is not a substitute for a physician's diagnosis.
+
+Include friendly emojis and easy-to-read bullet points.
+${AppL10n.aiLanguageDirective()}
+'''
+          : '''
 Anda adalah Nubi, Konsultan Medis & Glycemic Advisor cerdas di SEHATI-AI.
 Standar acuan medis: PERKENI 2021 (Pedoman Pengelolaan dan Pencegahan Diabetes Melitus Tipe 2 di Indonesia) dan ADA 2024 (Standards of Care in Diabetes).
 
@@ -286,20 +347,25 @@ Berikan evaluasi glikemik ringkas, terstruktur, ramah, dan solutif (maksimal 3-4
 4. Pengingat edukasi bahwa analisis ini bukan diagnosis pengganti dokter.
 
 Sertakan emoji ramah dan format yang mudah dibaca dengan bullet points.
+${AppL10n.aiLanguageDirective()}
 ''';
 
       final response = await GeminiService.instance.generateText(prompt);
       if (response != null && response.trim().isNotEmpty) {
         _aiInsight = response.trim();
       } else {
-        _aiInsight =
-            'Hasil analisis AI belum tersedia saat ini. Silakan periksa koneksi internet Anda atau coba beberapa saat lagi.';
+        _aiInsight = trPair(
+          'Hasil analisis AI belum tersedia saat ini. Silakan periksa koneksi internet Anda atau coba beberapa saat lagi.',
+          'AI analysis is currently unavailable. Please check your internet connection or try again shortly.',
+        );
       }
       await _simpanKeLokal();
     } catch (e) {
       debugPrint('[BloodGlucoseProvider] AI analysis error: $e');
-      _aiInsight =
-          'Terjadi kendala saat menganalisis data gula darah. Silakan coba kembali nanti.';
+      _aiInsight = trPair(
+        'Terjadi kendala saat menganalisis data gula darah. Silakan coba kembali nanti.',
+        'An error occurred while analyzing blood glucose data. Please try again later.',
+      );
     } finally {
       _isAiAnalyzing = false;
       notifyListeners();

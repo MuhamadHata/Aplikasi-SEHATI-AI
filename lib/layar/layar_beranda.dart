@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../penyedia/penyedia_aktivitas.dart';
 import '../../inti/model/data_palsu.dart';
 import '../../komponen/progres_lingkaran.dart';
@@ -11,8 +12,20 @@ import '../../komponen/kutipan_sumber.dart';
 import '../../inti/model/model.dart';
 import '../../inti/model/catatan_aktivitas.dart';
 import '../../inti/tema/design_tokens.dart';
+import '../../inti/tema/ui_komponen.dart';
 import '../../komponen/kartu_maskot_nubi.dart';
+import '../../komponen/kartu_streak_dan_pamer.dart';
+import '../../komponen/dialog_panduan_pengguna.dart';
+import '../../komponen/sheet_mode_puasa.dart';
+import '../../inti/model/mode_puasa.dart';
 import '../../inti/ml/gait_quality_index.dart';
+import '../../inti/layanan/layanan_optimasi_baterai.dart';
+import '../../inti/layanan/layanan_notifikasi.dart';
+import '../../inti/layanan/layanan_gemini.dart';
+import '../../penyedia/penyedia_gula_darah.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../inti/l10n/app_l10n.dart';
+import 'layar_chatbot_konsultasi.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 //  HOME SCREEN — Beranda SEHATI-AI
@@ -26,19 +39,63 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
-  final List<Article> _articles = MockData.articles;
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+  List<Article> get _articles => MockData.articles;
   int _campaignIndex = 0;
   Timer? _campaignTimer;
+  final ScrollController _homeScrollController = ScrollController();
+  bool _showBatteryBanner = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _campaignTimer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (mounted) {
         setState(() => _campaignIndex = (_campaignIndex + 1) % _campaigns.length);
       }
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkAndShowFirstTimeGuidance();
+      _checkBatteryOptimization();
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _checkBatteryOptimization();
+      NotificationService().ensureDailyStepNotificationVisible();
+      try {
+        final ap = context.read<ActivityProvider>();
+        ap.refreshFromNativeSteps();
+        NotificationService().checkAndFireMissingDataNudges(
+          caloriesConsumed: ap.calorieConsumed,
+          steps: ap.steps,
+          stepTarget: ap.stepTarget,
+          caloriesBurned: ap.caloriesBurned,
+          waterGlasses: ap.waterGlasses,
+          waterTarget: ap.waterTarget,
+          sleepLoggedToday: ap.todaySleepRecord != null,
+          streakDays: ap.healthStreak.currentStreak,
+          fastingMode: ap.fastingMode,
+          isFastingDayToday: ap.isFastingDayToday,
+        );
+      } catch (_) {}
+    }
+  }
+
+  Future<void> _checkBatteryOptimization() async {
+    try {
+      final isIgnoring =
+          await BatteryOptimizationService.isIgnoringBatteryOptimizations();
+      final isDismissed =
+          await BatteryOptimizationService.isBannerDismissed();
+      final shouldShow = !isIgnoring && !isDismissed;
+      if (mounted && _showBatteryBanner != shouldShow) {
+        setState(() => _showBatteryBanner = shouldShow);
+      }
+    } catch (_) {}
   }
 
   void _showSleepLoggerModal(BuildContext context, ActivityProvider ap) {
@@ -88,9 +145,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Catat Jam Tidur',
-                      style: TextStyle(
+                    Text(
+                      trPair('Catat Jam Tidur', 'Log Sleep Hours'),
+                      style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
                         fontFamily: 'Poppins',
@@ -103,7 +160,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
                 Text(
-                  'Pilih jam mulai tidur dan bangun untuk evaluasi pemulihan sel tubuh.',
+                  trPair(
+                      'Pilih jam mulai tidur dan bangun untuk evaluasi pemulihan sel tubuh.',
+                      'Select your bedtime and wake time to evaluate body cell recovery.'),
                   style: TextStyle(
                     fontSize: 12,
                     color: Theme.of(ctx2).textTheme.bodySmall?.color,
@@ -120,7 +179,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           final picked = await showTimePicker(
                             context: ctx2,
                             initialTime: TimeOfDay(hour: h, minute: m),
-                            helpText: 'Pilih Waktu Mulai Tidur',
+                            helpText: trPair(
+                                'Pilih Waktu Mulai Tidur', 'Select Bedtime'),
                           );
                           if (picked != null) {
                             setSt(() => bedtimeMin = picked.hour * 60 + picked.minute);
@@ -135,7 +195,10 @@ class _HomeScreenState extends State<HomeScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('Mulai Tidur 🌙', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                              Text(
+                                  trPair('Mulai Tidur 🌙', 'Bedtime 🌙'),
+                                  style: const TextStyle(
+                                      fontSize: 11, color: Colors.grey)),
                               const SizedBox(height: 4),
                               Text(
                                 fmt(bedtimeMin),
@@ -155,7 +218,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           final picked = await showTimePicker(
                             context: ctx2,
                             initialTime: TimeOfDay(hour: h, minute: m),
-                            helpText: 'Pilih Waktu Bangun',
+                            helpText: trPair(
+                                'Pilih Waktu Bangun', 'Select Wake Time'),
                           );
                           if (picked != null) {
                             setSt(() => wakeMin = picked.hour * 60 + picked.minute);
@@ -170,7 +234,10 @@ class _HomeScreenState extends State<HomeScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('Bangun Tidur ☀️', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                              Text(
+                                  trPair('Bangun Tidur ☀️', 'Wake Time ☀️'),
+                                  style: const TextStyle(
+                                      fontSize: 11, color: Colors.grey)),
                               const SizedBox(height: 4),
                               Text(
                                 fmt(wakeMin),
@@ -197,7 +264,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Total Durasi: $durH jam ${durM > 0 ? '$durM mnt' : ''} • ${isOk ? 'Ideal (≥7 jam) 👍' : 'Kurang (<7 jam) ⚠️'}',
+                          trPair(
+                              'Total Durasi: $durH jam ${durM > 0 ? '$durM mnt' : ''} • ${isOk ? 'Ideal (≥7 jam) 👍' : 'Kurang (<7 jam) ⚠️'}',
+                              'Total Duration: $durH hrs ${durM > 0 ? '$durM min' : ''} • ${isOk ? 'Ideal (≥7 hrs) 👍' : 'Low (<7 hrs) ⚠️'}'),
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -218,17 +287,21 @@ class _HomeScreenState extends State<HomeScreen> {
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text('Jam tidur berhasil dicatat: $durH jam $durM mnt!'),
-                            backgroundColor: const Color(0xFF0F52BA),
+                            content: Text(trPair(
+                                'Jam tidur berhasil dicatat: $durH jam $durM mnt!',
+                                'Sleep hours logged: $durH hrs $durM min!')),
+                            backgroundColor: AppColors.primary,
                             behavior: SnackBarBehavior.floating,
                           ),
                         );
                       }
                     },
                     icon: const Icon(Icons.save_rounded, size: 18),
-                    label: const Text('Simpan Catatan Tidur', style: TextStyle(fontWeight: FontWeight.bold)),
+                    label: Text(
+                        trPair('Simpan Catatan Tidur', 'Save Sleep Log'),
+                        style: const TextStyle(fontWeight: FontWeight.bold)),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF0F52BA),
+                      backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 13),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -247,7 +320,9 @@ class _HomeScreenState extends State<HomeScreen> {
     _CampaignData(
       icon: Icons.water_drop_outlined,
       title: 'Hidrasi Cukup',
+      titleEn: 'Proper Hydration',
       tip: 'Minum 8 gelas air/hari mencegah batu ginjal, menjaga konsentrasi, dan membantu metabolisme tubuh.',
+      tipEn: 'Drinking 8 glasses of water/day prevents kidney stones, maintains focus, and supports body metabolism.',
       citations: ['WHO Healthy Diet, 2024', 'Kemenkes RI Germas, 2020'],
       gradientLight: [Color(0xFFBAE6FD), Color(0xFFE0F2FE)],
       gradientDark: [Color(0xFF082F49), Color(0xFF0C4A6E)],
@@ -255,7 +330,9 @@ class _HomeScreenState extends State<HomeScreen> {
     _CampaignData(
       icon: Icons.directions_walk_outlined,
       title: 'Gerak Aktif Setiap Hari',
+      titleEn: 'Stay Active Every Day',
       tip: '150 menit per minggu aktivitas fisik sedang (jalan cepat, bersepeda) menurunkan risiko penyakit jantung hingga 35%.',
+      tipEn: '150 minutes per week of moderate physical activity (brisk walking, cycling) reduces heart disease risk by up to 35%.',
       citations: ['WHO PA Guidelines, 2020', 'Kemenkes RI Pedoman AktFisik, 2020'],
       gradientLight: [Color(0xFFA7F3D0), Color(0xFFD1FAE5)],
       gradientDark: [Color(0xFF064E3B), Color(0xFF065F46)],
@@ -263,7 +340,9 @@ class _HomeScreenState extends State<HomeScreen> {
     _CampaignData(
       icon: Icons.dark_mode_outlined,
       title: 'Tidur Berkualitas',
+      titleEn: 'Quality Sleep',
       tip: '7–9 jam tidur per malam menjaga imunitas, kesehatan mental, dan mencegah risiko diabetes tipe 2 & hipertensi.',
+      tipEn: '7–9 hours of sleep per night maintains immunity, mental health, and helps prevent type 2 diabetes & hypertension.',
       citations: ['WHO Mental Health, 2021', 'Kemenkes RI Germas Tidur, 2021'],
       gradientLight: [Color(0xFFDDD6FE), Color(0xFFEDE9FE)],
       gradientDark: [Color(0xFF2E1065), Color(0xFF4C1D95)],
@@ -271,7 +350,9 @@ class _HomeScreenState extends State<HomeScreen> {
     _CampaignData(
       icon: Icons.restaurant_outlined,
       title: 'Makan Seimbang',
+      titleEn: 'Balanced Nutrition',
       tip: 'Konsumsi sayur dan buah ≥400g per hari. Ikuti panduan Isi Piringku: ½ piring sayur-buah, ¼ protein, ¼ karbohidrat.',
+      tipEn: 'Consume ≥400g of vegetables and fruits per day. Follow My Plate guide: ½ plate veggies & fruits, ¼ protein, ¼ carbs.',
       citations: ['Kemenkes RI Isi Piringku, 2020', 'WHO Healthy Diet, 2023'],
       gradientLight: [Color(0xFFFDE68A), Color(0xFFFEF3C7)],
       gradientDark: [Color(0xFF451A03), Color(0xFF78350F)],
@@ -279,7 +360,9 @@ class _HomeScreenState extends State<HomeScreen> {
     _CampaignData(
       icon: Icons.medication,
       title: 'Bebas Rokok & Asap',
+      titleEn: 'Smoke-Free Life',
       tip: 'Merokok meningkatkan risiko kanker paru 15–30×. Berhenti merokok memperbaiki kondisi paru hanya dalam 12 jam.',
+      tipEn: 'Smoking increases lung cancer risk 15–30×. Quitting smoking begins improving lung function in just 12 hours.',
       citations: ['Kemenkes RI Tobacco Control, 2023', 'WHO Tobacco Fact Sheet, 2023'],
       gradientLight: [Color(0xFFFECDD3), Color(0xFFFFE4E6)],
       gradientDark: [Color(0xFF4C0519), Color(0xFF881337)],
@@ -288,16 +371,112 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _campaignTimer?.cancel();
     _campaignTimer = null;
+    _homeScrollController.dispose();
     super.dispose();
   }
 
-  String get _greeting {
+  Future<void> _checkAndShowFirstTimeGuidance() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final hasSeen = prefs.getBool('has_seen_home_guidance') ?? false;
+      if (!hasSeen && mounted) {
+        // Berikan jeda 700ms agar rendering frame awal selesai dan nyaman bagi mata user
+        await Future.delayed(const Duration(milliseconds: 700));
+        if (mounted) {
+          _showGuidanceSheet();
+        }
+      }
+    } catch (e) {
+      debugPrint('Error checking first time guidance: $e');
+    }
+  }
+
+  void _showGuidanceSheet() {
+    final activity = context.read<ActivityProvider>();
+
+    PanduanPenggunaSheet.tampilkan(
+      context,
+      onStepChanged: (step) {
+        if (!_homeScrollController.hasClients) return;
+        double targetOffset = 0.0;
+        switch (step) {
+          case 0:
+            targetOffset = 0.0; // Puncak layar (Sambutan Nubi)
+            break;
+          case 1:
+            targetOffset = 70.0; // Cincin Kalori & Catat Makanan
+            break;
+          case 2:
+            targetOffset = 280.0; // Konsumsi Air Minum & Tombol (+)
+            break;
+          case 3:
+            targetOffset = 390.0; // Langkah Kaki & Pedometer
+            break;
+          case 4:
+            targetOffset = 520.0; // Catat Jam Tidur
+            break;
+          case 5:
+            targetOffset = 650.0; // Artikel Kesehatan & Wawasan
+            break;
+          case 6:
+            targetOffset = 0.0; // Kembali ke atas / Penutup
+            break;
+        }
+
+        final maxScroll = _homeScrollController.position.maxScrollExtent;
+        final clampedOffset = targetOffset.clamp(0.0, maxScroll);
+
+        _homeScrollController.animateTo(
+          clampedOffset,
+          duration: const Duration(milliseconds: 400),
+          curve: Curves.easeInOutCubic,
+        );
+      },
+      onAddWaterQuick: () {
+        if (!activity.addWater()) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(trPair(
+                  'Batas minum tercapai atau sedang waktu puasa',
+                  'Water limit reached or currently fasting')),
+              duration: const Duration(seconds: 2),
+            ),
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(trPair(
+                  '💧 1 Gelas air berhasil ditambahkan! (+250 ml)',
+                  '💧 1 Glass of water added! (+250 ml)')),
+              backgroundColor: const Color(0xFF0284C7),
+              duration: const Duration(seconds: 2),
+            ),
+          );
+        }
+      },
+      onOpenSleepLogger: () {
+        _showSleepLoggerModal(context, activity);
+      },
+      onOpenFoodScan: () {
+        Navigator.pushNamed(context, '/food-scan');
+      },
+      onOpenManualFood: () {
+        _showManualFoodDialog(context);
+      },
+      onOpenAiChat: () {
+        Navigator.pushNamed(context, '/ai-chat');
+      },
+    );
+  }
+
+  String _greetingText(BuildContext context) {
     final hour = DateTime.now().hour;
-    if (hour < 12) return 'Selamat Pagi';
-    if (hour < 17) return 'Selamat Siang';
-    return 'Selamat Malam';
+    if (hour < 12) return context.trPair('Selamat Pagi', 'Good Morning');
+    if (hour < 17) return context.trPair('Selamat Siang', 'Good Afternoon');
+    return context.trPair('Selamat Malam', 'Good Evening');
   }
 
   void _showManualFoodDialog(BuildContext context) {
@@ -308,8 +487,9 @@ class _HomeScreenState extends State<HomeScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Catat Makanan',
-            style: TextStyle(fontFamily: 'Poppins', fontWeight: FontWeight.w700)),
+        title: Text(trPair('Catat Makanan', 'Log Meal'),
+            style: const TextStyle(
+                fontFamily: 'Poppins', fontWeight: FontWeight.w700)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -322,37 +502,45 @@ class _HomeScreenState extends State<HomeScreen> {
                 Navigator.pop(ctx);
                 Navigator.pushNamed(context, '/input-manual-makanan');
               },
-              icon: const Icon(Icons.search_rounded, size: 18),
-              label: const Text('Cari Database 1000+ Makanan',
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+              icon: const Icon(Icons.restaurant_rounded, size: 18),
+              label: Text(
+                trPair(
+                  'Rakit Piring, Gelas & Jajan Nusantara/Dunia',
+                  'Visual Plate, Glass & Global Food Log',
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                    fontWeight: FontWeight.w700, fontSize: 12.5),
+              ),
             ),
             const SizedBox(height: 14),
-            const Row(
+            Row(
               children: [
-                Expanded(child: Divider()),
+                const Expanded(child: Divider()),
                 Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 8),
-                  child: Text('atau input cepat',
-                      style: TextStyle(fontSize: 11, color: Colors.grey)),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Text(trPair('atau input cepat', 'or quick entry'),
+                      style: const TextStyle(fontSize: 11, color: Colors.grey)),
                 ),
-                Expanded(child: Divider()),
+                const Expanded(child: Divider()),
               ],
             ),
             const SizedBox(height: 12),
             TextField(
               controller: nameController,
-              decoration: const InputDecoration(
-                labelText: 'Nama Makanan/Minuman',
-                hintText: 'Misal: Nasi Goreng',
+              decoration: InputDecoration(
+                labelText: trPair('Nama Makanan/Minuman', 'Food/Drink Name'),
+                hintText: trPair('Misal: Nasi Goreng', 'e.g. Fried Rice'),
               ),
             ),
             const SizedBox(height: AppTokens.small),
             TextField(
               controller: calController,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Kalori (kkal)',
-                hintText: 'Misal: 450',
+              decoration: InputDecoration(
+                labelText: trPair('Kalori (kkal)', 'Calories (kcal)'),
+                hintText: trPair('Misal: 450', 'e.g. 450'),
               ),
             ),
           ],
@@ -360,7 +548,7 @@ class _HomeScreenState extends State<HomeScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal'),
+            child: Text(trPair('Batal', 'Cancel')),
           ),
           FilledButton(
             onPressed: () {
@@ -371,12 +559,15 @@ class _HomeScreenState extends State<HomeScreen> {
                 Navigator.pop(ctx);
                 if (!success) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Gagal mencatat (sedang waktu puasa)')),
+                    SnackBar(
+                        content: Text(trPair(
+                            'Gagal mencatat (sedang waktu puasa)',
+                            'Failed to log (currently fasting)'))),
                   );
                 }
               }
             },
-            child: const Text('Simpan'),
+            child: Text(trPair('Simpan', 'Save')),
           ),
         ],
       ),
@@ -443,7 +634,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           padding: const EdgeInsets.fromLTRB(24, 16, 24, 40),
                           children: [
                             Text(
-                              DateFormat('EEEE, d MMMM yyyy', 'id_ID')
+                              DateFormat('EEEE, d MMMM yyyy',
+                                      AppL10n.isEnglish ? 'en_US' : 'id_ID')
                                   .format(DateTime.now()),
                               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                                     fontWeight: AppTypography.h2Weight,
@@ -509,7 +701,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          '/100 Poin',
+                                          trPair('/100 Poin', '/100 Points'),
                                           style: TextStyle(
                                             fontSize: 14,
                                             fontWeight: FontWeight.w600,
@@ -517,10 +709,36 @@ class _HomeScreenState extends State<HomeScreen> {
                                           ),
                                         ),
                                         Text(
-                                          activity.healthScoreLabel,
+                                          tr(activity.healthScoreLabel),
                                           style: const TextStyle(
                                             fontSize: 18,
                                             fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        FilledButton.icon(
+                                          onPressed: () {
+                                            Navigator.pop(sheetCtx);
+                                            HealthShowcaseShareModal.show(
+                                                context, activity);
+                                          },
+                                          style: FilledButton.styleFrom(
+                                            visualDensity: VisualDensity.compact,
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 12, vertical: 6),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                            ),
+                                          ),
+                                          icon: const Icon(Icons.share_rounded,
+                                              size: 14),
+                                          label: Text(
+                                            trPair('Pamerkan Skor',
+                                                'Showcase Score'),
+                                            style: const TextStyle(
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w700),
                                           ),
                                         ),
                                       ],
@@ -530,59 +748,64 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                             ),
                             const SizedBox(height: AppTokens.large),
-                            const _SectionHeader(
-                              title: 'Statistik & Target',
+                            _SectionHeader(
+                              title: trPair(
+                                  'Statistik & Target', 'Stats & Targets'),
                               icon: Icons.analytics_outlined,
                             ),
                             const SizedBox(height: AppTokens.medium),
                             _TargetRow(
-                              label: 'Kalori Masuk',
+                              label: trPair('Kalori Masuk', 'Calories In'),
                               icon: Icons.restaurant,
                               achieved: activity.calorieConsumed,
                               target: activity.calorieTarget,
-                              unit: 'kkal',
+                              unit: trPair('kkal', 'kcal'),
                               color: Colors.orange,
                             ),
                             _TargetRow(
-                              label: 'Kalori Terbakar',
+                              label:
+                                  trPair('Kalori Terbakar', 'Calories Burned'),
                               icon: Icons.local_fire_department,
                               achieved: activity.caloriesBurned,
                               target: 300,
-                              unit: 'kkal',
+                              unit: trPair('kkal', 'kcal'),
                               color: Colors.red,
                             ),
                             _TargetRow(
-                              label: 'Langkah Kaki',
+                              label: trPair('Langkah Kaki', 'Steps'),
                               icon: Icons.directions_walk,
                               achieved: activity.steps,
                               target: activity.stepTarget,
-                              unit: 'langkah',
+                              unit: trPair('langkah', 'steps'),
                               color: Colors.blue,
                             ),
                             _TargetRow(
-                              label: 'Air Minum',
+                              label: trPair('Air Minum', 'Water Intake'),
                               icon: Icons.water_drop,
                               achieved: activity.waterGlasses,
                               target: activity.waterTarget,
-                              unit: 'gelas',
+                              unit: trPair('gelas', 'glasses'),
                               color: Colors.cyan,
                             ),
                             const SizedBox(height: AppTokens.large),
-                            const _SectionHeader(
-                              title: 'Olahraga Hari Ini',
+                            _SectionHeader(
+                              title: trPair(
+                                  'Olahraga Hari Ini', "Today's Workouts"),
                               icon: Icons.fitness_center_outlined,
                             ),
                             const SizedBox(height: AppTokens.small),
                             if (exerciseLogs.isEmpty)
-                              const _EmptyState(
-                                  text: 'Belum ada olahraga hari ini',
+                              _EmptyState(
+                                  text: trPair('Belum ada olahraga hari ini',
+                                      'No workouts recorded today'),
                                   icon: Icons.directions_walk)
                             else
                               ...exerciseLogs.map((r) => _ActivityListTile(
-                                    title: r.type,
+                                    title: tr(r.type),
                                     subtitle:
-                                        '${(r.durationSeconds / 60).round()} min • ${r.distanceKm > 0 ? '${r.distanceKm.toStringAsFixed(2)} km' : '${r.steps} langkah'}',
-                                    value: '${r.calories} kkal',
+                                        '${(r.durationSeconds / 60).round()} min • ${r.distanceKm > 0 ? '${r.distanceKm.toStringAsFixed(2)} km' : trPair('${r.steps} langkah', '${r.steps} steps')}',
+                                    value: trPair(
+                                        '${r.calories} kkal', '${r.calories} kcal'),
                                     icon: r.type.contains('Lari')
                                         ? Icons.directions_run
                                         : (r.type.contains('Jalan')
@@ -590,20 +813,23 @@ class _HomeScreenState extends State<HomeScreen> {
                                             : Icons.fitness_center),
                                   )),
                             const SizedBox(height: AppTokens.large),
-                            const _SectionHeader(
-                              title: 'Makanan & Minuman',
+                            _SectionHeader(
+                              title: trPair(
+                                  'Makanan & Minuman', 'Food & Drinks'),
                               icon: Icons.restaurant_menu_outlined,
                             ),
                             const SizedBox(height: AppTokens.small),
                             if (foodLogs.isEmpty)
-                              const _EmptyState(
-                                  text: 'Belum ada makanan tercatat',
+                              _EmptyState(
+                                  text: trPair('Belum ada makanan tercatat',
+                                      'No meals logged yet'),
                                   icon: Icons.restaurant_menu)
                             else
                               ...foodLogs.map((f) => _ActivityListTile(
                                     title: f.foodName,
                                     subtitle: f.time,
-                                    value: '${f.calories} kkal',
+                                    value: trPair(
+                                        '${f.calories} kkal', '${f.calories} kcal'),
                                     icon: Icons.restaurant,
                                   )),
                             const SizedBox(height: AppTokens.large),
@@ -622,9 +848,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                     borderRadius: BorderRadius.circular(ComponentSpec.btnRadiusClean)),
                                 elevation: 0,
                               ),
-                              child: const Text(
-                                'Lihat Laporan Bulanan',
-                                style: TextStyle(
+                              child: Text(
+                                trPair('Lihat Laporan Bulanan',
+                                    'View Monthly Report'),
+                                style: const TextStyle(
                                     fontSize: AppTypography.buttonSize,
                                     fontWeight: AppTypography.buttonWeight),
                               ),
@@ -657,6 +884,42 @@ class _HomeScreenState extends State<HomeScreen> {
             final now = DateTime.now();
             List<Widget> messages = [];
 
+            // Evaluasi Kalori Harian Masuk
+            if (activity.calorieConsumed == 0) {
+              messages.add(_buildNotificationTile(
+                context,
+                trPair('Belum Ada Kalori Harian Masuk',
+                    'No Daily Calories Logged Yet'),
+                trPair(
+                    'Hari ini belum ada makanan atau kalori yang masuk (0 kkal). Yuk catat makananmu lewat Scan Makanan atau Input Manual.',
+                    'No food or calories have been logged today (0 kcal). Log a meal via Food Scan or Manual Input.'),
+                AppColors.accent,
+              ));
+            }
+
+            // Evaluasi Langkah Harian
+            if (activity.steps == 0 && now.hour >= 9) {
+              messages.add(_buildNotificationTile(
+                context,
+                trPair('Belum Ada Langkah Kaki Hari Ini',
+                    'No Steps Recorded Today'),
+                trPair(
+                    'Langkahmu masih 0 dari target ${activity.stepTarget} langkah. Jalan santai 5–10 menit untuk mulai menyalakan streak!',
+                    'Your steps are still 0 of ${activity.stepTarget} target. Take a 5–10 min walk to kick off your daily streak!'),
+                const Color(0xFF0EA5E9),
+              ));
+            } else if (now.hour >= 17 &&
+                activity.steps < (activity.stepTarget * 0.4).round()) {
+              messages.add(_buildNotificationTile(
+                context,
+                trPair('Progres Langkah Masih Rendah', 'Step Goal Needs a Boost'),
+                trPair(
+                    'Baru ${activity.steps} / ${activity.stepTarget} langkah hari ini. Sempatkan jalan sore biar target harian aman.',
+                    'Currently at ${activity.steps} / ${activity.stepTarget} steps today. Add an evening walk to hit your daily goal.'),
+                const Color(0xFF0EA5E9),
+              ));
+            }
+
             // Evaluasi Air
             final waterMilestones = {9: 1, 12: 3, 15: 5, 18: 7, 21: 8};
             for (var entry in waterMilestones.entries) {
@@ -666,8 +929,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 if (activity.waterGlasses < expected) {
                   messages.add(_buildNotificationTile(
                     context,
-                    'Kurang Minum Air',
-                    'Waktu sudah jam ${entry.key}:00, tapi kamu baru minum ${activity.waterGlasses} dari $expected gelas.',
+                    trPair('Kurang Minum Air', 'Low Water Intake'),
+                    trPair(
+                        'Waktu sudah jam ${entry.key}:00, tapi kamu baru minum ${activity.waterGlasses} dari $expected gelas.',
+                        'It is already ${entry.key}:00, and you have only had ${activity.waterGlasses} of $expected glasses.'),
                     Theme.of(context).extension<AppThemeExtension>()?.info ??
                         AppColors.info,
                   ));
@@ -676,22 +941,51 @@ class _HomeScreenState extends State<HomeScreen> {
               }
             }
 
+            // Evaluasi Tidur
+            if (activity.todaySleepRecord == null && now.hour >= 8) {
+              messages.add(_buildNotificationTile(
+                context,
+                trPair('Catatan Tidur Belum Diisi', 'Sleep Log Missing'),
+                trPair(
+                    'Catat durasi tidurmu semalam agar analisis pemulihan & streak kesehatan harian makin akurat.',
+                    'Log last night\'s sleep so your recovery analysis & daily health streak stay accurate.'),
+                AppColors.sleep,
+              ));
+            }
+
             // Evaluasi Olahraga
             if (activity.caloriesBurned == 0 && now.hour >= 18) {
               messages.add(_buildNotificationTile(
                 context,
-                'Belum Olahraga Penuh',
-                'Hari sudah sore/malam dan kamu belum melakukan aktivitas olahraga hari ini.',
+                trPair('Belum Olahraga Penuh', 'No Workout Yet'),
+                trPair(
+                    'Hari sudah sore/malam dan kamu belum melakukan aktivitas olahraga hari ini.',
+                    'It is already late in the day and you have not logged any workout today.'),
                 Theme.of(context).extension<AppThemeExtension>()?.warning ??
                     AppColors.warning,
               ));
             } else if (activity.caloriesBurned == 0 && now.hour >= 9) {
               messages.add(_buildNotificationTile(
                 context,
-                'Yuk Gerak Sejenak!',
-                'Belum ada aktivitas tercatat hari ini. Coba sempatkan 10-15 menit untuk badan lebih segar.',
+                trPair('Yuk Gerak Sejenak!', "Let's Move a Bit!"),
+                trPair(
+                    'Belum ada aktivitas tercatat hari ini. Coba sempatkan 10-15 menit untuk badan lebih segar.',
+                    'No activity logged today yet. Try taking 10-15 minutes to move for a fresher body.'),
                 Theme.of(context).extension<AppThemeExtension>()?.warning ??
                     AppColors.warning,
+              ));
+            }
+
+            // Evaluasi Streak Harian
+            final streak = activity.healthStreak;
+            if (!streak.isTodayQualified && now.hour >= 19) {
+              messages.add(_buildNotificationTile(
+                context,
+                trPair('Jaga Streak Harianmu!', 'Protect Your Daily Streak!'),
+                trPair(
+                    'Baru ${streak.metPillarsCount}/${streak.pillars.length} pilar tercapai hari ini (min. ${streak.requiredPillarsCount} pilar untuk streak ${streak.currentStreak + 1} hari).',
+                    'Completed ${streak.metPillarsCount}/${streak.pillars.length} pillars today (min. ${streak.requiredPillarsCount} pillars for a ${streak.currentStreak + 1}-day streak).'),
+                const Color(0xFFF97316),
               ));
             }
 
@@ -708,7 +1002,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Notifikasi',
+                      trPair('Notifikasi', 'Notifications'),
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                             fontWeight: AppTypography.h2Weight,
                           ),
@@ -719,7 +1013,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 24),
                           child: Text(
-                            'Kamu Hebat! Semua target tercapai sejauh ini.',
+                            trPair(
+                                'Kamu Hebat! Semua target tercapai sejauh ini.',
+                                'Great Job! All targets are on track so far.'),
                             textAlign: TextAlign.center,
                             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                                   fontWeight: AppTypography.body2Weight,
@@ -740,9 +1036,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(ComponentSpec.btnRadiusClean)),
                         ),
-                        child: const Text(
-                          'Tutup',
-                          style: TextStyle(
+                        child: Text(
+                          trPair('Tutup', 'Close'),
+                          style: const TextStyle(
                               fontFamily: 'Poppins',
                               fontWeight: AppTypography.buttonWeight),
                         ),
@@ -788,31 +1084,39 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  DateTime _parseSummaryDate(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return DateTime.now();
+    return DateTime.tryParse(trimmed) ?? DateTime.now();
+  }
+
   void _showDailyDetail(
     BuildContext context,
     DailySummary summary,
     ActivityProvider activity,
     NumberFormat formatter,
   ) {
-    final dateParse = DateFormat('yyyy-MM-dd').parse(summary.date);
-    final labelDate =
-        DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(dateParse);
+    final dateParse = _parseSummaryDate(summary.date);
+    final labelDate = DateFormat(
+            'EEEE, d MMMM yyyy', AppL10n.isEnglish ? 'en_US' : 'id_ID')
+        .format(dateParse);
 
     // Health score
+    final effectiveTarget = activity.stepTarget > 0 ? activity.stepTarget : 10000;
     final waterScore = (summary.waterGlasses / 8).clamp(0.0, 1.0);
-    final stepsScore = (summary.steps / 10000).clamp(0.0, 1.0);
+    final stepsScore = (summary.steps / effectiveTarget).clamp(0.0, 1.0);
     final overallScore = ((waterScore + stepsScore) / 2 * 100).round();
 
     String status;
     Color statusColor;
     if (overallScore >= 75) {
-      status = 'Hari yang Aktif!';
+      status = trPair('Hari yang Aktif!', 'Active Day!');
       statusColor = AppColors.success;
     } else if (overallScore >= 50) {
-      status = 'Cukup Aktif';
+      status = trPair('Cukup Aktif', 'Moderately Active');
       statusColor = AppColors.warning;
     } else {
-      status = 'Kurang Aktif';
+      status = trPair('Kurang Aktif', 'Less Active');
       statusColor = AppColors.error;
     }
 
@@ -879,7 +1183,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                '/100 Poin',
+                                trPair('/100 Poin', '/100 Points'),
                                 style: TextStyle(
                                   color: statusColor,
                                   fontSize: AppTypography.captionSize,
@@ -900,7 +1204,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: AppTokens.medium),
                     Text(
-                      'Statistik Harian',
+                      trPair('Statistik Harian', 'Daily Statistics'),
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
                             fontWeight: AppTypography.h3Weight,
                           ),
@@ -912,11 +1216,15 @@ class _HomeScreenState extends State<HomeScreen> {
                           child: _buildDailyDetailTile(
                             context: context,
                             icon: Icons.directions_walk_rounded,
-                            iconColor: const Color(0xFF6366F1),
-                            label: 'Langkah Kaki',
-                            value: '${formatter.format(summary.steps)} lgh',
-                            target: 'Target 10.000',
-                            progress: (summary.steps / 10000).clamp(0.0, 1.0),
+                            iconColor: AppColors.sleep,
+                            label: trPair('Langkah Kaki', 'Steps'),
+                            value: trPair(
+                                '${formatter.format(summary.steps)} lgh',
+                                '${formatter.format(summary.steps)} steps'),
+                            target: trPair(
+                                'Target ${formatter.format(effectiveTarget)}',
+                                'Target ${formatter.format(effectiveTarget)}'),
+                            progress: (summary.steps / effectiveTarget).clamp(0.0, 1.0),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -925,9 +1233,12 @@ class _HomeScreenState extends State<HomeScreen> {
                             context: context,
                             icon: Icons.local_fire_department_rounded,
                             iconColor: const Color(0xFFF97316),
-                            label: 'Kalori Terbakar',
-                            value: '${formatter.format(summary.caloriesBurned)} kkal',
-                            target: 'Target 300 kkal',
+                            label: trPair('Kalori Terbakar', 'Calories Burned'),
+                            value: trPair(
+                                '${formatter.format(summary.caloriesBurned)} kkal',
+                                '${formatter.format(summary.caloriesBurned)} kcal'),
+                            target: trPair(
+                                'Target 300 kkal', 'Target 300 kcal'),
                             progress: (summary.caloriesBurned / 300).clamp(0.0, 1.0),
                           ),
                         ),
@@ -941,9 +1252,10 @@ class _HomeScreenState extends State<HomeScreen> {
                             context: context,
                             icon: Icons.water_drop_rounded,
                             iconColor: const Color(0xFF0EA5E9),
-                            label: 'Air Minum',
-                            value: '${summary.waterGlasses} gelas',
-                            target: 'Target 8 gelas',
+                            label: trPair('Air Minum', 'Water Intake'),
+                            value: trPair('${summary.waterGlasses} gelas',
+                                '${summary.waterGlasses} glasses'),
+                            target: trPair('Target 8 gelas', 'Target 8 glasses'),
                             progress: (summary.waterGlasses / 8).clamp(0.0, 1.0),
                           ),
                         ),
@@ -953,9 +1265,12 @@ class _HomeScreenState extends State<HomeScreen> {
                             context: context,
                             icon: Icons.restaurant_rounded,
                             iconColor: const Color(0xFF10B981),
-                            label: 'Kalori Masuk',
-                            value: '${formatter.format(summary.caloriesConsumed)} kkal',
-                            target: 'Target 2.100 kkal',
+                            label: trPair('Kalori Masuk', 'Calories In'),
+                            value: trPair(
+                                '${formatter.format(summary.caloriesConsumed)} kkal',
+                                '${formatter.format(summary.caloriesConsumed)} kcal'),
+                            target: trPair(
+                                'Target 2.100 kkal', 'Target 2,100 kcal'),
                             progress: (summary.caloriesConsumed / 2100).clamp(0.0, 1.0),
                           ),
                         ),
@@ -976,7 +1291,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               borderRadius: BorderRadius.circular(ComponentSpec.btnRadiusClean)),
                         ),
                         child: Text(
-                          'Lihat Laporan Bulanan',
+                          trPair(
+                              'Lihat Laporan Bulanan', 'View Monthly Report'),
                           style: TextStyle(
                             color: Theme.of(context).colorScheme.primary,
                             fontWeight: AppTypography.buttonWeight,
@@ -1173,8 +1489,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isEn = context.isEn;
     final activity = context.watch<ActivityProvider>();
-    final formatter = NumberFormat('#,###', 'id_ID');
+    final formatter = NumberFormat('#,###', isEn ? 'en_US' : 'id_ID');
 
     final calorieConsumed = activity.calorieConsumed;
     final calorieTarget = activity.calorieTarget;
@@ -1191,9 +1508,28 @@ class _HomeScreenState extends State<HomeScreen> {
         ? (totalAllowed - calorieConsumed)
         : 0;
 
-    final calProgress = (calorieConsumed / totalAllowed).clamp(0.0, 1.0);
-    final waterProgress = (waterConsumed / waterTarget).clamp(0.0, 1.0);
-    final stepsProgress = (stepsToday / stepsTarget).clamp(0.0, 1.0);
+    final safeTotalAllowed = totalAllowed > 0 ? totalAllowed : 2100;
+    final safeWaterTarget = waterTarget > 0 ? waterTarget : 8;
+    final safeStepsTarget = stepsTarget > 0 ? stepsTarget : 10000;
+
+    final calProgress = (calorieConsumed / safeTotalAllowed).clamp(0.0, 1.0);
+    final waterProgress = (waterConsumed / safeWaterTarget).clamp(0.0, 1.0);
+    final stepsProgress = (stepsToday / safeStepsTarget).clamp(0.0, 1.0);
+
+    if (activity.hasPendingStreakCelebration) {
+      final event = activity.consumePendingStreakCelebration();
+      if (event != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          StreakCelebrationDialog.show(
+            context,
+            event: event,
+            streak: activity.healthStreak,
+            activity: activity,
+          );
+        });
+      }
+    }
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -1202,25 +1538,21 @@ class _HomeScreenState extends State<HomeScreen> {
           await context.read<ActivityProvider>().refresh();
         },
         child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
+          controller: _homeScrollController,
+          physics: const ClampingScrollPhysics(
+            parent: AlwaysScrollableScrollPhysics(),
+          ),
           slivers: [
             // Header
             SliverToBoxAdapter(
               child: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      Theme.of(context)
-                          .colorScheme
-                          .primary
-                          .withValues(alpha: 0.05),
-                      Theme.of(context).scaffoldBackgroundColor,
-                    ],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
+                color: Theme.of(context).scaffoldBackgroundColor,
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  MediaQuery.paddingOf(context).top + 16,
+                  20,
+                  16,
                 ),
-                padding: const EdgeInsets.fromLTRB(20, 55, 20, 16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1232,7 +1564,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                _greeting,
+                                _greetingText(context),
                                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                                       fontWeight: AppTypography.body2Weight,
                                       color: Theme.of(context).textTheme.bodyMedium?.color,
@@ -1320,6 +1652,26 @@ class _HomeScreenState extends State<HomeScreen> {
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
+                            GestureDetector(
+                              onTap: _showGuidanceSheet,
+                              child: Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context).colorScheme.surface,
+                                  borderRadius: BorderRadius.circular(ComponentSpec.cardRadius - 2),
+                                  border: Border.all(
+                                    color: Theme.of(context).dividerColor.withValues(alpha: 0.08),
+                                  ),
+                                ),
+                                child: Icon(
+                                  Icons.help_outline_rounded,
+                                  size: 21,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
                             Container(
                               width: 44,
                               height: 44,
@@ -1332,8 +1684,13 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                               ),
                               child: Image.asset(
-                                'assets/images/logo_brin.png',
+                                'assets/images/logo_brin.webp',
                                 fit: BoxFit.contain,
+                                errorBuilder: (_, __, ___) => Icon(
+                                  Icons.health_and_safety_outlined,
+                                  size: 20,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -1347,6 +1704,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                     decoration: BoxDecoration(
                                       color: Theme.of(context).colorScheme.surface,
                                       borderRadius: BorderRadius.circular(ComponentSpec.cardRadius - 2),
+                                      border: Border.all(
+                                        color: AppColors.borderColor(context),
+                                      ),
                                     ),
                                     child: Icon(
                                       Icons.notifications_outlined,
@@ -1381,43 +1741,17 @@ class _HomeScreenState extends State<HomeScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          currentDate,
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                fontWeight: AppTypography.body2Weight,
-                              ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: (Theme.of(context)
-                                    .extension<AppThemeExtension>()
-                                    ?.success ??
-                                AppColors.success)
-                                .withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                            border: Border.all(
-                              color: (Theme.of(context)
-                                      .extension<AppThemeExtension>()
-                                      ?.success ??
-                                  AppColors.success)
-                                  .withValues(alpha: 0.4),
-                            ),
-                          ),
+                        Expanded(
                           child: Text(
-                            'BMI ${bmi.toStringAsFixed(1)}',
-                            style: TextStyle(
-                              fontSize: AppTypography.captionSize,
-                              color: Theme.of(context)
-                                  .extension<AppThemeExtension>()
-                                  ?.success ??
-                                  AppColors.success,
-                              fontWeight: AppTypography.captionWeight,
-                            ),
+                            currentDate,
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                  fontWeight: FontWeight.w500,
+                                ),
                           ),
+                        ),
+                        const SizedBox(width: AppTokens.rowGap),
+                        WarmClinicalStatusPill.normal(
+                          label: 'BMI ${bmi.toStringAsFixed(1)}',
                         ),
                       ],
                     ),
@@ -1429,6 +1763,104 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
+                  if (_showBatteryBanner) ...[
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Colors.amber.shade700.withValues(alpha: 0.15),
+                            Colors.orange.shade800.withValues(alpha: 0.08),
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: Colors.amber.shade600.withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(7),
+                            decoration: BoxDecoration(
+                              color: Colors.amber.shade600.withValues(alpha: 0.2),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Icons.bolt_rounded, color: Colors.amber, size: 18),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  context.trPair('Latar Belakang Dibatasi',
+                                      'Background Restricted'),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  context.trPair(
+                                      'Aktifkan proteksi baterai agar langkah tidak terhenti.',
+                                      'Allow background battery usage so step counting keeps running.'),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: Theme.of(context).textTheme.bodySmall?.color,
+                                  ),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          GestureDetector(
+                            onTap: () async {
+                              await BatteryOptimizationService.showOptimizationDialog(context);
+                              _checkBatteryOptimization();
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: Colors.amber.shade700,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                context.trPair('Atur', 'Setup'),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          GestureDetector(
+                            onTap: () async {
+                              await BatteryOptimizationService.dismissBanner();
+                              if (mounted) setState(() => _showBatteryBanner = false);
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.all(4),
+                              child: Icon(
+                                Icons.close_rounded,
+                                size: 18,
+                                color: Colors.grey.shade600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   // Calorie Ring Card
                   GestureDetector(
                     onTap: () => _showCalorieDetails(
@@ -1450,24 +1882,33 @@ class _HomeScreenState extends State<HomeScreen> {
                             size: 130,
                             strokeWidth: 14,
                             progress: calProgress,
-                            color: Theme.of(context).colorScheme.primary,
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  '$calorieConsumed',
-                                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                                        fontWeight: FontWeight.w700,
-                                        color: Theme.of(context).textTheme.titleLarge?.color,
-                                      ),
-                                ),
-                                Text(
-                                  'kkal',
-                                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                ),
-                              ],
+                            color: AppColors.primary,
+                            gradient: AppColors.gradientPrimary,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 14),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      '$calorieConsumed',
+                                      maxLines: 1,
+                                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                            fontFeatures: const [FontFeature.tabularFigures()],
+                                            color: Theme.of(context).textTheme.titleLarge?.color,
+                                          ),
+                                    ),
+                                  ),
+                                  Text(
+                                    context.trPair('kkal', 'kcal'),
+                                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                           const SizedBox(width: 20),
@@ -1476,32 +1917,46 @@ class _HomeScreenState extends State<HomeScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Kalori Hari Ini',
+                                  context.trPair(
+                                      'Kalori Hari Ini', "Today's Calories"),
                                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                                         fontWeight: AppTypography.h3Weight,
                                       ),
                                 ),
-                                const SizedBox(height: AppTokens.medium),
+                                const SizedBox(height: AppTokens.rowGap),
                                 _CalStat(
                                   color: Theme.of(context)
                                           .extension<AppThemeExtension>()
                                           ?.success ??
                                       AppColors.success,
-                                  label: 'Tersisa',
-                                  value: '$remainingCal kkal',
+                                  label: context.trPair('Tersisa', 'Remaining'),
+                                  value: context.trPair(
+                                      '$remainingCal kkal', '$remainingCal kcal'),
+                                ),
+                                Divider(
+                                  height: 12,
+                                  thickness: 1,
+                                  color: AppColors.borderColor(context),
                                 ),
                                 _CalStat(
-                                  color: Theme.of(context).colorScheme.secondary,
-                                  label: 'Masuk',
-                                  value: '$calorieConsumed kkal',
+                                  color: Theme.of(context).colorScheme.primary,
+                                  label: context.trPair('Masuk', 'Consumed'),
+                                  value: context.trPair('$calorieConsumed kkal',
+                                      '$calorieConsumed kcal'),
+                                ),
+                                Divider(
+                                  height: 12,
+                                  thickness: 1,
+                                  color: AppColors.borderColor(context),
                                 ),
                                 _CalStat(
                                   color: Theme.of(context)
                                           .extension<AppThemeExtension>()
                                           ?.warning ??
                                       AppColors.warning,
-                                  label: 'Terbakar',
-                                  value: '$calBurned kkal',
+                                  label: context.trPair('Terbakar', 'Burned'),
+                                  value: context.trPair(
+                                      '$calBurned kkal', '$calBurned kcal'),
                                 ),
                               ],
                             ),
@@ -1510,81 +1965,126 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: AppTokens.medium),
-                  // Stats row
-                  Row(
-                    children: [
-                      StatCard(
-                        icon: Icons.water_drop_rounded,
-                        label: 'Air Minum',
-                        value: '$waterConsumed/$waterTarget',
-                        unit: 'gls',
-                        gradientColors: Theme.of(context).brightness == Brightness.dark
-                            ? [
-                                const Color(0xFF0369A1),
-                                const Color(0xFF0284C7),
-                              ]
-                            : const [
-                                Color(0xFF0284C7),
-                                Color(0xFF38BDF8),
-                              ],
-                      ),
-                      StatCard(
-                        icon: Icons.directions_walk_rounded,
-                        label: 'Langkah',
-                        value: formatter.format(stepsToday),
-                        unit: 'steps',
-                        gradientColors: Theme.of(context).brightness == Brightness.dark
-                            ? [
-                                const Color(0xFF1E3A8A),
-                                const Color(0xFF2563EB),
-                              ]
-                            : const [
-                                Color(0xFF2563EB),
-                                Color(0xFF60A5FA),
-                              ],
-                      ),
-                      StatCard(
-                        icon: Icons.local_fire_department_rounded,
-                        label: 'Terbakar',
-                        value: calBurned.toString(),
-                        unit: 'kkal',
-                        gradientColors: Theme.of(context).brightness == Brightness.dark
-                            ? [
-                                const Color(0xFF9A3412),
-                                const Color(0xFFEA580C),
-                              ]
-                            : const [
-                                Color(0xFFEA580C),
-                                Color(0xFFFB923C),
-                              ],
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppTokens.medium),
+                  const SizedBox(height: AppTokens.large),
+                  // Stats row — auto-fit responsive grid & staggered entrance
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final waterCard = WarmClinicalEntrance(
+                        index: 0,
+                        child: StatCard(
+                          icon: Icons.water_drop_outlined,
+                          label: context.trPair('Air Minum', 'Water'),
+                          value: '$waterConsumed/$waterTarget',
+                          unit: context.trPair('gls', 'gls'),
+                          gradientColors: const [AppColors.hydration, AppColors.hydration],
+                          wrapExpanded: false,
+                        ),
+                      );
+                      final stepsCard = WarmClinicalEntrance(
+                        index: 1,
+                        child: StatCard(
+                          icon: Icons.directions_walk_outlined,
+                          label: context.trPair('Langkah', 'Steps'),
+                          value: formatter.format(stepsToday),
+                          unit: context.trPair('langkah', 'steps'),
+                          gradientColors: const [AppColors.success, AppColors.success],
+                          wrapExpanded: false,
+                        ),
+                      );
+                      final burnedCard = WarmClinicalEntrance(
+                        index: 2,
+                        child: StatCard(
+                          icon: Icons.local_fire_department_outlined,
+                          label: context.trPair('Terbakar', 'Burned'),
+                          value: formatter.format(calBurned),
+                          unit: context.trPair('kkal', 'kcal'),
+                          gradientColors: const [AppColors.energy, AppColors.energy],
+                          wrapExpanded: false,
+                        ),
+                      );
 
-                  // ── 1. Catat Jam Tidur Card (Image 1) ──
-                  _SleepLogQuickCard(
-                    onTap: () => _showSleepLoggerModal(context, activity),
-                  ),
-                  const SizedBox(height: 14),
+                      if (constraints.maxWidth < 340) {
+                        return Column(
+                          children: [
+                            IntrinsicHeight(
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Expanded(child: waterCard),
+                                  const SizedBox(width: AppTokens.small),
+                                  Expanded(child: stepsCard),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: AppTokens.small),
+                            burnedCard,
+                          ],
+                        );
+                      }
 
-                  // ── 2. Kesehatan Komposit Card (Image 1) ──
-                  _CompositeHealthCard(
-                    compositeScore: activity.currentCompositeScore,
-                    trend: activity.compositeTrend,
-                    points: activity.healthTrajectoryPoints,
-                    onTap: () => Navigator.pushNamed(context, '/health-trends'),
+                      return IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(child: waterCard),
+                            const SizedBox(width: AppTokens.small),
+                            Expanded(child: stepsCard),
+                            const SizedBox(width: AppTokens.small),
+                            Expanded(child: burnedCard),
+                          ],
+                        ),
+                      );
+                    },
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: AppTokens.large),
 
-                  // ── 3. Widget Asisten SEHATI-AI Nubi (Berganti Otomatis) ──
+                  // ── 1. Catat Jam Tidur Card ──
+                  WarmClinicalEntrance(
+                    index: 3,
+                    child: _SleepLogQuickCard(
+                      onTap: () => _showSleepLoggerModal(context, activity),
+                    ),
+                  ),
+                  const SizedBox(height: AppTokens.rowGap),
+
+                  // ── 2. Kesehatan Komposit Card ──
+                  WarmClinicalEntrance(
+                    index: 4,
+                    child: _CompositeHealthCard(
+                      compositeScore: activity.currentCompositeScore,
+                      trend: activity.compositeTrend,
+                      points: activity.healthTrajectoryPoints,
+                      onTap: () => Navigator.pushNamed(context, '/health-trends'),
+                    ),
+                  ),
+                  const SizedBox(height: AppTokens.large),
+
+                  // ── 2B. Streak & Pamer Skor Harian ──
+                  StreakOverviewCard(
+                    streak: activity.healthStreak,
+                    onShowcasePressed: () =>
+                        HealthShowcaseShareModal.show(context, activity),
+                    onChecklistTap: () => _showCalorieDetails(
+                      context,
+                      bmi,
+                      calorieConsumed,
+                      calBurned,
+                      calorieTarget,
+                      remainingCal,
+                    ),
+                  ),
+                  const SizedBox(height: AppTokens.large),
+
+                  // ── 3. Evaluasi Harian AI (Daily Briefing) ──
+                  const _DailyAiHealthBriefingCard(),
+
+                  // ── 4. Widget Asisten SEHATI-AI Nubi (Berganti Otomatis) ──
                   const NubiMascotCard(),
                   const SizedBox(height: AppTokens.medium),
 
                   // Water section
-                  const _SectionHeader(
-                    title: 'Konsumsi Air',
+                  _SectionHeader(
+                    title: context.trPair('Konsumsi Air', 'Water Intake'),
                     icon: Icons.water_drop_outlined,
                   ),
                   _GradientCard(
@@ -1601,10 +2101,15 @@ class _HomeScreenState extends State<HomeScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Row(
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 2,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
                                     children: [
                                       Text(
-                                        '$waterConsumed gelas',
+                                        context.trPair('$waterConsumed gelas',
+                                            '$waterConsumed glasses'),
                                         style: TextStyle(
                                           fontSize: AppTypography.h1Size,
                                           fontWeight: AppTypography.h1Weight,
@@ -1615,31 +2120,27 @@ class _HomeScreenState extends State<HomeScreen> {
                                           fontFamily: 'Poppins',
                                         ),
                                       ),
-                                      const SizedBox(width: 8),
                                       Text(
-                                        'dari $waterTarget gelas/hari',
-                                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                              fontWeight: AppTypography.body2Weight,
+                                        context.trPair(
+                                            'dari $waterTarget gelas/hari',
+                                            'of $waterTarget glasses/day'),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall
+                                            ?.copyWith(
+                                              fontWeight:
+                                                  AppTypography.body2Weight,
                                             ),
                                       ),
                                     ],
                                   ),
                                   const SizedBox(height: AppTokens.small),
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                                    child: LinearProgressIndicator(
-                                      value: waterProgress,
-                                      backgroundColor: Theme.of(context)
-                                          .dividerColor
-                                          .withValues(alpha: 0.1),
-                                      valueColor: AlwaysStoppedAnimation(
-                                        Theme.of(context)
-                                                .extension<AppThemeExtension>()
-                                                ?.info ??
-                                            AppColors.info,
-                                      ),
-                                      minHeight: 8,
-                                    ),
+                                  WarmClinicalProgressBar(
+                                    value: waterProgress,
+                                    color: AppColors.hydration,
+                                    height: 8,
                                   ),
                                 ],
                               ),
@@ -1660,7 +2161,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                     onPressed: () => activity.removeWater(),
                                     icon: const Icon(Icons.remove, size: 20),
                                     visualDensity: VisualDensity.compact,
-                                    tooltip: 'Kurangi',
+                                    tooltip:
+                                        context.trPair('Kurangi', 'Decrease'),
                                   ),
                                   Container(
                                     width: 1,
@@ -1673,17 +2175,18 @@ class _HomeScreenState extends State<HomeScreen> {
                                     onPressed: () {
                                       if (!activity.addWater()) {
                                         ScaffoldMessenger.of(context).showSnackBar(
-                                          const SnackBar(
-                                            content: Text(
-                                                'Batas minum tercapai atau sedang waktu puasa'),
-                                            duration: Duration(seconds: 2),
+                                          SnackBar(
+                                            content: Text(trPair(
+                                                'Batas minum tercapai atau sedang waktu puasa',
+                                                'Water limit reached or currently fasting')),
+                                            duration: const Duration(seconds: 2),
                                           ),
                                         );
                                       }
                                     },
                                     icon: const Icon(Icons.add, size: 20),
                                     visualDensity: VisualDensity.compact,
-                                    tooltip: 'Tambah',
+                                    tooltip: context.trPair('Tambah', 'Add'),
                                   ),
                                 ],
                               ),
@@ -1692,7 +2195,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         const SizedBox(height: AppTokens.small),
                         Text(
-                          'Tap + untuk menambah, - untuk mengurangi',
+                          context.trPair(
+                              'Tap + untuk menambah, - untuk mengurangi',
+                              'Tap + to add, - to reduce'),
                           style: Theme.of(context).textTheme.labelSmall?.copyWith(
                                 fontWeight: FontWeight.w500,
                               ),
@@ -1702,8 +2207,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(height: AppTokens.medium),
                   // Steps section
-                  const _SectionHeader(
-                    title: 'Langkah Kaki',
+                  _SectionHeader(
+                    title: context.trPair('Langkah Kaki', 'Steps'),
                     icon: Icons.directions_walk_outlined,
                   ),
                   _GradientCard(
@@ -1714,199 +2219,96 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              formatter.format(stepsToday),
-                              style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                                    fontWeight: AppTypography.h1Weight,
-                                    color: Theme.of(context)
-                                        .extension<AppThemeExtension>()
-                                        ?.success ??
-                                    AppColors.success,
-                                    fontFamily: 'Poppins',
-                                  ),
-                            ),
-                            const SizedBox(width: 8),
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 4),
-                              child: Text(
-                                '/ ${formatter.format(stepsTarget)} langkah',
-                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                      fontWeight: AppTypography.body2Weight,
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Text(
+                                formatter.format(stepsToday),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineLarge
+                                    ?.copyWith(
+                                      fontWeight: AppTypography.h1Weight,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                      color: Theme.of(context)
+                                              .extension<AppThemeExtension>()
+                                              ?.success ??
+                                          AppColors.success,
+                                      fontFamily: 'Poppins',
                                     ),
                               ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: AppTokens.small),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                          child: LinearProgressIndicator(
-                            value: stepsProgress,
-                            backgroundColor: Theme.of(context)
-                                .dividerColor
-                                .withValues(alpha: 0.1),
-                            valueColor: AlwaysStoppedAnimation(
-                              Theme.of(context)
-                                      .extension<AppThemeExtension>()
-                                      ?.success ??
-                                  AppColors.success,
-                            ),
-                            minHeight: 10,
+                              const SizedBox(width: 8),
+                              Text(
+                                context.trPair(
+                                    '/ ${formatter.format(stepsTarget)} langkah',
+                                    '/ ${formatter.format(stepsTarget)} steps'),
+                                maxLines: 1,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(
+                                      fontWeight: AppTypography.body2Weight,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                              ),
+                            ],
                           ),
                         ),
                         const SizedBox(height: AppTokens.small),
+                        WarmClinicalProgressBar(
+                          value: stepsProgress,
+                          color: AppColors.success,
+                          height: 10,
+                        ),
+                        const SizedBox(height: AppTokens.small),
                         Text(
-                          '${(stepsProgress * 100).round()}% dari target harian',
+                          context.trPair(
+                              '${(stepsProgress * 100).round()}% dari target harian',
+                              '${(stepsProgress * 100).round()}% of daily goal'),
                           style: Theme.of(context).textTheme.labelSmall?.copyWith(
                                 fontWeight: FontWeight.w500,
                               ),
                         ),
                         Align(
                           alignment: Alignment.centerRight,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
+                          child: Wrap(
+                            alignment: WrapAlignment.end,
+                            spacing: 8,
+                            runSpacing: 4,
                             children: [
                               TextButton.icon(
                                 onPressed: () {
                                   activity.requestActivityPermissions();
                                   ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Pedometer di-refresh'),
-                                      duration: Duration(seconds: 1),
+                                    SnackBar(
+                                      content: Text(trPair(
+                                          'Pedometer di-refresh',
+                                          'Pedometer refreshed')),
+                                      duration: const Duration(seconds: 1),
                                     ),
                                   );
                                 },
                                 icon: const Icon(Icons.refresh, size: 18),
                                 label: const Text('Refresh'),
                               ),
-                              const SizedBox(width: 8),
                               TextButton.icon(
                                 onPressed: () => Navigator.pushNamed(
                                     context, '/step-calculator'),
                                 icon: const Icon(Icons.calculate, size: 18),
-                                label: const Text('Kalkulator'),
+                                label: Text(
+                                    context.trPair('Kalkulator', 'Calculator')),
                               ),
                             ],
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: AppTokens.medium),
-                  // SEHATI-AI Quick Access
-                  const _SectionHeader(
-                    title: 'SEHATI-AI',
-                    icon: Icons.auto_awesome_outlined,
-                  ),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        _AIQuickCard(
-                          icon: Icons.edit_outlined,
-                          label: 'Catat\nManual',
-                          gradient: Theme.of(context).brightness == Brightness.dark
-                              ? [
-                                const Color(0xFF1E293B),
-                                const Color(0xFF334155),
-                              ]
-                              : const [Color(0xFFE2E8F0), Color(0xFFF1F5F9)],
-                          onTap: () => _showManualFoodDialog(context),
-                        ),
-                        const SizedBox(width: 10),
-                        _AIQuickCard(
-                          icon: Icons.camera_alt_outlined,
-                          label: 'Scan\nMakanan',
-                          gradient: Theme.of(context).brightness == Brightness.dark
-                              ? [
-                                const Color(0xFF451A03),
-                                const Color(0xFF78350F),
-                              ]
-                              : const [Color(0xFFFDE68A), Color(0xFFFEF3C7)],
-                          onTap: () => Navigator.pushNamed(context, '/food-scan'),
-                        ),
-                        const SizedBox(width: 10),
-                        _AIQuickCard(
-                          icon: Icons.water_drop_outlined,
-                          label: 'Gula\nDarah',
-                          gradient: Theme.of(context).brightness == Brightness.dark
-                              ? [
-                                const Color(0xFF4C0519),
-                                const Color(0xFF881337),
-                              ]
-                              : const [Color(0xFFFFE4E6), Color(0xFFFECDD3)],
-                          onTap: () => Navigator.pushNamed(context, '/blood-glucose'),
-                        ),
-                        const SizedBox(width: 10),
-                        _AIQuickCard(
-                          icon: Icons.photo_camera_outlined,
-                          label: 'Beauty\nScan',
-                          gradient: Theme.of(context).brightness == Brightness.dark
-                              ? [
-                                const Color(0xFF4C0519),
-                                const Color(0xFF881337),
-                              ]
-                              : const [Color(0xFFFECDD3), Color(0xFFFFE4E6)],
-                          onTap: () => Navigator.pushNamed(context, '/beauty-scan'),
-                        ),
-                        const SizedBox(width: 10),
-                        _AIQuickCard(
-                          icon: Icons.fitness_center_outlined,
-                          label: 'AI\nWorkout',
-                          gradient: Theme.of(context).brightness == Brightness.dark
-                              ? [
-                                const Color(0xFF064E3B),
-                                const Color(0xFF065F46),
-                              ]
-                              : const [Color(0xFFA7F3D0), Color(0xFFD1FAE5)],
-                          onTap: () {
-                            final provider = context.read<ActivityProvider>();
-                            if (provider.hasWorkoutPreferences) {
-                              Navigator.pushNamed(context, '/workout-ai');
-                            } else {
-                              Navigator.pushNamed(
-                                  context, '/workout-preferences');
-                            }
-                          },
-                        ),
-                        const SizedBox(width: 10),
-                        _AIQuickCard(
-                          icon: Icons.bloodtype_outlined,
-                          label: 'SEHATI-AI\nDiabetes',
-                          gradient: Theme.of(context).brightness == Brightness.dark
-                              ? [
-                                const Color(0xFF082F49),
-                                const Color(0xFF0C4A6E),
-                              ]
-                              : const [Color(0xFFBAE6FD), Color(0xFFE0F2FE)],
-                          onTap: () => Navigator.pushNamed(context, '/diabetes-scan'),
-                        ),
-                        const SizedBox(width: 10),
-                        _AIQuickCard(
-                          icon: Icons.trending_up_rounded,
-                          label: 'Tren\nKesehatan',
-                          gradient: Theme.of(context).brightness == Brightness.dark
-                              ? [
-                                const Color(0xFF1E1B4B),
-                                const Color(0xFF312E81),
-                              ]
-                              : const [Color(0xFFEDE9FE), Color(0xFFDDD6FE)],
-                          onTap: () => Navigator.pushNamed(context, '/health-trends'),
-                        ),
-                        const SizedBox(width: 10),
-                        _AIQuickCard(
-                          icon: Icons.directions_walk_rounded,
-                          label: 'Gait\nAnalysis',
-                          gradient: Theme.of(context).brightness == Brightness.dark
-                              ? [
-                                const Color(0xFF0C4A6E),
-                                const Color(0xFF0369A1),
-                              ]
-                              : const [Color(0xFFE0F2FE), Color(0xFFBAE6FD)],
-                          onTap: () => Navigator.pushNamed(context, '/gait-analysis'),
                         ),
                       ],
                     ),
@@ -1916,12 +2318,97 @@ class _HomeScreenState extends State<HomeScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const _SectionHeader(
-                        title: 'Artikel Kesehatan',
-                        icon: Icons.menu_book_outlined,
+                      Expanded(
+                        child: _SectionHeader(
+                          title: context.trPair(
+                              'Artikel Kesehatan', 'Health Articles'),
+                          icon: Icons.menu_book_outlined,
+                        ),
                       ),
+                      const SizedBox(width: 8),
                       TextButton(
-                        onPressed: () {},
+                        onPressed: () {
+                          showModalBottomSheet(
+                            context: context,
+                            useSafeArea: true,
+                            isScrollControlled: true,
+                            backgroundColor:
+                                Theme.of(context).scaffoldBackgroundColor,
+                            shape: const RoundedRectangleBorder(
+                              borderRadius: BorderRadius.vertical(
+                                top: Radius.circular(20),
+                              ),
+                            ),
+                            builder: (sheetCtx) => DraggableScrollableSheet(
+                              initialChildSize: 0.72,
+                              minChildSize: 0.45,
+                              maxChildSize: 0.92,
+                              expand: false,
+                              builder: (_, scrollCtrl) => Column(
+                                children: [
+                                  const SizedBox(height: 10),
+                                  Container(
+                                    width: 40,
+                                    height: 4,
+                                    decoration: BoxDecoration(
+                                      color: Theme.of(sheetCtx)
+                                          .dividerColor
+                                          .withValues(alpha: 0.3),
+                                      borderRadius: BorderRadius.circular(2),
+                                    ),
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                        20, 14, 20, 10),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            sheetCtx.trPair(
+                                              'Semua Artikel Kesehatan',
+                                              'All Health Articles',
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 18,
+                                              fontWeight: FontWeight.w800,
+                                              fontFamily: 'Poppins',
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: GridView.builder(
+                                      controller: scrollCtrl,
+                                      padding: EdgeInsets.fromLTRB(
+                                        16,
+                                        4,
+                                        16,
+                                        MediaQuery.paddingOf(sheetCtx).bottom +
+                                            24,
+                                      ),
+                                      gridDelegate:
+                                          const SliverGridDelegateWithFixedCrossAxisCount(
+                                        crossAxisCount: 2,
+                                        mainAxisSpacing: 12,
+                                        crossAxisSpacing: 10,
+                                        mainAxisExtent: 196,
+                                      ),
+                                      itemCount: _articles.length,
+                                      itemBuilder: (_, i) => ArticleCard(
+                                        article: _articles[i],
+                                        inGrid: true,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
                         style: TextButton.styleFrom(
                           foregroundColor: Theme.of(context).colorScheme.primary,
                           padding: EdgeInsets.zero,
@@ -1929,7 +2416,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
                         child: Text(
-                          'Lihat Semua',
+                          context.trPair('Lihat Semua', 'See All'),
                           style: TextStyle(
                             fontSize: AppTypography.buttonSize,
                             color: Theme.of(context).colorScheme.primary,
@@ -1954,10 +2441,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const _SectionHeader(
-                        title: 'Riwayat Harian',
-                        icon: Icons.calendar_today_outlined,
+                      Expanded(
+                        child: _SectionHeader(
+                          title: context.trPair('Riwayat Harian', 'Daily History'),
+                          icon: Icons.calendar_today_outlined,
+                        ),
                       ),
+                      const SizedBox(width: 8),
                       GestureDetector(
                         onTap: () => Navigator.pushNamed(context, '/monthly-health'),
                         child: Container(
@@ -1971,7 +2461,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                           ),
                           child: Text(
-                            'Laporan Bulanan',
+                            context.trPair('Laporan Bulanan', 'Monthly Report'),
                             style: TextStyle(
                               fontSize: AppTypography.captionSize,
                               color: Theme.of(context).colorScheme.primary,
@@ -1987,7 +2477,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       ? Padding(
                           padding: const EdgeInsets.symmetric(vertical: AppTokens.medium),
                           child: Text(
-                            'Belum ada riwayat harian.',
+                            context.trPair('Belum ada riwayat harian.',
+                                'No daily history yet.'),
                             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                   fontWeight: AppTypography.body2Weight,
                                 ),
@@ -2002,27 +2493,28 @@ class _HomeScreenState extends State<HomeScreen> {
                                 const SizedBox(width: 12),
                             itemBuilder: (context, i) {
                               final summary = activity.dailySummariesWithToday[i];
-                              final dateParse =
-                                  DateFormat('yyyy-MM-dd').parse(summary.date);
-                              final labelDate = DateFormat('dd MMM', 'id_ID')
+                              final dateParse = _parseSummaryDate(summary.date);
+                              final labelDate = DateFormat(
+                                      'dd MMM', isEn ? 'en_US' : 'id_ID')
                                   .format(dateParse);
                               final todayKey =
                                   DateFormat('yyyy-MM-dd').format(DateTime.now());
                               final dayName = summary.date == todayKey
-                                  ? 'Hari Ini'
-                                  : DateFormat('EEEE', 'id_ID')
+                                  ? context.trPair('Hari Ini', 'Today')
+                                  : DateFormat(
+                                          'EEEE', isEn ? 'en_US' : 'id_ID')
                                       .format(dateParse);
 
                               final String statusText;
                               final Color statusColor;
                               if (summary.steps >= 6000 || summary.caloriesBurned >= 200) {
-                                statusText = 'Aktif';
+                                statusText = context.trPair('Aktif', 'Active');
                                 statusColor = const Color(0xFF10B981);
                               } else if (summary.steps >= 2000 || summary.caloriesBurned >= 80) {
-                                statusText = 'Cukup';
-                                statusColor = const Color(0xFF3B82F6);
+                                statusText = context.trPair('Cukup', 'Fair');
+                                statusColor = AppColors.hydration;
                               } else {
-                                statusText = 'Santai';
+                                statusText = context.trPair('Santai', 'Light');
                                 statusColor = const Color(0xFFF59E0B);
                               }
 
@@ -2115,37 +2607,41 @@ class _HomeScreenState extends State<HomeScreen> {
                                       _buildDailyMetricRow(
                                         context: context,
                                         icon: Icons.directions_walk_rounded,
-                                        iconColor: const Color(0xFF6366F1),
-                                        label: 'Langkah',
+                                        iconColor: AppColors.sleep,
+                                        label:
+                                            context.trPair('Langkah', 'Steps'),
                                         value: formatter.format(summary.steps),
-                                        unit: 'langkah',
+                                        unit: context.trPair('langkah', 'steps'),
                                       ),
                                       const SizedBox(height: 5),
                                       _buildDailyMetricRow(
                                         context: context,
                                         icon: Icons.local_fire_department_rounded,
                                         iconColor: const Color(0xFFF97316),
-                                        label: 'Terbakar',
+                                        label: context.trPair(
+                                            'Terbakar', 'Burned'),
                                         value: formatter.format(summary.caloriesBurned),
-                                        unit: 'kkal',
+                                        unit: context.trPair('kkal', 'kcal'),
                                       ),
                                       const SizedBox(height: 5),
                                       _buildDailyMetricRow(
                                         context: context,
                                         icon: Icons.water_drop_rounded,
                                         iconColor: const Color(0xFF0EA5E9),
-                                        label: 'Air Minum',
+                                        label: context.trPair(
+                                            'Air Minum', 'Water'),
                                         value: '${summary.waterGlasses}',
-                                        unit: 'gelas',
+                                        unit: context.trPair('gelas', 'glasses'),
                                       ),
                                       const SizedBox(height: 5),
                                       _buildDailyMetricRow(
                                         context: context,
                                         icon: Icons.restaurant_rounded,
                                         iconColor: const Color(0xFF10B981),
-                                        label: 'Asupan',
+                                        label:
+                                            context.trPair('Asupan', 'Intake'),
                                         value: formatter.format(summary.caloriesConsumed),
-                                        unit: 'kkal',
+                                        unit: context.trPair('kkal', 'kcal'),
                                       ),
                                     ],
                                   ),
@@ -2167,7 +2663,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     _FastingModePanel(activity: activity),
                     const SizedBox(height: AppTokens.medium),
                   ],
-                  const SizedBox(height: 100),
+                  SizedBox(height: 16 + MediaQuery.paddingOf(context).bottom),
                 ]),
               ),
             ),
@@ -2185,7 +2681,9 @@ class _HomeScreenState extends State<HomeScreen> {
 class _CampaignData {
   final IconData icon;
   final String title;
+  final String titleEn;
   final String tip;
+  final String tipEn;
   final List<String> citations;
   final List<Color> gradientLight;
   final List<Color> gradientDark;
@@ -2193,7 +2691,9 @@ class _CampaignData {
   const _CampaignData({
     required this.icon,
     required this.title,
+    required this.titleEn,
     required this.tip,
+    required this.tipEn,
     required this.citations,
     required this.gradientLight,
     required this.gradientDark,
@@ -2221,8 +2721,9 @@ class _HealthCampaignBanner extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _SectionHeader(
-          title: 'Campaign Hidup Sehat',
+        _SectionHeader(
+          title: context.trPair(
+              'Campaign Hidup Sehat', 'Healthy Living Campaign'),
           icon: Icons.eco_outlined,
         ),
         AnimatedSwitcher(
@@ -2257,7 +2758,7 @@ class _HealthCampaignBanner extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        camp.title,
+                        context.trPair(camp.title, camp.titleEn),
                         style: TextStyle(
                           fontSize: AppTypography.body1Size,
                           fontWeight: AppTypography.buttonWeight,
@@ -2270,7 +2771,7 @@ class _HealthCampaignBanner extends StatelessWidget {
                 ),
                 const SizedBox(height: AppTokens.small),
                 Text(
-                  camp.tip,
+                  context.trPair(camp.tip, camp.tipEn),
                   style: TextStyle(
                     fontSize: AppTypography.body2Size,
                     height: AppTypography.body2Lh,
@@ -2310,16 +2811,38 @@ class _HealthCampaignBanner extends StatelessWidget {
   }
 }
 
-class _FastingModePanel extends StatelessWidget {
+class _FastingModePanel extends StatefulWidget {
   final ActivityProvider activity;
 
   const _FastingModePanel({required this.activity});
 
-  String _formatCountdown(Duration d) {
+  @override
+  State<_FastingModePanel> createState() => _FastingModePanelState();
+}
+
+class _FastingModePanelState extends State<_FastingModePanel> {
+  Timer? _tickTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    // Perbarui hitung mundur setiap 30 detik agar selalu akurat
+    _tickTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _tickTimer?.cancel();
+    super.dispose();
+  }
+
+  String _formatCountdown(BuildContext context, Duration d) {
     final h = d.inHours;
     final m = d.inMinutes % 60;
-    if (h > 0) return '$h jam $m mnt';
-    return '$m mnt';
+    if (h > 0) return context.trPair('$h jam $m mnt', '$h hrs $m min');
+    return context.trPair('$m mnt', '$m min');
   }
 
   DateTime _todayAt(int minuteOfDay) {
@@ -2339,46 +2862,62 @@ class _FastingModePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final activity = widget.activity;
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final isRamadan = activity.fastingMode == 'ramadan';
-    final isIF = activity.fastingMode == 'if';
+    final info = activity.fastingInfo;
+    final isIslamic = info.isIslamic;
+    final isIF = info.isIntermittent;
+    final isFastingToday = activity.isFastingDayToday;
     final isFasting = activity.isFastingNow;
     final phaseLabel = activity.fastingPhaseLabel;
     final canDrink = activity.canDrinkWaterNow;
+    final hijri = activity.todayHijriDate;
 
-    final headerColor = isRamadan
-        ? (isDark ? const Color(0xFF5B21B6) : const Color(0xFF7C3AED))
-        : (isDark ? const Color(0xFF065F46) : const Color(0xFF059669));
-    final bgColors = isRamadan
+    final headerColor = info.isWajib
+        ? (isDark ? AppColors.darkPrimaryBright : const Color(0xFF0F766E))
+        : (info.isSunnah
+            ? (isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7))
+            : (isDark ? const Color(0xFF34D399) : const Color(0xFF059669)));
+    final bgColors = info.isWajib
         ? (isDark
-            ? [const Color(0xFF1E0B3A), const Color(0xFF2E1065)]
-            : [const Color(0xFFEDE9FE), const Color(0xFFF5F3FF)])
-        : (isDark
-            ? [const Color(0xFF022C22), const Color(0xFF064E3B)]
-            : [const Color(0xFFD1FAE5), const Color(0xFFECFDF5)]);
+            ? [const Color(0xFF0F2924), const Color(0xFF134E4A)]
+            : [const Color(0xFFCCFBF1), const Color(0xFFF0FDFA)])
+        : (info.isSunnah
+            ? (isDark
+                ? [const Color(0xFF0C2438), const Color(0xFF0E3A5C)]
+                : [const Color(0xFFE0F2FE), const Color(0xFFF0F9FF)])
+            : (isDark
+                ? [const Color(0xFF022C22), const Color(0xFF064E3B)]
+                : [const Color(0xFFD1FAE5), const Color(0xFFECFDF5)]));
 
     final int nextTargetMinute;
     final String nextLabel;
-    if (isRamadan) {
+    if (isIslamic) {
       if (isFasting) {
         nextTargetMinute = activity.ramadanIftarMinute;
-        nextLabel = 'Buka puasa';
+        nextLabel = context.trPair('Menuju berbuka puasa', 'Until breaking fast (Iftar)');
       } else {
         nextTargetMinute = activity.ramadanSuhoorEndMinute;
-        nextLabel = 'Imsak/Sahur selesai';
+        nextLabel = context.trPair('Batas sahur / imsak', 'Suhoor ends / Imsak');
       }
     } else {
       if (isFasting) {
         nextTargetMinute = activity.ifEatStartMinute;
-        nextLabel = 'Mulai makan';
+        nextLabel = context.trPair('Mulai jendela makan', 'Eating window starts');
       } else {
         nextTargetMinute = activity.ifEatEndMinute;
-        nextLabel = 'Selesai jendela makan';
+        nextLabel =
+            context.trPair('Selesai jendela makan', 'Eating window ends');
       }
     }
 
     final countdown = _timeToMinute(nextTargetMinute);
+    final nextDate = activity.nextFastingDate;
+    final int targetDays = activity.fastingTargetDays;
+    final int doneDays = activity.fastingCompletedCount;
+    final double progressRatio =
+        targetDays > 0 ? (doneDays / targetDays).clamp(0.0, 1.0) : 0.0;
 
     return Container(
       width: double.infinity,
@@ -2389,29 +2928,72 @@ class _FastingModePanel extends StatelessWidget {
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(AppTokens.radiusLg),
-        border: Border.all(color: headerColor.withValues(alpha: 0.25)),
+        border: Border.all(color: headerColor.withValues(alpha: 0.28)),
       ),
       padding: const EdgeInsets.all(ComponentSpec.cardPadding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Header: Icon + Name + Category Badge + Change Button
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                isRamadan ? Icons.calendar_today : Icons.timer_outlined,
-                size: 22,
-                color: headerColor,
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: headerColor.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(
+                  isIslamic ? Icons.nights_stay_rounded : Icons.timer_outlined,
+                  size: 20,
+                  color: headerColor,
+                ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: headerColor,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            info.categoryLabel,
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                        if (isIslamic)
+                          Text(
+                            hijri.formatted,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: headerColor.withValues(alpha: 0.85),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
                     Text(
-                      isRamadan ? 'Mode Puasa Ramadan' : 'Intermittent Fasting',
+                      info.name,
                       style: TextStyle(
                         fontSize: AppTypography.body1Size,
-                        fontWeight: AppTypography.buttonWeight,
+                        fontWeight: FontWeight.w800,
                         color: headerColor,
                         fontFamily: 'Poppins',
                       ),
@@ -2421,52 +3003,203 @@ class _FastingModePanel extends StatelessWidget {
                       style: TextStyle(
                         fontSize: AppTypography.captionSize,
                         fontWeight: AppTypography.captionWeight,
-                        color: headerColor.withValues(alpha: 0.8),
+                        color: headerColor.withValues(alpha: 0.82),
                       ),
                     ),
                   ],
                 ),
               ),
+              TextButton.icon(
+                onPressed: () => showFastingModeSheet(context),
+                icon: Icon(Icons.tune_rounded, size: 15, color: headerColor),
+                label: Text(
+                  context.trPair('Atur', 'Edit'),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: headerColor,
+                  ),
+                ),
+                style: TextButton.styleFrom(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  backgroundColor: headerColor.withValues(alpha: 0.1),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: AppTokens.small),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: AppTokens.small, vertical: AppTokens.micro),
-            decoration: BoxDecoration(
-              color: headerColor.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+
+          // Countdown OR Next Scheduled Date (when today is a non-fasting day)
+          if (isFastingToday)
+            Container(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: AppTokens.small, vertical: AppTokens.micro),
+              decoration: BoxDecoration(
+                color: headerColor.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.timer_outlined, size: 18, color: headerColor),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          nextLabel,
+                          style: TextStyle(
+                            fontSize: AppTypography.captionSize,
+                            color: headerColor.withValues(alpha: 0.82),
+                          ),
+                        ),
+                        Text(
+                          _formatCountdown(context, countdown),
+                          style: TextStyle(
+                            fontSize: AppTypography.h2Size,
+                            fontWeight: AppTypography.h2Weight,
+                            color: headerColor,
+                            fontFamily: 'Poppins',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: headerColor.withValues(alpha: 0.09),
+                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.event_available_rounded,
+                      size: 19, color: headerColor),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      activity.isForbiddenFastingToday
+                          ? (hijri.forbiddenReason ?? '')
+                          : (nextDate != null
+                              ? context.trPair(
+                                  'Hari ini tidak dijadwalkan puasa. Jadwal berikutnya: ${FastingModes.weekdayLabel(nextDate.weekday)}, ${DateFormat('dd MMM yyyy').format(nextDate)}.',
+                                  'No fast scheduled today. Next fasting day: ${FastingModes.weekdayLabel(nextDate.weekday)}, ${DateFormat('dd MMM yyyy').format(nextDate)}.',
+                                )
+                              : context.trPair(
+                                  'Hari ini tidak berpuasa. Makan & minum berjalan normal.',
+                                  'Not fasting today. Normal eating & drinking apply.',
+                                )),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: headerColor,
+                        height: 1.35,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            child: Row(
-              children: [
-                Icon(Icons.timer_outlined, size: 18, color: headerColor),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+
+          // Progress Tracker untuk puasa bertarget hari (Ramadan, Qadha, Kafarat, Syawal, dll)
+          if (isIslamic && info.hasDayTarget && targetDays > 0) ...[
+            const SizedBox(height: AppTokens.small),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface.withValues(alpha: 0.72),
+                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Text(
-                        nextLabel,
-                        style: TextStyle(
-                          fontSize: AppTypography.captionSize,
-                          color: headerColor.withValues(alpha: 0.8),
+                      Expanded(
+                        child: Text(
+                          context.trPair(
+                            'Progres ${info.nameId}: $doneDays / $targetDays hari',
+                            '${info.nameEn} Progress: $doneDays / $targetDays days',
+                          ),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: theme.colorScheme.onSurface,
+                          ),
                         ),
                       ),
-                      Text(
-                        _formatCountdown(countdown),
-                        style: TextStyle(
-                          fontSize: AppTypography.h2Size,
-                          fontWeight: AppTypography.h2Weight,
-                          color: headerColor,
-                          fontFamily: 'Poppins',
+                      if (isFastingToday)
+                        InkWell(
+                          onTap: () => activity.toggleTodayFastingCompleted(),
+                          borderRadius: BorderRadius.circular(8),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: activity.isTodayFastingCompleted
+                                  ? AppColors.success
+                                  : headerColor.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  activity.isTodayFastingCompleted
+                                      ? Icons.check_rounded
+                                      : Icons.add_task_rounded,
+                                  size: 14,
+                                  color: activity.isTodayFastingCompleted
+                                      ? Colors.white
+                                      : headerColor,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  activity.isTodayFastingCompleted
+                                      ? context.trPair('Selesai', 'Done')
+                                      : context.trPair('Catat Hari Ini', 'Log Today'),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: activity.isTodayFastingCompleted
+                                        ? Colors.white
+                                        : headerColor,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                      ),
                     ],
                   ),
-                ),
-              ],
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(
+                      value: progressRatio,
+                      minHeight: 6,
+                      backgroundColor: headerColor.withValues(alpha: 0.15),
+                      valueColor: AlwaysStoppedAnimation<Color>(headerColor),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
+          ],
+
           const SizedBox(height: AppTokens.small),
+
+          // Hydration status pill
           Container(
             padding: const EdgeInsets.all(ComponentSpec.inputPaddingV),
             decoration: BoxDecoration(
@@ -2492,24 +3225,86 @@ class _FastingModePanel extends StatelessWidget {
                   child: Text(
                     canDrink
                         ? (isIF
-                            ? 'Air putih boleh diminum saat puasa IF. Tetap terhidrasi.'
-                            : 'Waktu minum: manfaatkan jendela makan untuk hidrasi cukup.')
-                        : 'Sedang berpuasa Ramadan – air minum tersedia saat berbuka.',
+                            ? context.trPair(
+                                'Air putih boleh diminum saat puasa IF. Tetap terhidrasi.',
+                                'Plain water is allowed during IF fasting. Stay hydrated.')
+                            : (!isFastingToday
+                                ? context.trPair(
+                                    'Hari non-puasa: catat makan & minum berjalan normal.',
+                                    'Non-fasting day: food & water logging are open normally.')
+                                : context.trPair(
+                                    'Waktu berbuka/sahur: manfaatkan untuk hidrasi cukup.',
+                                    'Iftar/Suhoor window: hydrate properly while open.')))
+                        : context.trPair(
+                            'Sedang menjalankan ${info.nameId} – air & makan tersedia saat berbuka.',
+                            'Currently observing ${info.nameEn} – drinking & eating resume at Iftar.'),
                     style: TextStyle(
                       fontSize: AppTypography.captionSize,
                       height: AppTypography.captionLh,
-                      color: canDrink ? const Color(0xFF0EA5E9) : theme.hintColor,
+                      color:
+                          canDrink ? const Color(0xFF0EA5E9) : theme.hintColor,
                     ),
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: AppTokens.small),
+
+          // Quick toggle Udzur / Puasa Hari Ini (untuk semua puasa syar'i, kecuali hari haram)
+          if (isIslamic && !activity.isForbiddenFastingToday) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    isFastingToday
+                        ? context.trPair(
+                            'Sedang udzur syar\'i / sakit hari ini?',
+                            'Exempt / unable to fast today?',
+                          )
+                        : context.trPair(
+                            'Ingin menjalankan puasa hari ini?',
+                            'Want to observe a fast today?',
+                          ),
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () =>
+                      activity.setFastingTodayOverride(!isFastingToday),
+                  style: TextButton.styleFrom(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: Text(
+                    isFastingToday
+                        ? context.trPair('Tandai Udzur', 'Mark Exempt')
+                        : context.trPair('Aktifkan Hari Ini', 'Fast Today'),
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      color: headerColor,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+
+          const SizedBox(height: AppTokens.micro),
           Text(
             isFasting
-                ? 'Olahraga ringan (30–60 mnt sebelum buka) aman & efektif membakar lemak saat puasa.'
-                : 'Jendela makan: konsumsi protein & serat cukup untuk energi optimal.',
+                ? context.trPair(
+                    'Olahraga ringan (30–60 mnt sebelum berbuka) aman & efektif menjaga kebugaran saat puasa.',
+                    'Light exercise (30–60 min before breaking fast) is safe & effective while fasting.')
+                : context.trPair(
+                    'Jendela makan: konsumsi protein, cairan, & serat cukup untuk energi optimal.',
+                    'Eating window: consume enough protein, fluids, & fiber for optimal energy.'),
             style: TextStyle(
               fontSize: AppTypography.captionSize,
               height: AppTypography.captionLh,
@@ -2518,7 +3313,7 @@ class _FastingModePanel extends StatelessWidget {
           ),
           const SizedBox(height: AppTokens.micro),
           CitationWidget(
-            sources: isRamadan
+            sources: isIslamic
                 ? ['MUI & Kemenkes RI, 2022', 'WHO Nutrition, 2021']
                 : ['Kemenkes RI Germas, 2020', 'Patterson et al., 2015'],
           ),
@@ -2544,12 +3339,16 @@ class _SectionHeader extends StatelessWidget {
           color: Theme.of(context).colorScheme.primary,
         ),
         const SizedBox(width: 8),
-        Text(
-          title,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: AppTypography.h3Weight,
-                letterSpacing: -0.2,
-              ),
+        Expanded(
+          child: Text(
+            title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: AppTypography.h3Weight,
+                  letterSpacing: -0.2,
+                ),
+          ),
         ),
       ],
     );
@@ -2568,25 +3367,15 @@ class _GradientCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(ComponentSpec.cardRadius),
+        color: isDark ? AppColors.darkSurface : AppColors.surfaceContainer,
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
         border: Border.all(
-          color: Theme.of(context)
-              .dividerColor
-              .withValues(alpha: isDark ? 0.15 : 0.08),
+          color: AppColors.borderColor(context),
           width: 1,
         ),
-        boxShadow: isDark
-            ? []
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+        boxShadow: AppColors.subtleShadow(context),
       ),
-      padding: const EdgeInsets.all(ComponentSpec.cardPadding),
+      padding: const EdgeInsets.all(AppTokens.cardPad),
       child: child,
     );
   }
@@ -2605,22 +3394,25 @@ class _CalStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppTokens.small),
-      child: Row(
-        children: [
-          Container(
-            width: 7,
-            height: 7,
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-            ),
+    return Row(
+      children: [
+        Container(
+          width: 7,
+          height: 7,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
           ),
-          const SizedBox(width: 8),
-          Expanded(
+        ),
+        const SizedBox(width: AppTokens.small),
+        Flexible(
+          flex: 4,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
             child: Text(
               label,
+              maxLines: 1,
               style: TextStyle(
                 fontSize: AppTypography.captionSize,
                 fontWeight: FontWeight.w500,
@@ -2628,104 +3420,31 @@ class _CalStat extends StatelessWidget {
               ),
             ),
           ),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: AppTypography.body2Size,
-              fontWeight: FontWeight.w700,
-              color: color,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AIQuickCard extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final List<Color> gradient;
-  final VoidCallback onTap;
-
-  const _AIQuickCard({
-    required this.icon,
-    required this.label,
-    required this.gradient,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    // Derive readable text color
-    final Color aiTextColor;
-    if (isDark) {
-      aiTextColor = Colors.white.withValues(alpha: 0.9);
-    } else {
-      final hsl = HSLColor.fromColor(gradient.first);
-      aiTextColor = hsl.lightness > 0.5
-          ? hsl
-              .withLightness(0.22)
-              .withSaturation((hsl.saturation * 0.85).clamp(0.0, 1.0))
-              .toColor()
-          : gradient.last.withValues(alpha: 0.9);
-    }
-
-    return SizedBox(
-      width: 95,
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            vertical: 12,
-            horizontal: 8,
-          ),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: gradient,
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(ComponentSpec.cardRadius),
-            border: Border.all(
-              color: gradient.last.withValues(alpha: isDark ? 0.4 : 0.25),
-            ),
-            boxShadow: isDark
-                ? []
-                : [
-                    BoxShadow(
-                      color: gradient.last.withValues(alpha: 0.15),
-                      blurRadius: 10,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                icon,
-                size: 24,
-                color: aiTextColor,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: AppTypography.captionSize,
-                  fontWeight: AppTypography.captionWeight,
-                  color: aiTextColor,
-                  height: 1.3,
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          flex: 5,
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(
+                value,
+                maxLines: 1,
+                textAlign: TextAlign.end,
+                style: AppTypography.tabular(
+                  TextStyle(
+                    fontSize: AppTypography.body2Size,
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                  ),
                 ),
-                textAlign: TextAlign.center,
               ),
-            ],
+            ),
           ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -2750,7 +3469,8 @@ class _TargetRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final progress = (achieved / target).clamp(0.0, 1.0);
+    final safeTarget = target > 0 ? target : 1;
+    final progress = (achieved / safeTarget).clamp(0.0, 1.0);
     return Padding(
       padding: const EdgeInsets.only(bottom: AppTokens.medium),
       child: Column(
@@ -2921,96 +3641,79 @@ class _SleepLogQuickCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final todaySleep = context.watch<ActivityProvider>().todaySleepRecord;
 
-    return GestureDetector(
+    return WarmClinicalTapScale(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: const EdgeInsets.all(AppTokens.medium),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E293B) : Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
-          ),
-          boxShadow: isDark
-              ? []
-              : [
-                  BoxShadow(
-                    color: const Color(0xFF0F172A).withValues(alpha: 0.04),
-                    blurRadius: 12,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
+          color: isDark ? AppColors.darkSurface : AppColors.surfaceContainer,
+          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+          border: Border.all(color: AppColors.borderColor(context)),
+          boxShadow: AppColors.subtleShadow(context),
         ),
         child: Row(
           children: [
             Container(
-              width: 48,
-              height: 48,
+              width: 44,
+              height: 44,
               decoration: BoxDecoration(
-                color: todaySleep != null
-                    ? const Color(0xFFFEF3C7)
-                    : (isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9)),
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: todaySleep != null
-                      ? const Color(0xFFFDE68A)
-                      : (isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
-                ),
+                color: AppColors.sleepTint
+                    .withValues(alpha: isDark ? 0.18 : 1.0),
+                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
               ),
               child: Center(
-                child: Text(
-                  todaySleep != null ? '😴' : '🌙',
-                  style: const TextStyle(fontSize: 22),
+                child: Icon(
+                  todaySleep != null
+                      ? Icons.bedtime_rounded
+                      : Icons.bedtime_outlined,
+                  size: 22,
+                  color: isDark
+                      ? Color.lerp(AppColors.sleep, Colors.white, 0.35)
+                      : AppColors.sleep,
                 ),
               ),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: AppTokens.rowGap),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
-                        'Catat Jam Tidur',
+                        context.trPair('Catat Jam Tidur', 'Log Sleep Hours'),
                         style: TextStyle(
                           fontSize: 15,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           fontFamily: 'Poppins',
-                          color: isDark ? Colors.white : const Color(0xFF0F172A),
+                          color: isDark
+                              ? AppColors.darkTextPrimary
+                              : AppColors.textPrimary,
                         ),
                       ),
-                      if (todaySleep == null) ...[
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 7, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: Colors.amber.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                                color: Colors.amber.withValues(alpha: 0.4)),
-                          ),
-                          child: const Text(
-                            'Belum Diisi',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.amber,
-                            ),
-                          ),
+                      if (todaySleep == null)
+                        WarmClinicalStatusPill.warning(
+                          label: context.trPair('Belum Diisi', 'Not Logged'),
                         ),
-                      ],
                     ],
                   ),
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 4),
                   Text(
                     todaySleep != null
-                        ? '${todaySleep.durationHours.toStringAsFixed(1)} jam tidur • Ketuk untuk perbarui'
-                        : 'Belum diisi • Ketuk untuk mencatat jam tidur semalam',
+                        ? context.trPair(
+                            '${todaySleep.durationHours.toStringAsFixed(1)} jam tidur • Ketuk untuk perbarui',
+                            '${todaySleep.durationHours.toStringAsFixed(1)} hrs sleep • Tap to update')
+                        : context.trPair(
+                            'Belum diisi • Ketuk untuk mencatat jam tidur semalam',
+                            "Not logged • Tap to log last night's sleep"),
                     style: TextStyle(
-                      fontSize: 12,
-                      color: isDark ? Colors.white60 : const Color(0xFF64748B),
+                      fontSize: 12.5,
+                      color: isDark
+                          ? AppColors.darkTextSecondary
+                          : AppColors.textMuted,
                     ),
                   ),
                 ],
@@ -3018,10 +3721,8 @@ class _SleepLogQuickCard extends StatelessWidget {
             ),
             Icon(
               Icons.chevron_right_rounded,
-              color: todaySleep != null
-                  ? const Color(0xFF0EA5E9)
-                  : (isDark ? Colors.white38 : const Color(0xFF94A3B8)),
-              size: 24,
+              color: isDark ? AppColors.darkTextMuted : AppColors.textMuted,
+              size: 22,
             ),
           ],
         ),
@@ -3031,7 +3732,7 @@ class _SleepLogQuickCard extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Kesehatan Komposit Card (Matching User Screenshot Image 1)
+// Kesehatan Komposit Card — Warm Clinical
 // ─────────────────────────────────────────────────────────────────────────────
 class _CompositeHealthCard extends StatelessWidget {
   final double compositeScore;
@@ -3051,41 +3752,31 @@ class _CompositeHealthCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final String trendLabel;
-    final Color trendColor;
+    final WarmClinicalStatusPill trendPill;
     switch (trend) {
       case TrajectoryTrend.improving:
-        trendLabel = '▲ Membaik';
-        trendColor = const Color(0xFF059669);
+        trendLabel = context.trPair('▲ Membaik', '▲ Improving');
+        trendPill = WarmClinicalStatusPill.normal(label: trendLabel);
         break;
       case TrajectoryTrend.declining:
-        trendLabel = '▼ Menurun';
-        trendColor = const Color(0xFFE11D48);
+        trendLabel = context.trPair('▼ Menurun', '▼ Declining');
+        trendPill = WarmClinicalStatusPill.critical(label: trendLabel);
         break;
       default:
-        trendLabel = '→ Stabil';
-        trendColor = const Color(0xFFD97706);
+        trendLabel = context.trPair('→ Stabil', '→ Stable');
+        trendPill = WarmClinicalStatusPill.warning(label: trendLabel);
         break;
     }
 
-    return GestureDetector(
+    return WarmClinicalTapScale(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(AppTokens.cardPad),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E293B) : Colors.white,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(
-            color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
-          ),
-          boxShadow: isDark
-              ? []
-              : [
-                  BoxShadow(
-                    color: const Color(0xFF0F172A).withValues(alpha: 0.04),
-                    blurRadius: 14,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+          color: isDark ? AppColors.darkSurface : AppColors.surfaceContainer,
+          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+          border: Border.all(color: AppColors.borderColor(context)),
+          boxShadow: AppColors.subtleShadow(context),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -3097,53 +3788,68 @@ class _CompositeHealthCard extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE0F2FE),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: const Color(0xFFBAE6FD)),
+                    color: AppColors.primaryTint
+                        .withValues(alpha: isDark ? 0.16 : 1.0),
+                    borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                   ),
-                  child: const Center(
-                    child: Text('📊', style: TextStyle(fontSize: 20)),
+                  child: Center(
+                    child: Icon(
+                      Icons.analytics_outlined,
+                      size: 22,
+                      color: isDark
+                          ? AppColors.darkPrimaryBright
+                          : AppColors.primary,
+                    ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppTokens.rowGap),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Kesehatan Komposit',
+                        context.trPair(
+                            'Kesehatan Komposit', 'Composite Health'),
                         style: TextStyle(
                           fontSize: 15,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           fontFamily: 'Poppins',
-                          color: isDark ? Colors.white : const Color(0xFF0F172A),
+                          color: isDark
+                              ? AppColors.darkTextPrimary
+                              : AppColors.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Skor Holistik & Tren Regresi Linier',
+                        context.trPair('Skor Holistik & Tren Regresi Linier',
+                            'Holistic Score & Linear Regression Trend'),
                         style: TextStyle(
                           fontSize: 12,
-                          color: isDark ? Colors.white60 : const Color(0xFF64748B),
+                          color: isDark
+                              ? AppColors.darkTextSecondary
+                              : AppColors.textMuted,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const Icon(
+                Icon(
                   Icons.chevron_right_rounded,
-                  color: Color(0xFF0EA5E9),
-                  size: 24,
+                  color: isDark
+                      ? AppColors.darkPrimaryBright
+                      : AppColors.primary,
+                  size: 22,
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppTokens.medium),
+            Divider(height: 1, thickness: 1, color: AppColors.borderColor(context)),
+            const SizedBox(height: AppTokens.medium),
 
             // Score & Sparkline Row
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                // Score & Trend Badge
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -3152,46 +3858,39 @@ class _CompositeHealthCard extends StatelessWidget {
                         children: [
                           TextSpan(
                             text: '${compositeScore.round()}',
-                            style: const TextStyle(
-                              fontSize: 34,
-                              fontWeight: FontWeight.w900,
-                              fontFamily: 'Poppins',
-                              color: Color(0xFF0284C7),
-                              letterSpacing: -1,
+                            style: AppTypography.tabular(
+                              TextStyle(
+                                fontSize: 32,
+                                fontWeight: FontWeight.w700,
+                                fontFamily: 'Poppins',
+                                color: isDark
+                                    ? AppColors.darkPrimaryBright
+                                    : AppColors.primary,
+                                letterSpacing: -0.5,
+                              ),
                             ),
                           ),
                           TextSpan(
                             text: ' /100',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              fontFamily: 'Poppins',
-                              color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
+                            style: AppTypography.tabular(
+                              TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w500,
+                                fontFamily: 'Poppins',
+                                color: isDark
+                                    ? AppColors.darkTextMuted
+                                    : AppColors.textMuted,
+                              ),
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: trendColor.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: trendColor.withValues(alpha: 0.35)),
-                      ),
-                      child: Text(
-                        trendLabel,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: trendColor,
-                        ),
-                      ),
-                    ),
+                    const SizedBox(height: AppTokens.small),
+                    trendPill,
                   ],
                 ),
-                const SizedBox(width: 20),
+                const SizedBox(width: AppTokens.medium),
 
                 // Sparkline Chart
                 Expanded(
@@ -3200,7 +3899,9 @@ class _CompositeHealthCard extends StatelessWidget {
                     child: CustomPaint(
                       painter: _MiniSparklinePainter(
                         points: points,
-                        lineColor: const Color(0xFF0284C7),
+                        lineColor: isDark
+                            ? AppColors.darkPrimaryBright
+                            : AppColors.primary,
                         isDark: isDark,
                       ),
                     ),
@@ -3239,14 +3940,17 @@ class _MiniSparklinePainter extends CustomPainter {
     }
     final range = maxV - minV;
 
+    const double hPad = 6.0;
+    final double usableW = (size.width - hPad * 2) > 0 ? (size.width - hPad * 2) : size.width;
+    if (usableW <= 0) return;
     final path = Path();
     final fillPath = Path();
-    final dx = size.width / (values.length - 1);
+    final dx = usableW / (values.length - 1);
 
     for (int i = 0; i < values.length; i++) {
-      final x = i * dx;
+      final x = hPad + i * dx;
       final normY = 1.0 - ((values[i] - minV) / range);
-      final y = (normY * (size.height - 10)) + 5;
+      final y = (normY * (size.height - 12)) + 6;
 
       if (i == 0) {
         path.moveTo(x, y);
@@ -3261,7 +3965,7 @@ class _MiniSparklinePainter extends CustomPainter {
         fillPath.lineTo(x, size.height);
         fillPath.close();
 
-        // Active point indicator
+        // Active point indicator (tetap di dalam batas hPad agar tidak terpotong)
         final dotPaint = Paint()..color = lineColor;
         final glowPaint = Paint()..color = lineColor.withValues(alpha: 0.35);
         canvas.drawCircle(Offset(x, y), 5.5, glowPaint);
@@ -3295,4 +3999,524 @@ class _MiniSparklinePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _MiniSparklinePainter oldDelegate) => true;
 }
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// KARTU EVALUASI HARIAN AI (DAILY AI HEALTH BRIEFING)
+// Menganalisis langkah, kalori, air, tidur, dan gula darah secara cerdas
+// ═══════════════════════════════════════════════════════════════════════════════
+
+class _DailyAiHealthBriefingCard extends StatefulWidget {
+  const _DailyAiHealthBriefingCard();
+
+  @override
+  State<_DailyAiHealthBriefingCard> createState() =>
+      _DailyAiHealthBriefingCardState();
+}
+
+class _DailyAiHealthBriefingCardState
+    extends State<_DailyAiHealthBriefingCard> {
+  String? _briefingText;
+  bool _isLoading = false;
+  String? _lastSignature;
+  Timer? _debounceTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadOrGenerateBriefing();
+    });
+  }
+
+  @override
+  void dispose() {
+    _debounceTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final isEn = context.isEn;
+    final activity = context.watch<ActivityProvider>();
+    final effectiveName = _resolveEffectiveUserName(activity);
+
+    double? latestGlucose;
+    try {
+      final glucoseProvider = context.watch<BloodGlucoseProvider>();
+      if (glucoseProvider.catatanTerbaru != null) {
+        latestGlucose = glucoseProvider.catatanTerbaru!.nilai;
+      }
+    } catch (_) {}
+
+    final sig = _buildSignature(
+      langCode: isEn ? 'en' : 'id',
+      name: effectiveName,
+      steps: activity.steps,
+      stepTarget: activity.stepTarget,
+      water: activity.waterGlasses,
+      waterTarget: activity.waterTarget,
+      caloriesConsumed: activity.calorieConsumed,
+      caloriesTarget: activity.calorieTarget,
+      caloriesBurned: activity.caloriesBurned,
+      sleepHours: activity.todaySleepRecord?.durationHours,
+      glucose: latestGlucose,
+    );
+
+    if (_lastSignature != null && _lastSignature != sig) {
+      _lastSignature = sig;
+
+      // Update angka langsung secara instan pada teks yang sedang ditampilkan
+      _applyImmediateDataUpdate(
+        effectiveName: effectiveName,
+        targetSteps: activity.stepTarget,
+      );
+
+      // Debounce pemanggilan AI agar real-time dan tidak membebani kuota saat input bertubi-tubi
+      _debounceTimer?.cancel();
+      _debounceTimer = Timer(const Duration(milliseconds: 1400), () {
+        if (mounted) {
+          _loadOrGenerateBriefing(forceRefresh: true);
+        }
+      });
+    } else {
+      _lastSignature ??= sig;
+    }
+  }
+
+  String _buildSignature({
+    required String langCode,
+    required String name,
+    required int steps,
+    required int stepTarget,
+    required int water,
+    required int waterTarget,
+    required int caloriesConsumed,
+    required int caloriesTarget,
+    required int caloriesBurned,
+    double? sleepHours,
+    double? glucose,
+  }) {
+    final todayStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    // Kuantisasi langkah per 50 agar pedometer tidak trigger setiap 1 langkah individual
+    final quantizedSteps = (steps / 50).floor() * 50;
+    return '$langCode|$todayStr|$name|$quantizedSteps|$stepTarget|$water|$waterTarget|$caloriesConsumed|$caloriesTarget|$caloriesBurned|${sleepHours?.toStringAsFixed(1)}|${glucose?.toStringAsFixed(0)}';
+  }
+
+  void _applyImmediateDataUpdate({
+    required String effectiveName,
+    required int targetSteps,
+  }) {
+    if (_briefingText == null || _briefingText!.isEmpty) return;
+    String text = _briefingText!;
+
+    text = text.replaceAll(
+        RegExp(r'\bUser\b', caseSensitive: false), effectiveName);
+
+    if (targetSteps > 0 && targetSteps != 10000) {
+      final formattedTarget =
+          NumberFormat('#,###', AppL10n.isEnglish ? 'en_US' : 'id_ID')
+              .format(targetSteps);
+      text = text.replaceAllMapped(
+        RegExp(r'(target\s+)?10[.,]?000(\s+(?:langkah|steps))?',
+            caseSensitive: false),
+        (match) {
+          final prefix = match.group(1) ?? '';
+          final suffix = match.group(2) ?? ' ${trPair('langkah', 'steps')}';
+          return '$prefix$formattedTarget$suffix';
+        },
+      );
+    }
+
+    // Bersihkan glitch format regex seperti $12.000$2 (hanya jika benar-benar ada penanda $)
+    text = text.replaceAllMapped(
+      RegExp(r'\$1([0-9.,]+)\$2'),
+      (match) => '${match.group(1)} ${trPair('langkah', 'steps')}',
+    );
+    text = text.replaceAll(r'$', '');
+
+    _briefingText = text;
+  }
+
+  /// Menentukan nama panggilan pengguna yang paling akurat dari profil / auth
+  String _resolveEffectiveUserName(ActivityProvider activity) {
+    final actName = activity.userName.trim();
+    if (actName.isNotEmpty && actName.toLowerCase() != 'user') {
+      return actName;
+    }
+    try {
+      final user = Supabase.instance.client.auth.currentUser;
+      final metaName = user?.userMetadata?['full_name']?.toString().trim() ??
+          user?.userMetadata?['name']?.toString().trim();
+      if (metaName != null &&
+          metaName.isNotEmpty &&
+          metaName.toLowerCase() != 'user') {
+        return metaName;
+      }
+      final email = user?.email;
+      if (email != null && email.contains('@')) {
+        final prefix = email
+            .split('@')
+            .first
+            .replaceAll(RegExp(r'[^a-zA-Z0-9]'), ' ')
+            .trim();
+        if (prefix.isNotEmpty && prefix.toLowerCase() != 'user') {
+          return prefix
+              .split(' ')
+              .map((w) => w.isNotEmpty
+                  ? w[0].toUpperCase() + w.substring(1)
+                  : '')
+              .join(' ');
+        }
+      }
+    } catch (_) {}
+    return trPair('Sahabat Sehat', 'Healthy Friend');
+  }
+
+  /// Membersihkan markdown (** dsb.), menyelaraskan nama, dan memastikan target langkah tepat
+  String _sanitizeText(String raw, String effectiveName, int targetSteps) {
+    String text = raw;
+
+    // 1. Bersihkan semua tanda markdown (*, **, _, __, #, `, -, •)
+    text = text.replaceAllMapped(
+        RegExp(r'\*\*([^*]+)\*\*'), (m) => m.group(1) ?? '');
+    text = text.replaceAllMapped(
+        RegExp(r'\*([^*]+)\*'), (m) => m.group(1) ?? '');
+    text = text.replaceAllMapped(
+        RegExp(r'__([^_]+)__'), (m) => m.group(1) ?? '');
+    text = text.replaceAllMapped(
+        RegExp(r'_([^_]+)_'), (m) => m.group(1) ?? '');
+    text = text.replaceAll('**', '');
+    text = text.replaceAll('*', '');
+    text = text.replaceAll('`', '');
+    text = text.replaceAll(RegExp(r'^\s*#+\s*', multiLine: true), '');
+    text = text.replaceAll(RegExp(r'^\s*[-•]\s*', multiLine: true), '');
+
+    // 2. Koreksi nama User jika masih muncul
+    final safeName =
+        (effectiveName.isNotEmpty && effectiveName.toLowerCase() != 'user')
+            ? effectiveName
+            : trPair('Sahabat Sehat', 'Healthy Friend');
+    text = text.replaceAll(
+        RegExp(r'\bSelamat,?\s*User\b', caseSensitive: false), 'Selamat, $safeName');
+    text = text.replaceAll(
+        RegExp(r'\bHalo,?\s*User\b', caseSensitive: false), 'Halo, $safeName');
+    text = text.replaceAll(
+        RegExp(r'\bHai,?\s*User\b', caseSensitive: false), 'Hai, $safeName');
+    text = text.replaceAll(
+        RegExp(r'\bSemangat,?\s*User\b', caseSensitive: false), 'Semangat, $safeName');
+    text = text.replaceAll(RegExp(r',\s*User,', caseSensitive: false), ', $safeName,');
+    text = text.replaceAll(RegExp(r'\bUser\b', caseSensitive: false), safeName);
+
+    // 3. Pastikan target langkah sesuai pengaturan pengguna pada menu langkah
+    if (targetSteps > 0 && targetSteps != 10000) {
+      final formattedTarget =
+          NumberFormat('#,###', AppL10n.isEnglish ? 'en_US' : 'id_ID')
+              .format(targetSteps);
+      text = text.replaceAllMapped(
+        RegExp(r'(target\s+)?10[.,]?000(\s+(?:langkah|steps))?',
+            caseSensitive: false),
+        (match) {
+          final prefix = match.group(1) ?? '';
+          final suffix = match.group(2) ?? ' ${trPair('langkah', 'steps')}';
+          return '$prefix$formattedTarget$suffix';
+        },
+      );
+    }
+
+    // 4. Bersihkan artefak format glitch regex seperti $12.000$2 (hanya jika benar-benar ada penanda $)
+    text = text.replaceAllMapped(
+      RegExp(r'\$1([0-9.,]+)\$2'),
+      (match) => '${match.group(1)} ${trPair('langkah', 'steps')}',
+    );
+    text = text.replaceAll(r'$', '');
+
+    // 5. Bersihkan spasi ganda
+    text = text.replaceAll(RegExp(r'[ \t]+'), ' ');
+    text = text.replaceAll(RegExp(r'\n{3,}'), '\n\n');
+
+    return text.trim();
+  }
+
+  Future<void> _loadOrGenerateBriefing({bool forceRefresh = false}) async {
+    final activity = context.read<ActivityProvider>();
+    final effectiveName = _resolveEffectiveUserName(activity);
+    final targetSteps = activity.stepTarget > 0 ? activity.stepTarget : 10000;
+    final todayStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    final langCode = AppL10n.languageCode;
+    final prefs = await SharedPreferences.getInstance();
+    final cacheKey =
+        'nubi_briefing_${langCode}_${todayStr}_${targetSteps}_${activity.steps}_${activity.waterGlasses}_${activity.calorieConsumed}_$effectiveName';
+
+    if (!forceRefresh) {
+      final cached = prefs.getString(cacheKey);
+      if (cached != null && cached.isNotEmpty && mounted) {
+        final hasGenericUser = RegExp(r'\bUser\b').hasMatch(cached);
+        final hasMismatchedTarget = targetSteps != 10000 &&
+            RegExp(r'10[.,]?000\s+(?:langkah|steps)').hasMatch(cached);
+
+        if (!hasGenericUser && !hasMismatchedTarget) {
+          final sanitized = _sanitizeText(cached, effectiveName, targetSteps);
+          await prefs.setString('nubi_latest_daily_briefing', sanitized);
+          activity.setLatestDailyBriefing(sanitized);
+          setState(() {
+            _briefingText = sanitized;
+          });
+          return;
+        }
+      }
+    }
+
+    if (!mounted) return;
+    setState(() => _isLoading = true);
+
+    try {
+      double? latestGlucose;
+      try {
+        final glucoseProvider = context.read<BloodGlucoseProvider>();
+        if (glucoseProvider.catatanTerbaru != null) {
+          latestGlucose = glucoseProvider.catatanTerbaru!.nilai;
+        }
+      } catch (_) {}
+
+      final result =
+          await GeminiService.instance.generateDailyHealthBriefing(
+        userName: effectiveName,
+        steps: activity.steps,
+        stepTarget: targetSteps,
+        calorieConsumed: activity.calorieConsumed,
+        calorieTarget: activity.calorieTarget,
+        caloriesBurned: activity.caloriesBurned,
+        waterGlasses: activity.waterGlasses,
+        waterTarget: activity.waterTarget,
+        sleepHours: activity.todaySleepRecord?.durationHours,
+        latestGlucose: latestGlucose,
+      );
+
+      if (result != null && result.isNotEmpty) {
+        final sanitized = _sanitizeText(result, effectiveName, targetSteps);
+        await prefs.setString(cacheKey, sanitized);
+        await prefs.setString('nubi_latest_daily_briefing', sanitized);
+        activity.setLatestDailyBriefing(sanitized);
+        if (mounted) {
+          setState(() {
+            _briefingText = sanitized;
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('Error loading daily AI briefing: $e');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final activity = context.watch<ActivityProvider>();
+    final effectiveName = _resolveEffectiveUserName(activity);
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: AppTokens.medium),
+      padding: const EdgeInsets.all(AppTokens.cardPad),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkSurface : AppColors.surfaceContainer,
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        border: Border.all(
+          color: AppColors.borderColor(context),
+          width: 1,
+        ),
+        boxShadow: AppColors.subtleShadow(context),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header Row: Avatar Maskot Nubi, Judul, Badge Nubi AI
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.primaryTint
+                      .withValues(alpha: isDark ? 0.18 : 1.0),
+                  border: Border.all(
+                    color: AppColors.borderColor(context),
+                    width: 1,
+                  ),
+                ),
+                child: ClipOval(
+                  child: Image.asset(
+                    'assets/images/maskot_nubi_doctor.webp',
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const Icon(
+                      Icons.medical_services_outlined,
+                      color: AppColors.primary,
+                      size: 18,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppTokens.rowGap),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          context.trPair(
+                              'Evaluasi Harian AI', 'Daily AI Evaluation'),
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                            color: isDark
+                                ? AppColors.darkTextPrimary
+                                : AppColors.textPrimary,
+                          ),
+                        ),
+                        const WarmClinicalStatusPill(
+                          label: 'Nubi AI',
+                          textColor: AppColors.primary,
+                          backgroundColor: AppColors.primaryTint,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      context.trPair(
+                          'Saran taktis personal untuk $effectiveName',
+                          'Personal tactical advice for $effectiveName'),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w500,
+                        color: isDark
+                            ? AppColors.darkTextMuted
+                            : AppColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppTokens.rowGap),
+          Divider(height: 1, thickness: 1, color: AppColors.borderColor(context)),
+          const SizedBox(height: AppTokens.rowGap),
+
+          // Teks Evaluasi atau Warm Clinical Shimmer saat loading
+          if (_isLoading)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const WarmClinicalShimmer(height: 12),
+                const SizedBox(height: AppTokens.small),
+                const WarmClinicalShimmer(height: 12),
+                const SizedBox(height: AppTokens.small),
+                const WarmClinicalShimmer(height: 12, width: 210),
+                const SizedBox(height: AppTokens.small),
+                Text(
+                  context.trPair(
+                      'Nubi sedang menganalisis aktivitas, nutrisi, dan target langkahmu...',
+                      'Nubi is analyzing your activity, nutrition, and step targets...'),
+                  style: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 12,
+                    color: isDark
+                        ? AppColors.darkTextMuted
+                        : AppColors.textMuted,
+                  ),
+                ),
+              ],
+            )
+          else
+            Text(
+              _briefingText ??
+                  context.trPair(
+                      'Nubi sedang menyiapkan evaluasi kesehatan harian untukmu...',
+                      'Nubi is preparing your daily health evaluation...'),
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 13.5,
+                height: 1.55,
+                color: isDark
+                    ? AppColors.darkTextPrimary
+                    : AppColors.textPrimary,
+              ),
+            ),
+          const SizedBox(height: AppTokens.medium),
+
+          // Tombol Navigasi ke Konsultasi Nubi
+          WarmClinicalTapScale(
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const ConsultationChatScreen(),
+                ),
+              );
+            },
+            minHeight: AppTokens.touchMin,
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? AppColors.darkSurfaceAlt
+                    : AppColors.primaryTint,
+                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                border: Border.all(
+                  color: AppColors.borderColor(context),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.chat_bubble_outline_rounded,
+                    size: 16,
+                    color: isDark
+                        ? AppColors.darkPrimaryBright
+                        : AppColors.primary,
+                  ),
+                  const SizedBox(width: AppTokens.small),
+                  Flexible(
+                    child: Text(
+                      context.trPair('Konsultasikan di SEHATI Care',
+                          'Consult on SEHATI Care'),
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: isDark
+                            ? AppColors.darkPrimaryBright
+                            : AppColors.primary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppTokens.micro),
+                  Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    size: 11,
+                    color: isDark
+                        ? AppColors.darkPrimaryBright
+                        : AppColors.primary,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 

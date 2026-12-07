@@ -4,9 +4,12 @@
 // ==========================================
 
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import '../model/basis_data_latihan_lokal.dart';
+
+import '../../layar/pemutar_video_lokal.dart';
 
 class ExerciseMediaService {
   static const String _baseUrl =
@@ -22,33 +25,56 @@ class ExerciseMediaService {
     try {
       String query = exerciseName.replaceAll(RegExp(r'\(.*\)'), '').trim();
 
-      // 1. Try local database first
+      // 1. Prioritaskan aset lokal terverifikasi (GIF/WebP atau Video MP4 terbundel)
+      final bundledGif = getLocalGifPath(query);
+      if (bundledGif != null && bundledGif.isNotEmpty) {
+        return bundledGif;
+      }
+
+      // 2. Cek database lokal
       final local = LocalExerciseDatabase.findByName(query);
       if (local != null) {
-        // Try to load the local asset to verify it exists
-        try {
-          await rootBundle.load(local.assetPath);
-          return local.assetPath; // valid local asset
-        } catch (_) {
-          // Local asset not found, use network GIF from DB
+        if (local.assetPath.isNotEmpty) {
+          try {
+            await rootBundle.load(local.assetPath);
+            return local.assetPath; // valid local asset
+          } catch (_) {
+            // Aset lama tidak tersedia, lanjut cek URL gambar valid
+          }
+        }
+        if (local.gifUrl.isNotEmpty && !local.gifUrl.contains('/search')) {
           return local.gifUrl;
         }
       }
 
-      // 2. Dynamic AscendAPI call if no local entry found
+      // 3. Cek network GIF mapping terkurasi
+      final curatedNet = getNetworkGifUrl(query);
+      if (curatedNet != null && curatedNet.isNotEmpty) {
+        return curatedNet;
+      }
+
+      // 4. Dynamic AscendAPI call if no local entry found
       final url = Uri.parse('$_baseUrl?name=${Uri.encodeComponent(query)}');
       final response = await http.get(url, headers: {
         'Accept': 'application/json',
-      }).timeout(const Duration(seconds: 10));
+      }).timeout(const Duration(seconds: 8));
 
       if (response.statusCode == 200) {
-        final List<dynamic> data = json.decode(response.body);
-        if (data.isNotEmpty) {
-          return data[0]['gifUrl'] as String?;
+        final decoded = json.decode(response.body);
+        final List<dynamic> data = decoded is List
+            ? decoded
+            : (decoded is Map && decoded['data'] is List
+                ? decoded['data'] as List<dynamic>
+                : const []);
+        if (data.isNotEmpty && data[0] is Map) {
+          final gif = (data[0]['gifUrl'] ?? data[0]['imageUrl'])?.toString();
+          if (gif != null && gif.isNotEmpty && !gif.contains('/search')) {
+            return gif;
+          }
         }
       }
     } catch (e) {
-      print('[ExerciseMediaService] Error for $exerciseName: $e');
+      debugPrint('[ExerciseMediaService] Error for $exerciseName: $e');
     }
     return null;
   }
@@ -59,9 +85,14 @@ class ExerciseMediaService {
     return local?.assetPath;
   }
 
-  /// Returns the network GIF URL from the local DB (for direct use).
+  /// Returns the network GIF URL from the local DB or network map (for direct use).
   static String? localGifUrl(String exerciseName) {
+    final net = getNetworkGifUrl(exerciseName);
+    if (net != null && net.isNotEmpty) return net;
     final local = LocalExerciseDatabase.findByName(exerciseName);
-    return local?.gifUrl;
+    if (local != null && local.gifUrl.isNotEmpty && !local.gifUrl.contains('/search')) {
+      return local.gifUrl;
+    }
+    return null;
   }
 }

@@ -8,10 +8,18 @@ import 'package:image_cropper/image_cropper.dart';
 import 'dart:io';
 import 'package:provider/provider.dart';
 import '../../inti/tema/ikon_mapper.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../inti/layanan/layanan_autentikasi.dart';
+import '../inti/layanan/layanan_optimasi_baterai.dart';
+import '../inti/layanan/layanan_notifikasi.dart';
 import '../penyedia/penyedia_aktivitas.dart';
 import '../penyedia/penyedia_tema.dart';
 import '../komponen/progres_lingkaran.dart';
+import '../komponen/dialog_panduan_pengguna.dart';
+import '../komponen/pemilih_bahasa_radio.dart';
+import '../komponen/kartu_streak_dan_pamer.dart';
+import '../komponen/sheet_mode_puasa.dart';
+import '../inti/l10n/app_l10n.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -26,9 +34,51 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
+    _loadNotifPref();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<ActivityProvider>().loadProfile();
     });
+  }
+
+  Future<void> _loadNotifPref() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (mounted) {
+      setState(() {
+        _notif = prefs.getBool('pref_daily_notif_enabled') ?? true;
+      });
+    }
+  }
+
+  Future<void> _toggleNotif(bool val) async {
+    setState(() => _notif = val);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('pref_daily_notif_enabled', val);
+    if (!val) {
+      await NotificationService().cancelAllScheduledReminders();
+      return;
+    }
+    if (mounted) {
+      await NotificationService().requestPermission();
+      if (!mounted) return;
+      final ap = context.read<ActivityProvider>();
+      await NotificationService().evaluateAndSchedule(
+        ap.waterGlasses,
+        ap.waterTarget,
+        ap.caloriesBurned,
+        caloriesConsumed: ap.calorieConsumed,
+        steps: ap.steps,
+        stepTarget: ap.stepTarget,
+        sleepLoggedToday: ap.todaySleepRecord != null,
+        streakDays: ap.healthStreak.currentStreak,
+        forceReschedule: true,
+        fastingMode: ap.fastingMode,
+        isFastingDayToday: ap.isFastingDayToday,
+        ramadanIftarMinute: ap.ramadanIftarMinute,
+        ramadanSuhoorEndMinute: ap.ramadanSuhoorEndMinute,
+        ifEatStartMinute: ap.ifEatStartMinute,
+        ifEatEndMinute: ap.ifEatEndMinute,
+      );
+    }
   }
 
   Future<void> _pickImage() async {
@@ -45,7 +95,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       maxHeight: 512,
       uiSettings: [
         AndroidUiSettings(
-          toolbarTitle: 'Atur Ukuran Foto',
+          toolbarTitle: tr('Atur Ukuran Foto'),
           toolbarColor: primaryColor,
           toolbarWidgetColor: Colors.white,
           backgroundColor: Colors.black,
@@ -54,7 +104,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           showCropGrid: true,
         ),
         IOSUiSettings(
-          title: 'Atur Ukuran Foto',
+          title: tr('Atur Ukuran Foto'),
           aspectRatioLockEnabled: true,
         ),
       ],
@@ -106,7 +156,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Edit Profil',
+            Text(context.tr('Edit Profil'),
                 style: TextStyle(
                     fontSize: 21,
                     fontWeight: FontWeight.bold,
@@ -115,7 +165,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             TextField(
                 controller: nameCtrl,
                 decoration: InputDecoration(
-                    labelText: 'Nama Lengkap',
+                    labelText: context.tr('Nama Lengkap'),
                     labelStyle: TextStyle(
                         color: Theme.of(context).textTheme.bodySmall?.color)),
                 style: TextStyle(
@@ -125,7 +175,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             TextField(
                 controller: hCtrl,
                 decoration: InputDecoration(
-                    labelText: 'Tinggi Badan (cm)',
+                    labelText: context.tr('Tinggi Badan (cm)'),
                     labelStyle: TextStyle(
                         color: Theme.of(context).textTheme.bodySmall?.color)),
                 style: TextStyle(
@@ -135,7 +185,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             TextField(
                 controller: wCtrl,
                 decoration: InputDecoration(
-                    labelText: 'Berat Badan (kg)',
+                    labelText: context.tr('Berat Badan (kg)'),
                     labelStyle: TextStyle(
                         color: Theme.of(context).textTheme.bodySmall?.color)),
                 style: TextStyle(
@@ -145,10 +195,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             TextField(
                 controller: aCtrl,
                 decoration: InputDecoration(
-                    labelText: 'Usia (Tahun)',
+                    labelText: context.tr('Usia (Tahun)'),
                     suffixIcon: IconButton(
                       icon: const Icon(Icons.cake_outlined, size: 20),
-                      tooltip: 'Hitung Usia dari Tanggal Lahir',
+                      tooltip: context.tr('Hitung Usia dari Tanggal Lahir'),
                       onPressed: () async {
                         final now = DateTime.now();
                         final currentAge = int.tryParse(aCtrl.text) ?? 25;
@@ -158,7 +208,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           initialDate: DateTime(initialYear, now.month, now.day),
                           firstDate: DateTime(1910),
                           lastDate: now,
-                          helpText: 'PILIH TANGGAL LAHIR (ULANG TAHUN)',
+                          helpText: tr('PILIH TANGGAL LAHIR (ULANG TAHUN)'),
+                          confirmText: tr('PILIH'),
+                          cancelText: tr('BATAL'),
                         );
                         if (picked != null) {
                           int age = now.year - picked.year;
@@ -180,7 +232,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             DropdownButtonFormField<String>(
               initialValue: selectedGender,
               decoration: InputDecoration(
-                  labelText: 'Jenis Kelamin',
+                  labelText: context.tr('Jenis Kelamin'),
                   labelStyle: TextStyle(
                       color: Theme.of(context).textTheme.bodySmall?.color)),
               dropdownColor:
@@ -190,7 +242,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               items: ['Pria', 'Wanita'].map((String value) {
                 return DropdownMenuItem<String>(
                   value: value,
-                  child: Text(value),
+                  child: Text(context.tr(value)),
                 );
               }).toList(),
               onChanged: (newValue) {
@@ -201,21 +253,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
             StatefulBuilder(builder: (ctx, setSt) {
               return DropdownButtonFormField<String>(
                 initialValue: smokingStatus,
-                decoration: const InputDecoration(
-                  labelText: 'Status Merokok',
+                decoration: InputDecoration(
+                  labelText: ctx.tr('Status Merokok'),
                 ),
-                items: const [
+                items: [
                   DropdownMenuItem(
                     value: ActivityProvider.smokingStatusNone,
-                    child: Text('Tidak merokok'),
+                    child: Text(ctx.tr('Tidak merokok')),
                   ),
                   DropdownMenuItem(
                     value: ActivityProvider.smokingStatusActive,
-                    child: Text('Merokok'),
+                    child: Text(ctx.tr('Merokok')),
                   ),
                   DropdownMenuItem(
                     value: ActivityProvider.smokingStatusPassive,
-                    child: Text('Sering terpapar asap rokok dari orang lain'),
+                    child: Text(ctx.tr('Sering terpapar asap rokok dari orang lain')),
                   ),
                 ],
                 onChanged: (value) {
@@ -246,11 +298,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         smokingStatus: smokingStatus,
                       );
 
-                  if (mounted) {
+                  if (context.mounted) {
                     Navigator.pop(context);
                   }
                 },
-                child: const Text('Simpan',
+                child: const TrText('Simpan',
                     style: TextStyle(
                         color: Colors.white, fontWeight: FontWeight.bold)),
               ),
@@ -303,11 +355,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Catat Jam Tidur',
+              const TrText('Catat Jam Tidur',
+                  enText: 'Log Sleep Time',
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
               const SizedBox(height: 4),
               Text(
-                'Tekan jam untuk memilih waktu tidur & bangun',
+                ctx2.trPair('Tekan jam untuk memilih waktu tidur & bangun',
+                    'Tap the clock to choose bedtime & wake time'),
                 style: TextStyle(
                     fontSize: 12,
                     color: Theme.of(ctx2).textTheme.bodySmall?.color),
@@ -323,7 +377,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         final t = await showTimePicker(
                           context: ctx2,
                           initialTime: TimeOfDay(hour: h, minute: m),
-                          helpText: 'Jam Tidur',
+                          helpText: trPair('Jam Tidur', 'Bedtime'),
                         );
                         if (t != null) {
                           setSt(() => bedtimeMin = t.hour * 60 + t.minute);
@@ -348,7 +402,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               children: [
                                 Icon(Icons.bedtime_outlined, size: 14),
                                 SizedBox(width: 4),
-                                Text('Jam Tidur',
+                                TrText('Jam Tidur',
+                                    enText: 'Bedtime',
                                     style: TextStyle(
                                         fontSize: 12, fontWeight: FontWeight.w600)),
                               ],
@@ -377,7 +432,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         final t = await showTimePicker(
                           context: ctx2,
                           initialTime: TimeOfDay(hour: h, minute: m),
-                          helpText: 'Jam Bangun',
+                          helpText: trPair('Jam Bangun', 'Wake Time'),
                         );
                         if (t != null) {
                           setSt(() => wakeMin = t.hour * 60 + t.minute);
@@ -393,7 +448,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                         child: Column(
                           children: [
-                            const Text('Jam Bangun',
+                            const TrText('Jam Bangun',
+                                enText: 'Wake Time',
                                 style: TextStyle(
                                     fontSize: 12, fontWeight: FontWeight.w600)),
                             const SizedBox(height: 6),
@@ -427,8 +483,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   child: Text(
                     isOk
-                        ? '⭐ ${durH}j ${durM}m — Tidur Cukup!'
-                        : '⚠️ ${durH}j ${durM}m — Kurang dari 7 jam',
+                        ? (ctx2.isEn
+                            ? '⭐ ${durH}h ${durM}m — Enough Sleep!'
+                            : '⭐ ${durH}j ${durM}m — Tidur Cukup!')
+                        : (ctx2.isEn
+                            ? '⚠️ ${durH}h ${durM}m — Less than 7 hours'
+                            : '⚠️ ${durH}j ${durM}m — Kurang dari 7 jam'),
                     style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 13,
@@ -456,8 +516,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     if (mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: Text(
-                              '✅ Tidur ${durH}j ${durM}m berhasil dicatat!'),
+                          content: Text(trPair(
+                              '✅ Tidur ${durH}j ${durM}m berhasil dicatat!',
+                              '✅ Sleep ${durH}h ${durM}m logged!')),
                           backgroundColor: const Color(0xFF10B981),
                           behavior: SnackBarBehavior.floating,
                           shape: RoundedRectangleBorder(
@@ -466,7 +527,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       );
                     }
                   },
-                  child: const Text('Simpan Jam Tidur',
+                  child: const TrText('Simpan Jam Tidur',
+                      enText: 'Save Sleep Time',
                       style: TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
@@ -515,7 +577,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       return byDate[key] ?? 0.0;
     });
 
-    const weekDays = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+    final weekDays = context.isEn
+        ? const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+        : const ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
     final maxVal = math.max(weeklyData.reduce(math.max), 1.0);
     final todayIndex = today.weekday - 1; // Sen=0 ... Min=6
 
@@ -544,7 +608,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Theme.of(context).scaffoldBackgroundColor
                   ], begin: Alignment.topCenter, end: Alignment.bottomCenter),
                 ),
-                padding: const EdgeInsets.fromLTRB(20, 55, 20, 24),
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  MediaQuery.paddingOf(context).top + 16,
+                  20,
+                  24,
+                ),
                 child: Column(
                   children: [
                     Row(
@@ -698,17 +767,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 runSpacing: 4,
                                 children: [
                                   _BadgeChip(
-                                      label: '🥗 Diet Aktif',
+                                      label: context.trPair(
+                                          '🥗 Diet Aktif', '🥗 Active Diet'),
                                       color: Theme.of(context)
                                               .extension<AppThemeExtension>()
                                               ?.success ??
                                           AppColors.success),
-                                  _BadgeChip(
-                                      label: '🎯 Konsisten 7 Hari',
-                                      color: Theme.of(context)
-                                              .extension<AppThemeExtension>()
-                                              ?.warning ??
-                                          AppColors.warning),
+                                  GestureDetector(
+                                    onTap: () => HealthShowcaseShareModal.show(
+                                        context, provider),
+                                    child: _BadgeChip(
+                                      label: provider.healthStreak.isFlameLit
+                                          ? context.trPair(
+                                              '🔥 Streak ${provider.healthStreak.currentStreak} Hari',
+                                              '🔥 ${provider.healthStreak.currentStreak}-Day Streak')
+                                          : provider.healthStreak.currentStreak >
+                                                  0
+                                              ? context.trPair(
+                                                  '🔥 ${provider.healthStreak.currentStreak}/7 Hari Streak',
+                                                  '🔥 ${provider.healthStreak.currentStreak}/7 Streak')
+                                              : context.trPair(
+                                                  '🔥 Mulai Streak',
+                                                  '🔥 Start Streak'),
+                                      color: Color(provider
+                                          .healthStreak.currentTier.primaryHex),
+                                    ),
+                                  ),
                                 ],
                               ),
                             ],
@@ -740,7 +824,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 ],
                               ),
                               child: Image.asset(
-                                'assets/images/logo_brin.png',
+                                'assets/images/logo_brin.webp',
                                 fit: BoxFit.contain,
                               ),
                             ),
@@ -799,57 +883,61 @@ class _ProfileScreenState extends State<ProfileScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               sliver: SliverList(
                   delegate: SliverChildListDelegate([
+                StreakOverviewCard(
+                  streak: provider.healthStreak,
+                  onShowcasePressed: () =>
+                      HealthShowcaseShareModal.show(context, provider),
+                ),
+                const SizedBox(height: 18),
                 // Body stats (Compact, balanced 2x2 grid)
                 Row(children: [
                   _BodyStatCard(
-                    label: 'Tinggi',
+                    label: context.trPair('Tinggi', 'Height'),
                     value: '$heightCm',
                     unit: 'cm',
                     emoji: '📏',
                     icon: Icons.straighten_rounded,
-                    color: const Color(0xFF6366F1), // Indigo
+                    color: AppColors.primary,
                     onTap: _showEditProfile,
                   ),
                   const SizedBox(width: 10),
                   _BodyStatCard(
-                    label: 'Berat',
+                    label: context.trPair('Berat', 'Weight'),
                     value: '$weight',
                     unit: 'kg',
                     emoji: '⚖️',
                     icon: Icons.monitor_weight_outlined,
-                    color: const Color(0xFF0284C7), // Sky Blue
+                    color: AppColors.primary,
                     onTap: _showEditProfile,
                   ),
                 ]),
                 const SizedBox(height: 10),
                 Row(children: [
                   _BodyStatCard(
-                    label: 'Usia',
+                    label: context.trPair('Usia', 'Age'),
                     value: '$age',
-                    unit: 'thn',
+                    unit: context.trPair('thn', 'yrs'),
                     emoji: '🎂',
                     icon: Icons.cake_outlined,
-                    color: const Color(0xFFD97706), // Amber
+                    color: AppColors.warning,
                     onTap: _showEditProfile,
                   ),
                   const SizedBox(width: 10),
                   _BodyStatCard(
-                    label: 'Gender',
-                    value: gender,
+                    label: context.trPair('Gender', 'Gender'),
+                    value: context.tr(gender),
                     unit: '',
                     emoji: gender == 'Pria' ? '👨' : '👩',
                     icon: gender == 'Pria'
                         ? Icons.male_rounded
                         : Icons.female_rounded,
-                    color: gender == 'Pria'
-                        ? const Color(0xFF3B82F6)
-                        : const Color(0xFFEC4899),
+                    color: AppColors.primary,
                     onTap: _showEditProfile,
                   ),
                 ]),
                 const SizedBox(height: 20),
                 // BMI
-                const _SectionTitle('Indeks Massa Tubuh'),
+                _SectionTitle(context.trPair('Indeks Massa Tubuh', 'Body Mass Index')),
                 Container(
                   decoration: BoxDecoration(
                       gradient: LinearGradient(
@@ -956,15 +1044,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   shape: BoxShape.circle),
                             ),
                             const SizedBox(width: 8),
-                            Text(
-                                bmi < 18.5
-                                    ? 'Underweight'
-                                    : bmi < 25
-                                        ? 'Normal'
-                                        : bmi < 30
-                                            ? 'Overweight'
-                                            : 'Obese',
-                                style: TextStyle(
+                            Flexible(
+                              child: Text(
+                                  bmi < 18.5
+                                      ? 'Underweight'
+                                      : bmi < 25
+                                          ? 'Normal'
+                                          : bmi < 30
+                                              ? 'Overweight'
+                                              : 'Obese',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
                                     fontSize: 21,
                                     fontWeight: FontWeight.w700,
                                     color: bmi < 18.5
@@ -988,10 +1079,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                                     .colorScheme
                                                     .secondary,
                                     fontFamily: 'Poppins')),
+                            ),
                           ]),
                           const SizedBox(height: 10),
                           _BmiRange(
-                              label: 'Kurang',
+                              label: context.trPair('Kurang', 'Underweight'),
                               range: '< 18.5',
                               color: Theme.of(context)
                                       .extension<AppThemeExtension>()
@@ -1005,7 +1097,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       ?.success ??
                                   AppColors.success),
                           _BmiRange(
-                              label: 'Lebih',
+                              label: context.trPair('Lebih', 'Overweight'),
                               range: '25 – 29.9',
                               color: Theme.of(context)
                                       .extension<AppThemeExtension>()
@@ -1028,12 +1120,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 const SizedBox(height: 20),
 
                 // Sleep Logger Card
-                const _SectionTitle('Catat Jam Tidur'),
+                _SectionTitle(context.trPair('Catat Jam Tidur', 'Sleep Log')),
                 _SleepLogCard(onLog: _showSleepLogger),
                 const SizedBox(height: 20),
 
                 // Weekly chart
-                const _SectionTitle('Kalori Mingguan'),
+                _SectionTitle(context.trPair('Kalori Mingguan', 'Weekly Calories')),
                 Container(
                   decoration: BoxDecoration(
                       color: Theme.of(context).colorScheme.surface,
@@ -1060,7 +1152,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            'Avg ${(weeklyData.reduce((a, b) => a + b) / 7).round()} kkal/hari',
+                            context.trPair(
+                                'Avg ${(weeklyData.reduce((a, b) => a + b) / 7).round()} kkal/hari',
+                                'Avg ${(weeklyData.reduce((a, b) => a + b) / 7).round()} kcal/day'),
                             style: TextStyle(
                               fontSize: 12,
                               color:
@@ -1080,7 +1174,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               ),
                             ),
                             const SizedBox(width: 5),
-                            Text('Hari ini',
+                            Text(context.trPair('Hari ini', 'Today'),
                                 style: TextStyle(
                                     fontSize: 11,
                                     color:
@@ -1092,165 +1186,188 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       const SizedBox(height: 16),
                       SizedBox(
                         height: 200,
-                        child: BarChart(
-                          BarChartData(
-                            alignment: BarChartAlignment.spaceAround,
-                            maxY: math.max(maxVal, 1.0) * 1.35,
-                            minY: 0,
-                            barGroups: List.generate(7, (i) {
-                              final val = weeklyData[i];
-                              final isToday = i == todayIndex;
-                              final isDark = Theme.of(context).brightness ==
-                                  Brightness.dark;
-                              return BarChartGroupData(
-                                x: i,
-                                barRods: [
-                                  BarChartRodData(
-                                    toY: val,
-                                    gradient: LinearGradient(
-                                      colors: isToday
-                                          ? AppColors.gradientPrimary
-                                          : isDark
-                                              ? [
-                                                  const Color(0xFF334155),
-                                                  const Color(0xFF475569)
-                                                ]
-                                              : [
-                                                  const Color(0xFFCBD5E1),
-                                                  const Color(0xFFE2E8F0)
-                                                ],
-                                      begin: Alignment.bottomCenter,
-                                      end: Alignment.topCenter,
-                                    ),
-                                    width: 22,
-                                    borderRadius: const BorderRadius.vertical(
-                                      top: Radius.circular(7),
-                                      bottom: Radius.circular(3),
-                                    ),
-                                    backDrawRodData: BackgroundBarChartRodData(
-                                      show: true,
-                                      toY: math.max(maxVal, 1.0) * 1.35,
-                                      color: Theme.of(context)
-                                          .dividerColor
-                                          .withValues(alpha: 0.06),
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            final safeMax = math.max(maxVal, 100.0);
+                            final chartMax = safeMax * 1.3;
+                            final yInterval = math.max(
+                                (chartMax / 3).ceilToDouble(), 50.0);
+                            final rodWidth =
+                                ((constraints.maxWidth - 46) / 14)
+                                    .clamp(12.0, 22.0);
+                            return BarChart(
+                              BarChartData(
+                                alignment: BarChartAlignment.spaceAround,
+                                maxY: chartMax,
+                                minY: 0,
+                                barGroups: List.generate(7, (i) {
+                                  final val = weeklyData[i];
+                                  final isToday = i == todayIndex;
+                                  final isDark = Theme.of(context).brightness ==
+                                      Brightness.dark;
+                                  return BarChartGroupData(
+                                    x: i,
+                                    barRods: [
+                                      BarChartRodData(
+                                        toY: val,
+                                        gradient: LinearGradient(
+                                          colors: isToday
+                                              ? AppColors.gradientPrimary
+                                              : isDark
+                                                  ? [
+                                                      const Color(0xFF334155),
+                                                      const Color(0xFF475569)
+                                                    ]
+                                                  : [
+                                                      const Color(0xFFCBD5E1),
+                                                      const Color(0xFFE2E8F0)
+                                                    ],
+                                          begin: Alignment.bottomCenter,
+                                          end: Alignment.topCenter,
+                                        ),
+                                        width: rodWidth,
+                                        borderRadius:
+                                            const BorderRadius.vertical(
+                                          top: Radius.circular(7),
+                                          bottom: Radius.circular(3),
+                                        ),
+                                        backDrawRodData:
+                                            BackgroundBarChartRodData(
+                                          show: true,
+                                          toY: chartMax,
+                                          color: Theme.of(context)
+                                              .dividerColor
+                                              .withValues(alpha: 0.06),
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                }),
+                                titlesData: FlTitlesData(
+                                  show: true,
+                                  bottomTitles: AxisTitles(
+                                    sideTitles: SideTitles(
+                                      showTitles: true,
+                                      reservedSize: 30,
+                                      interval: 1,
+                                      getTitlesWidget: (value, meta) {
+                                        if ((value - value.roundToDouble())
+                                                .abs() >
+                                            0.01) {
+                                          return const SizedBox.shrink();
+                                        }
+                                        final i = value.round();
+                                        if (i < 0 || i >= weekDays.length) {
+                                          return const SizedBox.shrink();
+                                        }
+                                        final isToday = i == todayIndex;
+                                        return Padding(
+                                          padding:
+                                              const EdgeInsets.only(top: 6),
+                                          child: Text(
+                                            weekDays[i],
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: isToday
+                                                  ? FontWeight.w700
+                                                  : FontWeight.w500,
+                                              color: isToday
+                                                  ? Theme.of(context)
+                                                      .colorScheme
+                                                      .primary
+                                                  : Theme.of(context)
+                                                      .textTheme
+                                                      .labelSmall
+                                                      ?.color,
+                                            ),
+                                          ),
+                                        );
+                                      },
                                     ),
                                   ),
-                                ],
-                              );
-                            }),
-                            titlesData: FlTitlesData(
-                              show: true,
-                              bottomTitles: AxisTitles(
-                                sideTitles: SideTitles(
-                                  showTitles: true,
-                                  reservedSize: 30,
-                                  getTitlesWidget: (value, meta) {
-                                    final i = value.toInt();
-                                    if (i < 0 || i >= weekDays.length) {
-                                      return const SizedBox();
-                                    }
-                                    final isToday = i == todayIndex;
-                                    return Padding(
-                                      padding: const EdgeInsets.only(top: 6),
-                                      child: Text(
-                                        weekDays[i],
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: isToday
-                                              ? FontWeight.w700
-                                              : FontWeight.w500,
-                                          color: isToday
-                                              ? Theme.of(context)
-                                                  .colorScheme
-                                                  .primary
-                                              : Theme.of(context)
-                                                  .textTheme
-                                                  .labelSmall
-                                                  ?.color,
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ),
-                              leftTitles: AxisTitles(
-                                sideTitles: SideTitles(
-                                  showTitles: true,
-                                  reservedSize: 38,
-                                  interval: math.max(
-                                      (maxVal / 3).roundToDouble(), 1.0),
-                                  getTitlesWidget: (value, meta) {
-                                    if (value == 0) return const SizedBox();
-                                    return Align(
-                                      alignment: Alignment.centerRight,
-                                      child: Padding(
-                                        padding:
-                                            const EdgeInsets.only(right: 6),
-                                        child: Text(
-                                          value >= 1000
-                                              ? '${(value / 1000).toStringAsFixed(1)}k'
-                                              : value.round().toString(),
-                                          style: TextStyle(
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w500,
-                                            color: Theme.of(context)
-                                                .textTheme
-                                                .labelSmall
-                                                ?.color,
+                                  leftTitles: AxisTitles(
+                                    sideTitles: SideTitles(
+                                      showTitles: true,
+                                      reservedSize: 40,
+                                      interval: yInterval,
+                                      getTitlesWidget: (value, meta) {
+                                        if (value <= 0 ||
+                                            value >= meta.max * 0.94) {
+                                          return const SizedBox.shrink();
+                                        }
+                                        return Align(
+                                          alignment: Alignment.centerRight,
+                                          child: Padding(
+                                            padding: const EdgeInsets.only(
+                                                right: 6),
+                                            child: Text(
+                                              value >= 1000
+                                                  ? '${(value / 1000).toStringAsFixed(1)}k'
+                                                  : value.round().toString(),
+                                              style: TextStyle(
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.w500,
+                                                color: Theme.of(context)
+                                                    .textTheme
+                                                    .labelSmall
+                                                    ?.color,
+                                              ),
+                                            ),
                                           ),
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                  topTitles: const AxisTitles(
+                                    sideTitles: SideTitles(showTitles: false),
+                                  ),
+                                  rightTitles: const AxisTitles(
+                                    sideTitles: SideTitles(showTitles: false),
+                                  ),
+                                ),
+                                gridData: FlGridData(
+                                  show: true,
+                                  drawVerticalLine: false,
+                                  horizontalInterval: yInterval,
+                                  getDrawingHorizontalLine: (value) => FlLine(
+                                    color: Theme.of(context)
+                                        .dividerColor
+                                        .withValues(alpha: 0.12),
+                                    strokeWidth: 1,
+                                    dashArray: [4, 4],
+                                  ),
+                                ),
+                                borderData: FlBorderData(show: false),
+                                barTouchData: BarTouchData(
+                                  enabled: true,
+                                  touchTooltipData: BarTouchTooltipData(
+                                    fitInsideHorizontally: true,
+                                    fitInsideVertically: true,
+                                    getTooltipColor: (_) =>
+                                        Theme.of(context).colorScheme.primary,
+                                    tooltipRoundedRadius: 8,
+                                    tooltipPadding: const EdgeInsets.symmetric(
+                                        horizontal: 10, vertical: 6),
+                                    getTooltipItem:
+                                        (group, groupIndex, rod, rodIndex) {
+                                      return BarTooltipItem(
+                                        '${rod.toY.round()}\n${trPair('kkal', 'kcal')}',
+                                        const TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 12,
+                                          fontFamily: 'Poppins',
+                                          height: 1.4,
                                         ),
-                                      ),
-                                    );
-                                  },
+                                      );
+                                    },
+                                  ),
                                 ),
                               ),
-                              topTitles: const AxisTitles(
-                                sideTitles: SideTitles(showTitles: false),
-                              ),
-                              rightTitles: const AxisTitles(
-                                sideTitles: SideTitles(showTitles: false),
-                              ),
-                            ),
-                            gridData: FlGridData(
-                              show: true,
-                              drawVerticalLine: false,
-                              horizontalInterval:
-                                  math.max((maxVal / 3).roundToDouble(), 1.0),
-                              getDrawingHorizontalLine: (value) => FlLine(
-                                color: Theme.of(context)
-                                    .dividerColor
-                                    .withValues(alpha: 0.12),
-                                strokeWidth: 1,
-                                dashArray: [4, 4],
-                              ),
-                            ),
-                            borderData: FlBorderData(show: false),
-                            barTouchData: BarTouchData(
-                              enabled: true,
-                              touchTooltipData: BarTouchTooltipData(
-                                getTooltipColor: (_) =>
-                                    Theme.of(context).colorScheme.primary,
-                                tooltipRoundedRadius: 8,
-                                tooltipPadding: const EdgeInsets.symmetric(
-                                    horizontal: 10, vertical: 6),
-                                getTooltipItem:
-                                    (group, groupIndex, rod, rodIndex) {
-                                  return BarTooltipItem(
-                                    '${rod.toY.round()}\nkkal',
-                                    const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 12,
-                                      fontFamily: 'Poppins',
-                                      height: 1.4,
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                          ),
-                          duration: const Duration(milliseconds: 600),
-                          curve: Curves.easeInOutCubic,
+                              duration: const Duration(milliseconds: 600),
+                              curve: Curves.easeInOutCubic,
+                            );
+                          },
                         ),
                       ),
                     ],
@@ -1258,10 +1375,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 const SizedBox(height: 20),
                 // Goals
-                const _SectionTitle('Target Kesehatan'),
+                _SectionTitle(context.trPair('Target Kesehatan', 'Health Goals')),
                 _GoalItem(
-                    label: 'Berat Badan Ideal',
-                    sublabel: 'Target ${idealWeight.round()} kg',
+                    label: context.trPair('Berat Badan Ideal', 'Ideal Body Weight'),
+                    sublabel: context.trPair('Target ${idealWeight.round()} kg', 'Target ${idealWeight.round()} kg'),
                     emoji: '⚖️',
                     value: '${idealWeight.round()} kg',
                     progress: weightProgress,
@@ -1282,14 +1399,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         builder: (_) => AlertDialog(
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12)),
-                          title: const Text('Target Langkah Harian',
+                          title: const TrText('Target Langkah Harian',
+                              enText: 'Daily Step Goal',
                               style: TextStyle(
                                   fontFamily: 'Poppins',
                                   fontWeight: FontWeight.w700)),
                           content: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Text('Masukkan target langkah per hari:',
+                              const TrText('Masukkan target langkah per hari:',
+                                  enText: 'Enter daily step target:',
                                   style: TextStyle(
                                       fontFamily: 'Poppins', fontSize: 13)),
                               const SizedBox(height: 12),
@@ -1300,8 +1419,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 decoration: InputDecoration(
                                   border: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(12)),
-                                  hintText: 'Contoh: 10000',
-                                  suffixText: 'langkah',
+                                  hintText: trPair('Contoh: 10000', 'Example: 10000'),
+                                  suffixText: trPair('langkah', 'steps'),
                                 ),
                                 style: const TextStyle(fontFamily: 'Poppins'),
                               ),
@@ -1326,14 +1445,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           actions: [
                             TextButton(
                               onPressed: () => Navigator.pop(ctx),
-                              child: const Text('Batal'),
+                              child: const TrText('Batal'),
                             ),
                             FilledButton(
                               onPressed: () {
                                 final v = int.tryParse(ctrl.text);
                                 if (v != null) Navigator.pop(ctx, v);
                               },
-                              child: const Text('Simpan'),
+                              child: const TrText('Simpan'),
                             ),
                           ],
                         ),
@@ -1345,8 +1464,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       }
                     },
                     child: _GoalItem(
-                        label: 'Langkah Harian',
-                        sublabel: 'Target $stepGoal langkah • Ketuk untuk ubah',
+                        label: ctx.trPair('Langkah Harian', 'Daily Steps'),
+                        sublabel: ctx.trPair(
+                            'Target $stepGoal langkah • Ketuk untuk ubah',
+                            'Target $stepGoal steps • Tap to change'),
                         emoji: '👟',
                         value: '$stepsDone / $stepGoal',
                         progress: stepPct,
@@ -1371,14 +1492,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         builder: (_) => AlertDialog(
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12)),
-                          title: const Text('Target Konsumsi Air',
+                          title: const TrText('Target Konsumsi Air',
+                              enText: 'Daily Water Target',
                               style: TextStyle(
                                   fontFamily: 'Poppins',
                                   fontWeight: FontWeight.w700)),
                           content: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Text('Masukkan target gelas air per hari:',
+                              const TrText('Masukkan target gelas air per hari:',
+                                  enText: 'Enter daily water glass target:',
                                   style: TextStyle(
                                       fontFamily: 'Poppins', fontSize: 13)),
                               const SizedBox(height: 12),
@@ -1389,8 +1512,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 decoration: InputDecoration(
                                   border: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(12)),
-                                  hintText: 'Contoh: 8',
-                                  suffixText: 'gelas',
+                                  hintText: trPair('Contoh: 8', 'Example: 8'),
+                                  suffixText: trPair('gelas', 'glasses'),
                                 ),
                                 style: const TextStyle(fontFamily: 'Poppins'),
                               ),
@@ -1400,7 +1523,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 children: [6, 8, 10, 12]
                                     .map(
                                       (v) => ActionChip(
-                                        label: Text('$v gelas',
+                                        label: Text(
+                                            trPair('$v gelas', '$v glasses'),
                                             style: const TextStyle(
                                                 fontFamily: 'Poppins',
                                                 fontSize: 12)),
@@ -1414,14 +1538,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           actions: [
                             TextButton(
                               onPressed: () => Navigator.pop(ctx),
-                              child: const Text('Batal'),
+                              child: const TrText('Batal'),
                             ),
                             FilledButton(
                               onPressed: () {
                                 final v = int.tryParse(ctrl.text);
                                 if (v != null) Navigator.pop(ctx, v);
                               },
-                              child: const Text('Simpan'),
+                              child: const TrText('Simpan'),
                             ),
                           ],
                         ),
@@ -1433,10 +1557,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       }
                     },
                     child: _GoalItem(
-                        label: 'Konsumsi Air',
-                        sublabel: 'Target $waterGoal gelas • Ketuk untuk ubah',
+                        label: ctx.trPair('Konsumsi Air', 'Water Intake'),
+                        sublabel: ctx.trPair(
+                            'Target $waterGoal gelas • Ketuk untuk ubah',
+                            'Target $waterGoal glasses • Tap to change'),
                         emoji: '💧',
-                        value: '$waterDone / $waterGoal gelas',
+                        value: ctx.trPair(
+                            '$waterDone / $waterGoal gelas',
+                            '$waterDone / $waterGoal glasses'),
                         progress: waterPct,
                         color: Theme.of(ctx)
                                 .extension<AppThemeExtension>()
@@ -1447,78 +1575,96 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 const SizedBox(height: 20),
 
                 // Settings
-                const _SectionTitle('Pengaturan'),
+                _SectionTitle(context.tr('Pengaturan')),
+                const LanguageRadioCard(),
+                const SizedBox(height: 8),
                 _SettingSwitch(
                     icon: '🔔',
-                    label: 'Notifikasi Harian',
+                    label: context.tr('Notifikasi Harian'),
                     value: _notif,
-                    onChanged: (v) => setState(() => _notif = v)),
+                    onChanged: _toggleNotif),
                 const SizedBox(height: 8),
                 _SettingSwitch(
                     icon: '🌙',
-                    label: 'Mode Gelap',
+                    label: context.tr('Mode Gelap'),
                     value: context.watch<ThemeProvider>().isDarkMode,
                     onChanged: (v) =>
                         context.read<ThemeProvider>().toggleTheme(v)),
                 const SizedBox(height: 8),
                 _SettingAction(
-                  icon: 'IF',
-                  label: 'Mode Puasa',
+                  icon: '⚡',
+                  label: context.tr('Proteksi Langkah & Baterai'),
+                  valueText: context.tr('Anti-Kill OS'),
+                  onTap: () => BatteryOptimizationService.showOptimizationDialog(context),
+                ),
+                const SizedBox(height: 8),
+                _SettingAction(
+                  icon: '🌙',
+                  label: context.tr('Mode Puasa'),
                   valueText: _fastingModeLabel(
-                      context.watch<ActivityProvider>().fastingMode),
-                  onTap: () {
-                    showModalBottomSheet(
-                      context: context,
-                      useSafeArea: true,
-                      showDragHandle: true,
-                      builder: (_) => _FastingModeSheet(
-                        provider: context.read<ActivityProvider>(),
-                        current: context.read<ActivityProvider>().fastingMode,
-                        onPick: (m) =>
-                            context.read<ActivityProvider>().setFastingMode(m),
-                      ),
-                    );
-                  },
+                    context.watch<ActivityProvider>(),
+                    isEn: context.isEn,
+                  ),
+                  onTap: () => showFastingModeSheet(context),
                 ),
                 const SizedBox(height: 8),
                 _SettingAction(
                   icon: '🧠',
-                  label: 'Tipe Kepribadian (MBTI)',
-                  valueText: context.watch<ActivityProvider>().mbti ?? 'Belum Tes',
+                  label: context.tr('Tipe Kepribadian (MBTI)'),
+                  valueText: context.watch<ActivityProvider>().mbti ?? context.tr('Belum Tes'),
                   onTap: () => Navigator.pushNamed(context, '/tes-mbti'),
                 ),
                 if (context.watch<ActivityProvider>().gender == 'Wanita') ...[
                   const SizedBox(height: 8),
                   _SettingAction(
                     icon: '🌸',
-                    label: 'Kalender Kehamilan & Menstruasi',
+                    label: context.tr('Kalender Kehamilan & Menstruasi'),
                     valueText: context.watch<ActivityProvider>().isPregnancyConfigured
-                        ? 'Aktif'
-                        : 'Atur',
+                        ? context.tr('Aktif')
+                        : context.tr('Atur'),
                     onTap: () => Navigator.pushNamed(context, '/pregnancy-calendar'),
                   ),
                 ],
                 const SizedBox(height: 8),
                 _SettingAction(
                   icon: '📈',
-                  label: 'Tren & Trajektori Kesehatan',
-                  valueText: 'Buka',
+                  label: context.tr('Tren & Trajektori Kesehatan'),
+                  valueText: context.tr('Buka'),
                   onTap: () => Navigator.pushNamed(context, '/health-trends'),
                 ),
                 const SizedBox(height: 8),
                 _SettingAction(
+                  icon: '💡',
+                  label: context.tr('Panduan Pengguna & Fitur'),
+                  valueText: context.tr('Buka'),
+                  onTap: () {
+                    final ap = context.read<ActivityProvider>();
+                    PanduanPenggunaSheet.tampilkan(
+                      context,
+                      onAddWaterQuick: () => ap.addWater(),
+                      onOpenFoodScan: () =>
+                          Navigator.pushNamed(context, '/food-scan'),
+                      onOpenManualFood: () =>
+                          Navigator.pushNamed(context, '/input-manual-makanan'),
+                      onOpenAiChat: () =>
+                          Navigator.pushNamed(context, '/ai-chat'),
+                    );
+                  },
+                ),
+                const SizedBox(height: 8),
+                _SettingAction(
                   icon: 'ℹ️',
-                  label: 'About',
-                  valueText: 'Paten & Tim',
+                  label: context.tr('About'),
+                  valueText: context.tr('Paten & Tim'),
                   onTap: () => Navigator.pushNamed(context, '/about'),
                 ),
                 const SizedBox(height: 20),
                 GestureDetector(
                   onTap: () async {
+                    final nav = Navigator.of(context);
                     await AuthService().signOut();
-                    if (mounted) {
-                      Navigator.pushReplacementNamed(context, '/auth');
-                    }
+                    if (!mounted) return;
+                    nav.pushNamedAndRemoveUntil('/auth', (_) => false);
                   },
                   child: Container(
                     height: 52,
@@ -1543,7 +1689,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             size: 18,
                             color: Theme.of(context).colorScheme.error),
                         const SizedBox(width: 8),
-                        Text('Keluar',
+                        Text(context.tr('Keluar'),
                             style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
@@ -1730,11 +1876,17 @@ class _BmiRange extends StatelessWidget {
               height: 8,
               decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
           const SizedBox(width: 6),
-          Text(label,
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                   fontSize: 13,
-                  color: Theme.of(context).textTheme.bodySmall?.color)),
-          const Spacer(),
+                  color: Theme.of(context).textTheme.bodySmall?.color),
+            ),
+          ),
+          const SizedBox(width: 6),
           Text(range,
               style: TextStyle(
                   fontSize: 12,
@@ -1927,15 +2079,20 @@ class _SettingSwitch extends StatelessWidget {
   }
 }
 
-String _fastingModeLabel(String mode) {
-  switch (mode) {
-    case 'ramadan':
-      return 'Ramadan (reminder malam)';
-    case 'if':
-      return 'Intermittent fasting';
-    default:
-      return 'Nonaktif';
+String _fastingModeLabel(ActivityProvider provider, {bool isEn = false}) {
+  final info = provider.fastingInfo;
+  if (info.isNone) {
+    return isEn ? 'Off' : 'Nonaktif';
   }
+  final name = isEn ? info.nameEn : info.nameId;
+  if (info.isIntermittent) return name;
+  final cat = info.isWajib
+      ? (isEn ? 'Wajib' : 'Wajib')
+      : (isEn ? 'Sunnah' : 'Sunnah');
+  if (info.hasDayTarget && provider.fastingTargetDays > 0) {
+    return '$name ($cat • ${provider.fastingCompletedCount}/${provider.fastingTargetDays} hr)';
+  }
+  return '$name ($cat)';
 }
 
 class _SettingAction extends StatelessWidget {
@@ -2008,127 +2165,6 @@ class _SettingAction extends StatelessWidget {
           ),
           Icon(Icons.chevron_right_rounded, color: Theme.of(context).hintColor),
         ]),
-      ),
-    );
-  }
-}
-
-class _FastingModeSheet extends StatelessWidget {
-  final ActivityProvider provider;
-  final String current;
-  final void Function(String mode) onPick;
-
-  const _FastingModeSheet(
-      {required this.provider, required this.current, required this.onPick});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    Widget tile(String mode, String title, String subtitle) {
-      final selected = current == mode;
-      return ListTile(
-        title: Text(title,
-            style: TextStyle(
-                fontWeight: FontWeight.w800,
-                color: theme.colorScheme.onSurface)),
-        subtitle: Text(subtitle),
-        trailing: selected
-            ? const Icon(Icons.check_circle, color: AppColors.success)
-            : null,
-        onTap: () {
-          onPick(mode);
-          Navigator.pop(context);
-        },
-      );
-    }
-
-    String fmtMin(int minute) {
-      final h = (minute ~/ 60).clamp(0, 23).toString().padLeft(2, '0');
-      final m = (minute % 60).clamp(0, 59).toString().padLeft(2, '0');
-      return '$h:$m';
-    }
-
-    Future<void> pickTime({
-      required int initialMinute,
-      required void Function(int newMinute) onSelected,
-    }) async {
-      final init = TimeOfDay(
-          hour: (initialMinute ~/ 60).clamp(0, 23),
-          minute: (initialMinute % 60).clamp(0, 59));
-      final picked = await showTimePicker(context: context, initialTime: init);
-      if (picked == null) return;
-      onSelected(picked.hour * 60 + picked.minute);
-    }
-
-    return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(height: 8),
-          tile('none', 'Nonaktif', 'Jadwal notifikasi normal.'),
-          tile('ramadan', 'Ramadan',
-              'Reminder minum setelah berbuka dan sahur.'),
-          if (current == 'ramadan') ...[
-            ListTile(
-              title: const Text('Mulai berbuka (iftar)'),
-              subtitle:
-                  Text('Saat ini: ${fmtMin(provider.ramadanIftarMinute)}'),
-              trailing: const Icon(Icons.schedule_rounded),
-              onTap: () => pickTime(
-                initialMinute: provider.ramadanIftarMinute,
-                onSelected: (m) => provider.setRamadanWindowMinutes(
-                    iftarMinute: m,
-                    suhoorEndMinute: provider.ramadanSuhoorEndMinute),
-              ),
-            ),
-            ListTile(
-              title: const Text('Selesai sahur (imsak)'),
-              subtitle:
-                  Text('Saat ini: ${fmtMin(provider.ramadanSuhoorEndMinute)}'),
-              trailing: const Icon(Icons.schedule_rounded),
-              onTap: () => pickTime(
-                initialMinute: provider.ramadanSuhoorEndMinute,
-                onSelected: (m) => provider.setRamadanWindowMinutes(
-                    iftarMinute: provider.ramadanIftarMinute,
-                    suhoorEndMinute: m),
-              ),
-            ),
-          ],
-          tile('if', 'Intermittent fasting',
-              'Puasa berbasis waktu (air tetap boleh).'),
-          if (current == 'if') ...[
-            ListTile(
-              title: const Text('Mulai jendela makan (IF)'),
-              subtitle: Text('Saat ini: ${fmtMin(provider.ifEatStartMinute)}'),
-              trailing: const Icon(Icons.schedule_rounded),
-              onTap: () => pickTime(
-                initialMinute: provider.ifEatStartMinute,
-                onSelected: (m) => provider.setIfWindowMinutes(
-                    startMinute: m, endMinute: provider.ifEatEndMinute),
-              ),
-            ),
-            ListTile(
-              title: const Text('Selesai jendela makan (IF)'),
-              subtitle: Text('Saat ini: ${fmtMin(provider.ifEatEndMinute)}'),
-              trailing: const Icon(Icons.schedule_rounded),
-              onTap: () => pickTime(
-                initialMinute: provider.ifEatEndMinute,
-                onSelected: (m) => provider.setIfWindowMinutes(
-                    startMinute: provider.ifEatStartMinute, endMinute: m),
-              ),
-            ),
-          ],
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-            child: Text(
-              'Jam ini dipakai untuk menentukan jendela makan/puasa, izin minum (Ramadan), notifikasi, dan konteks saran AI.',
-              style: TextStyle(fontSize: 12, color: theme.hintColor),
-              textAlign: TextAlign.center,
-            ),
-          ),
-          const SizedBox(height: 10),
-        ],
       ),
     );
   }
@@ -2212,7 +2248,9 @@ class _HealthScoreCard extends StatelessWidget {
                             color: color,
                             fontFamily: 'Poppins')),
                     const SizedBox(height: 6),
-                    Text('Skor gaya hidup harian (0-100)',
+                    Text(
+                        context.trPair('Skor gaya hidup harian (0-100)',
+                            'Daily lifestyle score (0-100)'),
                         style: TextStyle(
                             fontSize: 11,
                             color: theme.colorScheme.onSurface
@@ -2226,8 +2264,9 @@ class _HealthScoreCard extends StatelessWidget {
           // Breakdown
           _ScoreRow(
               icon: '',
-              label:
+              label: context.trPair(
                   'Paparan rokok: ${ap.smokingStatusLabel} (${smokingPoints >= 0 ? '+' : ''}$smokingPoints)',
+                  'Smoke exposure: ${ap.smokingStatusLabel} (${smokingPoints >= 0 ? '+' : ''}$smokingPoints)'),
               isGood: smokingStatus == ActivityProvider.smokingStatusNone),
           _ScoreRow(
               icon: ap.isSmoker ? '🚬' : '🚭',
@@ -2235,18 +2274,25 @@ class _HealthScoreCard extends StatelessWidget {
               isGood: !ap.isSmoker),
           _ScoreRow(
               icon: '👟',
-              label:
+              label: context.trPair(
                   'Langkah: ${ap.steps} / ${ap.stepTarget}',
+                  'Steps: ${ap.steps} / ${ap.stepTarget}'),
               isGood: ap.steps >= ap.stepTarget),
           _ScoreRow(
               icon: '💧',
-              label: 'Air: ${ap.waterGlasses} / ${ap.waterTarget} gelas',
+              label: context.trPair(
+                  'Air: ${ap.waterGlasses} / ${ap.waterTarget} gelas',
+                  'Water: ${ap.waterGlasses} / ${ap.waterTarget} glasses'),
               isGood: ap.waterGlasses >= ap.waterTarget),
           _ScoreRow(
               icon: '😴',
               label: ap.lastSleepRecord != null
-                  ? 'Tidur: ${ap.lastSleepRecord!.durationLabel}'
-                  : 'Tidur: Belum dicatat',
+                  ? context.trPair(
+                      'Tidur: ${ap.lastSleepRecord!.durationLabel}',
+                      'Sleep: ${ap.lastSleepRecord!.durationLabel}')
+                  : context.trPair(
+                      'Tidur: Belum dicatat',
+                      'Sleep: Not logged yet'),
               isGood: ap.lastSleepRecord?.isAdequate ?? false),
           const SizedBox(height: 16),
           _HealthAdvice(
@@ -2331,8 +2377,10 @@ class _HealthAdvice extends StatelessWidget {
             Icon(Icons.celebration_rounded, size: 24, color: Color(0xFF10B981)),
             SizedBox(width: 12),
             Expanded(
-              child: Text(
+              child: TrText(
                 'Luar biasa! Semua target kesehatan Anda terpenuhi hari ini. Pertahankan gaya hidup sehat Anda!',
+                enText:
+                    'Awesome! All of your health goals are met today. Keep up your healthy lifestyle!',
                 style: TextStyle(color: Color(0xFF10B981), fontWeight: FontWeight.bold, fontSize: 13),
               ),
             ),
@@ -2341,15 +2389,34 @@ class _HealthAdvice extends StatelessWidget {
       );
     }
 
+    final isEn = context.isEn;
     final advices = <String>[];
     final isSmoker = smokingStatus == ActivityProvider.smokingStatusActive;
     if (smokingStatus == ActivityProvider.smokingStatusPassive) {
-      advices.add('Paparan asap rokok dari lingkungan sebaiknya dikurangi karena tetap memengaruhi kualitas napas dan pemulihan tubuh.');
+      advices.add(isEn
+          ? 'Environmental smoke exposure should be reduced as it still affects breathing quality and body recovery.'
+          : 'Paparan asap rokok dari lingkungan sebaiknya dikurangi karena tetap memengaruhi kualitas napas dan pemulihan tubuh.');
     }
-    if (isSmoker) advices.add('• Batasi atau berhenti merokok untuk memperbaiki kualitas pernapasan.');
-    if (!stepsDone) advices.add('• Perbanyak jalan kaki atau aktivitas untuk mencapai target langkah harian.');
-    if (!waterDone) advices.add('• Minum lebih banyak air putih untuk memenuhi hidrasi agar tidak dehidrasi.');
-    if (!sleepDone) advices.add('• Usahakan tidur 7-8 jam agar tubuh memiliki waktu memulihkan diri.');
+    if (isSmoker) {
+      advices.add(isEn
+          ? '• Limit or quit smoking to improve breathing quality.'
+          : '• Batasi atau berhenti merokok untuk memperbaiki kualitas pernapasan.');
+    }
+    if (!stepsDone) {
+      advices.add(isEn
+          ? '• Walk more or stay active to reach your daily step goal.'
+          : '• Perbanyak jalan kaki atau aktivitas untuk mencapai target langkah harian.');
+    }
+    if (!waterDone) {
+      advices.add(isEn
+          ? '• Drink more water to stay hydrated and avoid dehydration.'
+          : '• Minum lebih banyak air putih untuk memenuhi hidrasi agar tidak dehidrasi.');
+    }
+    if (!sleepDone) {
+      advices.add(isEn
+          ? '• Aim for 7–8 hours of sleep so your body can recover properly.'
+          : '• Usahakan tidur 7-8 jam agar tubuh memiliki waktu memulihkan diri.');
+    }
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -2364,7 +2431,9 @@ class _HealthAdvice extends StatelessWidget {
             children: [
               Icon(Icons.lightbulb_outline_rounded, size: 18, color: Color(0xFFF59E0B)),
               SizedBox(width: 8),
-              Text('Saran untuk Anda:', style: TextStyle(color: Color(0xFFF59E0B), fontWeight: FontWeight.bold, fontSize: 13)),
+              TrText('Saran untuk Anda:',
+                  enText: 'Tips for You:',
+                  style: TextStyle(color: Color(0xFFF59E0B), fontWeight: FontWeight.bold, fontSize: 13)),
             ],
           ),
           const SizedBox(height: 8),
@@ -2448,7 +2517,9 @@ class _SleepLogCard extends StatelessWidget {
                             : const Color(0xFFF59E0B)),
                   ),
                   child: Text(
-                    last.isAdequate ? 'Cukup ✓' : 'Kurang',
+                    last.isAdequate
+                        ? context.trPair('Cukup ✓', 'Enough ✓')
+                        : context.trPair('Kurang', 'Short'),
                     style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
@@ -2464,7 +2535,8 @@ class _SleepLogCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Text(
-                '😴 Belum ada catatan tidur hari ini.',
+                context.trPair('😴 Belum ada catatan tidur hari ini.',
+                    '😴 No sleep log recorded today.'),
                 style: TextStyle(
                     fontSize: 13,
                     color:
@@ -2476,8 +2548,9 @@ class _SleepLogCard extends StatelessWidget {
             child: OutlinedButton.icon(
               onPressed: onLog,
               icon: const Icon(Icons.bedtime_rounded, size: 18),
-              label: Text(
-                  last != null ? 'Perbarui Jam Tidur' : 'Catat Jam Tidur'),
+              label: Text(last != null
+                  ? context.trPair('Perbarui Jam Tidur', 'Update Sleep Time')
+                  : context.trPair('Catat Jam Tidur', 'Log Sleep Time')),
               style: OutlinedButton.styleFrom(
                 foregroundColor: theme.colorScheme.primary,
                 side: BorderSide(

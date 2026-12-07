@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:latlong2/latlong.dart';
+import '../l10n/app_l10n.dart';
 
 /// Destinasi pendakian / jalur alam terverifikasi
 class HikingDestination {
@@ -72,314 +73,476 @@ class SmartRouteService {
   SmartRouteService._();
 
   /// Database destinasi pendakian terverifikasi di Indonesia
-  static final List<HikingDestination> verifiedDestinations = [
+  static List<HikingDestination> get verifiedDestinations => [
     // ── Jabodetabek, Banten & Sekitarnya ──
-    const HikingDestination(
+    HikingDestination(
       id: 'sentul_trail',
       name: 'Sentul Hills & Curug Trail',
       region: 'Bogor, Jawa Barat',
       lat: -6.5921,
       lng: 106.9042,
       elevationM: 650,
-      difficulty: 'Mudah - Menengah',
-      terrain: 'Tanah Padat, Kebun Teh, & Batuan Kali',
-      description: 'Jalur trekking perbukitan asri dengan rute melintasi sawah, kebun serai, dan air terjun alami.',
+      difficulty: trPair('Mudah - Menengah', 'Easy - Moderate'),
+      terrain: trPair(
+        'Tanah Padat, Kebun Teh, & Batuan Kali',
+        'Packed Dirt, Tea Plantation & River Rocks',
+      ),
+      description: trPair(
+        'Jalur trekking perbukitan asri dengan rute melintasi sawah, kebun serai, dan air terjun alami.',
+        'Scenic hillside trekking trail passing rice fields, lemongrass farms, and natural waterfalls.',
+      ),
     ),
-    const HikingDestination(
+    HikingDestination(
       id: 'gn_pancar',
       name: 'Gunung Pancar Pine Forest',
       region: 'Babakan Madang, Bogor',
       lat: -6.5894,
       lng: 106.9082,
       elevationM: 800,
-      difficulty: 'Mudah',
-      terrain: 'Tanah Hutan Pinus & Tanjakan Ringan',
-      description: 'Trekking di bawah keteduhan hutan pinus dengan udara sejuk dan kontur bukit ramah pemula.',
+      difficulty: trPair('Mudah', 'Easy'),
+      terrain: trPair(
+        'Tanah Hutan Pinus & Tanjakan Ringan',
+        'Pine Forest Soil & Gentle Inclines',
+      ),
+      description: trPair(
+        'Trekking di bawah keteduhan hutan pinus dengan udara sejuk dan kontur bukit ramah pemula.',
+        'Trekking beneath shaded pine forests with cool air and beginner-friendly hill contours.',
+      ),
     ),
-    const HikingDestination(
+    HikingDestination(
       id: 'gn_munara',
       name: 'Situs Gunung Munara Rumpin',
       region: 'Rumpin, Bogor',
       lat: -6.4382,
       lng: 106.6331,
       elevationM: 360,
-      difficulty: 'Mudah',
-      terrain: 'Bebatuan Karang & Hutan Alami',
-      description: 'Bukit batu karst bersejarah dengan tanjakan singkat dan pemandangan luas Bogor barat.',
+      difficulty: trPair('Mudah', 'Easy'),
+      terrain: trPair(
+        'Bebatuan Karang & Hutan Alami',
+        'Karst Rocks & Natural Forest',
+      ),
+      description: trPair(
+        'Bukit batu karst bersejarah dengan tanjakan singkat dan pemandangan luas Bogor barat.',
+        'Historic karst rock hill featuring short climbs and panoramic views of West Bogor.',
+      ),
     ),
-    const HikingDestination(
+    HikingDestination(
       id: 'gn_salak',
       name: 'Gunung Salak via Cimelati / Sukamantri',
       region: 'Bogor - Sukabumi',
       lat: -6.7162,
       lng: 106.7341,
       elevationM: 2211,
-      difficulty: 'Menantang',
-      terrain: 'Hutan Hujan Tropis, Lumpur & Akar Pohon',
-      description: 'Jalur pendakian alami yang lebat dan lembap dengan vegetasi rapat khas Taman Nasional.',
+      difficulty: trPair('Menantang', 'Challenging'),
+      terrain: trPair(
+        'Hutan Hujan Tropis, Lumpur & Akar Pohon',
+        'Tropical Rainforest, Mud & Tree Roots',
+      ),
+      description: trPair(
+        'Jalur pendakian alami yang lebat dan lembap dengan vegetasi rapat khas Taman Nasional.',
+        'Dense, humid natural mountain trail with lush National Park rainforest vegetation.',
+      ),
     ),
-    const HikingDestination(
+    HikingDestination(
       id: 'gn_gede',
       name: 'Gunung Gede Pangrango via Cibodas',
       region: 'Cianjur, Jawa Barat',
       lat: -6.7824,
       lng: 106.9832,
       elevationM: 2958,
-      difficulty: 'Menantang',
-      terrain: 'Batu Berundak, Telaga Biru & Jalur Kawah',
-      description: 'Jalur legendaris cagar biosfer dengan pemandangan Telaga Biru, Air Terjun Cibeureum, hingga Alun-alun Surya Kencana.',
+      difficulty: trPair('Menantang', 'Challenging'),
+      terrain: trPair(
+        'Batu Berundak, Telaga Biru & Jalur Kawah',
+        'Stone Steps, Blue Lake & Crater Trail',
+      ),
+      description: trPair(
+        'Jalur legendaris cagar biosfer dengan pemandangan Telaga Biru, Air Terjun Cibeureum, hingga Alun-alun Surya Kencana.',
+        'Legendary biosphere reserve trail featuring Telaga Biru, Cibeureum Waterfall, and Surya Kencana Meadow.',
+      ),
     ),
-    const HikingDestination(
+    HikingDestination(
       id: 'gn_karang',
       name: 'Gunung Karang via Kaduengang',
       region: 'Pandeglang, Banten',
       lat: -6.2714,
       lng: 106.0521,
       elevationM: 1778,
-      difficulty: 'Menengah',
-      terrain: 'Tanah Lembap & Hutan Lumut',
-      description: 'Puncak tertinggi di Provinsi Banten dengan tanjakan terjal yang konstan dan suasana mistis alami.',
+      difficulty: trPair('Menengah', 'Moderate'),
+      terrain: trPair(
+        'Tanah Lembap & Hutan Lumut',
+        'Moist Soil & Mossy Forest',
+      ),
+      description: trPair(
+        'Puncak tertinggi di Provinsi Banten dengan tanjakan terjal yang konstan dan suasana mistis alami.',
+        'The highest peak in Banten Province with steady steep ascents and a serene misty forest atmosphere.',
+      ),
     ),
-    const HikingDestination(
+    HikingDestination(
       id: 'gn_pulosari',
       name: 'Gunung Pulosari',
       region: 'Pandeglang, Banten',
       lat: -6.3421,
       lng: 105.9782,
       elevationM: 1346,
-      difficulty: 'Menengah',
-      terrain: 'Bebatuan Karst & Kawah Belerang',
-      description: 'Jalur pendakian yang melewati kawah belerang aktif dan Curug Putri di kaki bukit.',
+      difficulty: trPair('Menengah', 'Moderate'),
+      terrain: trPair(
+        'Bebatuan Karst & Kawah Belerang',
+        'Karst Rocks & Sulfur Crater',
+      ),
+      description: trPair(
+        'Jalur pendakian yang melewati kawah belerang aktif dan Curug Putri di kaki bukit.',
+        'Hiking trail passing an active sulfur crater and Curug Putri waterfall at the foothills.',
+      ),
     ),
 
     // ── Jawa Barat ──
-    const HikingDestination(
+    HikingDestination(
       id: 'tahura_djuanda',
       name: 'Taman Hutan Raya Ir. H. Djuanda',
       region: 'Dago Atas, Bandung',
       lat: -6.8532,
       lng: 107.6321,
       elevationM: 1200,
-      difficulty: 'Mudah',
-      terrain: 'Paving Hutan, Jembatan Kayu & Tanah',
-      description: 'Trekking konservasi alam hutan kota Bandung melintasi Gua Jepang, Gua Belanda, hingga Tebing Keraton.',
+      difficulty: trPair('Mudah', 'Easy'),
+      terrain: trPair(
+        'Paving Hutan, Jembatan Kayu & Tanah',
+        'Forest Paving, Wooden Bridges & Dirt Path',
+      ),
+      description: trPair(
+        'Trekking konservasi alam hutan kota Bandung melintasi Gua Jepang, Gua Belanda, hingga Tebing Keraton.',
+        'Bandung urban forest conservation trek passing Japanese Cave, Dutch Cave, and Keraton Cliff.',
+      ),
     ),
-    const HikingDestination(
+    HikingDestination(
       id: 'gn_manglayang',
       name: 'Gunung Manglayang via Batu Kuda',
       region: 'Bandung Timur, Jawa Barat',
       lat: -6.8772,
       lng: 107.7451,
       elevationM: 1818,
-      difficulty: 'Menengah - Menantang',
-      terrain: 'Tanah Hutan Padat & Jalur Vertikal',
-      description: 'Favorit pelari trail bandung untuk latihan elevasi singkat dengan kemiringan tajam.',
+      difficulty: trPair('Menengah - Menantang', 'Moderate - Challenging'),
+      terrain: trPair(
+        'Tanah Hutan Padat & Jalur Vertikal',
+        'Packed Forest Soil & Steep Vertical Trail',
+      ),
+      description: trPair(
+        'Favorit pelari trail bandung untuk latihan elevasi singkat dengan kemiringan tajam.',
+        'Favorite among Bandung trail runners for short elevation workouts with steep gradients.',
+      ),
     ),
-    const HikingDestination(
+    HikingDestination(
       id: 'gn_burangrang',
       name: 'Gunung Burangrang via Komando',
       region: 'Lembang, Jawa Barat',
       lat: -6.7761,
       lng: 107.5562,
       elevationM: 2057,
-      difficulty: 'Menengah',
-      terrain: 'Hutan Pinus & Punggungan Tanah',
-      description: 'Sisa kaldera Gunung Sunda purba dengan vegetasi hijau rapat dan medan latihan fisik yang solid.',
+      difficulty: trPair('Menengah', 'Moderate'),
+      terrain: trPair(
+        'Hutan Pinus & Punggungan Tanah',
+        'Pine Forest & Dirt Ridges',
+      ),
+      description: trPair(
+        'Sisa kaldera Gunung Sunda purba dengan vegetasi hijau rapat dan medan latihan fisik yang solid.',
+        'Remnant of ancient Mount Sunda caldera with dense greenery and solid physical training terrain.',
+      ),
     ),
-    const HikingDestination(
+    HikingDestination(
       id: 'gn_papandayan',
       name: 'TWA Gunung Papandayan',
       region: 'Garut, Jawa Barat',
       lat: -7.3192,
       lng: 107.7314,
       elevationM: 2665,
-      difficulty: 'Mudah - Menengah',
-      terrain: 'Kawah Belerang, Hutan Mati & Tegal Alun',
-      description: 'Jalur wisata pendakian ramah pemula dengan lanskap Hutan Mati eksotis dan padang edelweiss terluas di Asia Tenggara.',
+      difficulty: trPair('Mudah - Menengah', 'Easy - Moderate'),
+      terrain: trPair(
+        'Kawah Belerang, Hutan Mati & Tegal Alun',
+        'Sulfur Crater, Dead Forest & Edelweiss Meadow',
+      ),
+      description: trPair(
+        'Jalur wisata pendakian ramah pemula dengan lanskap Hutan Mati eksotis dan padang edelweiss terluas di Asia Tenggara.',
+        'Beginner-friendly scenic hike with the iconic Dead Forest and one of Southeast Asia\'s largest edelweiss meadows.',
+      ),
     ),
-    const HikingDestination(
+    HikingDestination(
       id: 'gn_ciremai',
       name: 'Taman Nasional Gunung Ciremai via Palutungan',
       region: 'Kuningan, Jawa Barat',
       lat: -6.8921,
       lng: 108.4021,
       elevationM: 3078,
-      difficulty: 'Menantang',
-      terrain: 'Tanah Padat, Bebatuan Karang & Tanjakan Panjang',
-      description: 'Atap tertinggi Jawa Barat dengan kawah ganda megah dan pemandangan Samudera Hindia di kejauhan.',
+      difficulty: trPair('Menantang', 'Challenging'),
+      terrain: trPair(
+        'Tanah Padat, Bebatuan Karang & Tanjakan Panjang',
+        'Packed Dirt, Karst Rocks & Long Ascents',
+      ),
+      description: trPair(
+        'Atap tertinggi Jawa Barat dengan kawah ganda megah dan pemandangan Samudera Hindia di kejauhan.',
+        'Highest peak in West Java with a majestic twin crater and distant Indian Ocean views.',
+      ),
     ),
 
     // ── Jawa Tengah & DIY ──
-    const HikingDestination(
+    HikingDestination(
       id: 'gn_merbabu',
       name: 'Gunung Merbabu via Selo',
       region: 'Boyolali, Jawa Tengah',
       lat: -7.4561,
-      lng: 107.4392,
+      lng: 110.4392,
       elevationM: 3145,
-      difficulty: 'Menengah - Menantang',
-      terrain: 'Padang Sabana Hijau & Bukit Bergelombang',
-      description: 'Pendakian sabana terindah di Pulau Jawa dengan pemandangan langsung ke kawah Gunung Merapi.',
+      difficulty: trPair('Menengah - Menantang', 'Moderate - Challenging'),
+      terrain: trPair(
+        'Padang Sabana Hijau & Bukit Bergelombang',
+        'Green Savanna Grasslands & Rolling Hills',
+      ),
+      description: trPair(
+        'Pendakian sabana terindah di Pulau Jawa dengan pemandangan langsung ke kawah Gunung Merapi.',
+        'One of Java\'s most scenic savanna hikes offering direct views of Mount Merapi\'s crater.',
+      ),
     ),
-    const HikingDestination(
+    HikingDestination(
       id: 'gn_prau',
       name: 'Gunung Prau via Patakbanteng',
       region: 'Dieng, Wonosobo',
       lat: -7.1852,
-      lng: 107.9251,
+      lng: 109.9251,
       elevationM: 2565,
-      difficulty: 'Mudah - Menengah',
-      terrain: 'Anak Tangga Tanah & Punggung Bukit',
-      description: 'Pemandangan golden sunrise terbaik di Jawa Tengah dengan latar Gunung Sindoro dan Sumbing.',
+      difficulty: trPair('Mudah - Menengah', 'Easy - Moderate'),
+      terrain: trPair(
+        'Anak Tangga Tanah & Punggung Bukit',
+        'Earthen Steps & Mountain Ridge',
+      ),
+      description: trPair(
+        'Pemandangan golden sunrise terbaik di Jawa Tengah dengan latar Gunung Sindoro dan Sumbing.',
+        'Central Java\'s iconic golden sunrise viewpoint framed by Mount Sindoro and Mount Sumbing.',
+      ),
     ),
-    const HikingDestination(
+    HikingDestination(
       id: 'gn_andong',
       name: 'Gunung Andong via Sawit',
       region: 'Magelang, Jawa Tengah',
       lat: -7.3871,
       lng: 110.3682,
       elevationM: 1726,
-      difficulty: 'Mudah',
-      terrain: 'Hutan Pinus & Pematang Punggung Naga',
-      description: 'Pendakian singkat 1.5 - 2 jam cocok untuk latihan trail run dan hiking santai keluarga.',
+      difficulty: trPair('Mudah', 'Easy'),
+      terrain: trPair(
+        'Hutan Pinus & Pematang Punggung Naga',
+        'Pine Forest & Dragon-Back Ridge',
+      ),
+      description: trPair(
+        'Pendakian singkat 1.5 - 2 jam cocok untuk latihan trail run dan hiking santai keluarga.',
+        'Short 1.5 - 2 hour climb ideal for trail running practice and relaxed family hikes.',
+      ),
     ),
-    const HikingDestination(
+    HikingDestination(
       id: 'gn_nglanggeran',
       name: 'Gunung Api Purba Nglanggeran',
       region: 'Gunungkidul, D.I. Yogyakarta',
       lat: -7.8421,
       lng: 110.5421,
       elevationM: 700,
-      difficulty: 'Mudah',
-      terrain: 'Lorong Bebatuan Karang & Tangga Tali',
-      description: 'Gunung api purba berusia 60 juta tahun dengan pemandangan Embung Nglanggeran dan sawah berundak.',
+      difficulty: trPair('Mudah', 'Easy'),
+      terrain: trPair(
+        'Lorong Bebatuan Karang & Tangga Tali',
+        'Rock Corridors & Rope Steps',
+      ),
+      description: trPair(
+        'Gunung api purba berusia 60 juta tahun dengan pemandangan Embung Nglanggeran dan sawah berundak.',
+        '60-million-year-old ancient volcano overlooking Nglanggeran reservoir and terraced rice fields.',
+      ),
     ),
-    const HikingDestination(
+    HikingDestination(
       id: 'gn_lawu',
       name: 'Gunung Lawu via Cemoro Sewu',
       region: 'Magetan - Karanganyar',
       lat: -7.6281,
       lng: 111.1921,
       elevationM: 3265,
-      difficulty: 'Menantang',
-      terrain: 'Batu Tertata Rapi & Tanjakan Konstan',
-      description: 'Jalur bertangga batu legendaris dengan pos Warung Mbok Yem di dekat Puncak Hargo Dumilah.',
+      difficulty: trPair('Menantang', 'Challenging'),
+      terrain: trPair(
+        'Batu Tertata Rapi & Tanjakan Konstan',
+        'Paved Stone Steps & Steady Ascent',
+      ),
+      description: trPair(
+        'Jalur bertangga batu legendaris dengan pos Warung Mbok Yem di dekat Puncak Hargo Dumilah.',
+        'Legendary stone-step trail featuring the famous Warung Mbok Yem near Hargo Dumilah summit.',
+      ),
     ),
 
     // ── Jawa Timur ──
-    const HikingDestination(
+    HikingDestination(
       id: 'gn_bromo',
       name: 'Taman Nasional Bromo Tengger Semeru',
       region: 'Probolinggo - Pasuruan',
       lat: -7.9421,
       lng: 112.9531,
       elevationM: 2329,
-      difficulty: 'Mudah',
-      terrain: 'Lautan Pasir Berbisik & Tangga Kawah',
-      description: 'Trekking pemandangan kaldera purba dan bibir kawah aktif yang mendunia.',
+      difficulty: trPair('Mudah', 'Easy'),
+      terrain: trPair(
+        'Lautan Pasir Berbisik & Tangga Kawah',
+        'Whispering Sand Sea & Crater Stairway',
+      ),
+      description: trPair(
+        'Trekking pemandangan kaldera purba dan bibir kawah aktif yang mendunia.',
+        'World-renowned trek across an ancient caldera and up to an active volcanic crater rim.',
+      ),
     ),
-    const HikingDestination(
+    HikingDestination(
       id: 'gn_penanggungan',
       name: 'Gunung Penanggungan via Tamiajeng',
       region: 'Mojokerto, Jawa Timur',
       lat: -7.6162,
       lng: 112.6212,
       elevationM: 1653,
-      difficulty: 'Menengah',
-      terrain: 'Bebatuan Terjal & Situs Candi Kuno',
-      description: 'Miniatur Gunung Semeru dengan kekayaan puluhan situs candi peninggalan era Majapahit.',
+      difficulty: trPair('Menengah', 'Moderate'),
+      terrain: trPair(
+        'Bebatuan Terjal & Situs Candi Kuno',
+        'Steep Rocky Slopes & Ancient Temple Sites',
+      ),
+      description: trPair(
+        'Miniatur Gunung Semeru dengan kekayaan puluhan situs candi peninggalan era Majapahit.',
+        'Miniature Mount Semeru dotted with dozens of ancient Majapahit-era temple ruins.',
+      ),
     ),
-    const HikingDestination(
+    HikingDestination(
       id: 'gn_ijen',
       name: 'Kawah Ijen Nature Reserve',
       region: 'Banyuwangi - Bondowoso',
       lat: -8.0582,
       lng: 114.2421,
       elevationM: 2799,
-      difficulty: 'Menengah',
-      terrain: 'Jalan Pasir Padat Lebar & Tanjakan 25°',
-      description: 'Fenomena api biru (blue fire) langka dan danau asam toska terluas di dunia.',
+      difficulty: trPair('Menengah', 'Moderate'),
+      terrain: trPair(
+        'Jalan Pasir Padat Lebar & Tanjakan 25°',
+        'Wide Packed Sand Path & 25° Incline',
+      ),
+      description: trPair(
+        'Fenomena api biru (blue fire) langka dan danau asam toska terluas di dunia.',
+        'Rare blue fire phenomenon and the world\'s largest turquoise acidic crater lake.',
+      ),
     ),
-    const HikingDestination(
+    HikingDestination(
       id: 'gn_panderman',
       name: 'Gunung Panderman via Curah Banteng',
       region: 'Kota Batu, Jawa Timur',
       lat: -7.9042,
       lng: 112.4971,
       elevationM: 2045,
-      difficulty: 'Menengah',
-      terrain: 'Hutan Pinus & Puncak Basundara',
-      description: 'Landmark kota Batu dengan pemandangan gemerlap lampu malam Malang Raya.',
+      difficulty: trPair('Menengah', 'Moderate'),
+      terrain: trPair(
+        'Hutan Pinus & Puncak Basundara',
+        'Pine Forest & Basundara Summit',
+      ),
+      description: trPair(
+        'Landmark kota Batu dengan pemandangan gemerlap lampu malam Malang Raya.',
+        'Batu city landmark offering sparkling night views over Greater Malang.',
+      ),
     ),
 
     // ── Bali & Nusa Tenggara ──
-    const HikingDestination(
+    HikingDestination(
       id: 'gn_batur',
       name: 'Gunung Batur Sunrise Trek',
       region: 'Kintamani, Bangli, Bali',
       lat: -8.2421,
       lng: 115.3751,
       elevationM: 1717,
-      difficulty: 'Mudah - Menengah',
-      terrain: 'Pasir Vulkanik Hitam & Batuan Basal',
-      description: 'Trek pagi terfavorit di Bali untuk menyaksikan fajar merekah di atas Danau Batur dan Gunung Abang.',
+      difficulty: trPair('Mudah - Menengah', 'Easy - Moderate'),
+      terrain: trPair(
+        'Pasir Vulkanik Hitam & Batuan Basal',
+        'Black Volcanic Sand & Basalt Rock',
+      ),
+      description: trPair(
+        'Trek pagi terfavorit di Bali untuk menyaksikan fajar merekah di atas Danau Batur dan Gunung Abang.',
+        'Bali\'s favorite sunrise trek overlooking Lake Batur and Mount Abang.',
+      ),
     ),
-    const HikingDestination(
+    HikingDestination(
       id: 'campuhan_ridge',
       name: 'Campuhan Ridge Walk Ubud',
       region: 'Ubud, Gianyar, Bali',
       lat: -8.5032,
       lng: 115.2551,
       elevationM: 300,
-      difficulty: 'Sangat Mudah',
-      terrain: 'Paving Blok Halus di Punggung Bukit Ilalang',
-      description: 'Jalur jalan kaki alam terbuka yang romantis dan damai di antara dua lembah sungai Ubud.',
+      difficulty: trPair('Sangat Mudah', 'Very Easy'),
+      terrain: trPair(
+        'Paving Blok Halus di Punggung Bukit Ilalang',
+        'Smooth Paved Ridge Path Through Grasslands',
+      ),
+      description: trPair(
+        'Jalur jalan kaki alam terbuka yang romantis dan damai di antara dua lembah sungai Ubud.',
+        'Peaceful open-air walking ridge nestled between two scenic Ubud river valleys.',
+      ),
     ),
-    const HikingDestination(
+    HikingDestination(
       id: 'gn_rinjani',
       name: 'Taman Nasional Gunung Rinjani via Sembalun',
       region: 'Lombok Timur, NTB',
       lat: -8.4112,
       lng: 116.4571,
       elevationM: 3726,
-      difficulty: 'Sangat Menantang',
-      terrain: 'Sabana Sembalun, Bukit Penyesalan & Pasir Puncak',
-      description: 'Mahakarya alam nusantara dengan kaldera Segara Anak dan anak gunung Barujari yang magis.',
+      difficulty: trPair('Sangat Menantang', 'Very Challenging'),
+      terrain: trPair(
+        'Sabana Sembalun, Bukit Penyesalan & Pasir Puncak',
+        'Sembalun Savanna, Steep Ridges & Volcanic Scree',
+      ),
+      description: trPair(
+        'Mahakarya alam nusantara dengan kaldera Segara Anak dan anak gunung Barujari yang magis.',
+        'Indonesian natural masterpiece featuring Segara Anak crater lake and Mount Barujari.',
+      ),
     ),
 
     // ── Sumatera & Sulawesi ──
-    const HikingDestination(
+    HikingDestination(
       id: 'gn_sibayak',
       name: 'Gunung Sibayak via Jaranguda',
       region: 'Berastagi, Sumatera Utara',
       lat: -3.2001,
       lng: 98.5042,
       elevationM: 2212,
-      difficulty: 'Mudah - Menengah',
-      terrain: 'Aspal Rusak, Bebatuan Karst & Kawah Gas',
-      description: 'Gunung berapi aktif ramah pendaki dengan pemandangan dataran tinggi Karo dan sumber air panas.',
+      difficulty: trPair('Mudah - Menengah', 'Easy - Moderate'),
+      terrain: trPair(
+        'Aspal Rusak, Bebatuan Karst & Kawah Gas',
+        'Rough Asphalt, Karst Rocks & Steam Vents',
+      ),
+      description: trPair(
+        'Gunung berapi aktif ramah pendaki dengan pemandangan dataran tinggi Karo dan sumber air panas.',
+        'Hiker-friendly active volcano overlooking Karo highlands with nearby natural hot springs.',
+      ),
     ),
-    const HikingDestination(
+    HikingDestination(
       id: 'gn_marapi',
       name: 'Gunung Marapi via Koto Baru',
       region: 'Tanah Datar - Agam, Sumbar',
       lat: -0.3802,
       lng: 100.4731,
       elevationM: 2891,
-      difficulty: 'Menantang',
-      terrain: 'Hutan Bambu & Cadas Berpasir',
-      description: 'Gunung paling populer di Sumatera Barat yang menjulang megah di dekat Bukittinggi.',
+      difficulty: trPair('Menantang', 'Challenging'),
+      terrain: trPair(
+        'Hutan Bambu & Cadas Berpasir',
+        'Bamboo Forest & Sandy Volcanic Slope',
+      ),
+      description: trPair(
+        'Gunung paling populer di Sumatera Barat yang menjulang megah di dekat Bukittinggi.',
+        'West Sumatra\'s most popular peak rising majestically near Bukittinggi.',
+      ),
     ),
-    const HikingDestination(
+    HikingDestination(
       id: 'gn_bawakaraeng',
       name: 'Gunung Bawakaraeng via Lembanna',
       region: 'Gowa, Sulawesi Selatan',
       lat: -5.3172,
       lng: 119.9421,
       elevationM: 2830,
-      difficulty: 'Menantang',
-      terrain: 'Hutan Lumut Hujan Tropis & Lembah Ramma',
-      description: 'Ikon pendakian Sulawesi Selatan dengan titik spiritual dan lembah perkemahan hijau Ramma.',
+      difficulty: trPair('Menantang', 'Challenging'),
+      terrain: trPair(
+        'Hutan Lumut Hujan Tropis & Lembah Ramma',
+        'Tropical Mossy Rainforest & Ramma Valley',
+      ),
+      description: trPair(
+        'Ikon pendakian Sulawesi Selatan dengan titik spiritual dan lembah perkemahan hijau Ramma.',
+        'South Sulawesi\'s iconic summit featuring the lush green Ramma camping valley.',
+      ),
     ),
   ];
 
@@ -424,8 +587,14 @@ class SmartRouteService {
     final isNearby = nearest.distanceKm <= radiusKm;
 
     final statusMessage = isNearby
-        ? 'Terdeteksi ${nearest.name} (~${nearest.distanceKm.toStringAsFixed(1)} km dari posisi Anda)'
-        : 'Lokasi Anda berada di kawasan pemukiman / perkotaan. Destinasi hiking terdekat adalah ${nearest.name} (~${nearest.distanceKm.toStringAsFixed(1)} km).';
+        ? trPair(
+            'Terdeteksi ${nearest.name} (~${nearest.distanceKm.toStringAsFixed(1)} km dari posisi Anda)',
+            'Detected ${nearest.name} (~${nearest.distanceKm.toStringAsFixed(1)} km from your location)',
+          )
+        : trPair(
+            'Lokasi Anda berada di kawasan pemukiman / perkotaan. Destinasi hiking terdekat adalah ${nearest.name} (~${nearest.distanceKm.toStringAsFixed(1)} km).',
+            'Your location is in a residential/urban area. The nearest hiking destination is ${nearest.name} (~${nearest.distanceKm.toStringAsFixed(1)} km).',
+          );
 
     return HikingAvailabilityResult(
       isHikingNearby: isNearby,

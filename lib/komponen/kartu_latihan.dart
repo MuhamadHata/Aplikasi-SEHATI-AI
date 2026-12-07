@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sehati_ai/inti/l10n/app_l10n.dart';
 import '../inti/model/model_latihan.dart';
 
 class ExerciseCard extends StatelessWidget {
@@ -66,7 +67,7 @@ class ExerciseCard extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      exercise.name.toUpperCase(),
+                      _localizedText(context, exercise.name).toUpperCase(),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -78,12 +79,13 @@ class ExerciseCard extends StatelessWidget {
                     ),
                     Row(
                       children: [
-                        _buildTag(exercise.bodyPart,
+                        _buildTag(_localizedText(context, exercise.bodyPart),
                             Theme.of(context).colorScheme.primary),
                         const SizedBox(width: 4),
                         Expanded(
-                          child:
-                              _buildTag(exercise.target, Colors.orangeAccent),
+                          child: _buildTag(
+                              _localizedText(context, exercise.target),
+                              Colors.orangeAccent),
                         ),
                       ],
                     ),
@@ -95,6 +97,13 @@ class ExerciseCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  String _localizedText(BuildContext context, String raw) {
+    if (raw == 'Unknown') {
+      return context.trPair('Tidak Diketahui', 'Unknown');
+    }
+    return context.tr(raw);
   }
 
   Widget _buildTag(String text, Color color) {

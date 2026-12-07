@@ -11,8 +11,11 @@
 //  • WHO PA Guidelines (2020) — 150+ min/week moderate intensity
 // ============================================================
 
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:sensors_plus/sensors_plus.dart';
+import 'package:sehati_ai/inti/l10n/app_l10n.dart';
 import '../../inti/tema/design_tokens.dart';
 import 'dart:math' as math;
 import '../inti/ml/gait_quality_index.dart';
@@ -38,6 +41,17 @@ class _GaitAnalysisScreenState extends State<GaitAnalysisScreen>
   GaitQualityResult _result = GaitQualityResult.empty;
   CadenceCoach? _coach;
   bool _isSimulating = false;
+  bool _isLiveSensorActive = false;
+  StreamSubscription<AccelerometerEvent>? _accelSub;
+  final GaitQualityAnalyzer _liveAnalyzer = GaitQualityAnalyzer();
+  final ButterworthLowPassFilter _lowPass =
+      ButterworthLowPassFilter(sampleRateHz: 50.0, cutoffHz: 4.5);
+  final FeatureExtractor _extractor = const FeatureExtractor(sampleRateHz: 50.0);
+  final List<double> _magWindow = [];
+  DateTime _lastWindowEval = DateTime.fromMillisecondsSinceEpoch(0);
+  double _prevFilteredMag = 9.8;
+  bool _wasRising = false;
+  DateTime? _lastPeakTime;
 
   // Riwayat GQI untuk mini chart (last 10)
   final List<double> _gqiHistory = [];
@@ -78,8 +92,112 @@ class _GaitAnalysisScreenState extends State<GaitAnalysisScreen>
     return 'menengah';
   }
 
+  void _toggleLiveSensor() {
+    if (_isLiveSensorActive) {
+      _stopLiveSensor();
+    } else {
+      _startLiveSensor();
+    }
+  }
+
+  void _startLiveSensor() {
+    if (_isLiveSensorActive) return;
+    _liveAnalyzer.reset();
+    _lowPass.reset();
+    _magWindow.clear();
+    _lastPeakTime = null;
+    _wasRising = false;
+    _prevFilteredMag = 9.8;
+
+    try {
+      _accelSub = accelerometerEventStream(
+        samplingPeriod: const Duration(milliseconds: 20),
+      ).listen(
+        (event) {
+          final mag = math.sqrt(
+              event.x * event.x + event.y * event.y + event.z * event.z);
+          final filtered = _lowPass.process(mag);
+          _magWindow.add(filtered);
+          if (_magWindow.length > 100) {
+            _magWindow.removeAt(0);
+          }
+
+          // Deteksi puncak langkah (step peak detection)
+          final now = DateTime.now();
+          DateTime? detectedStepTime;
+          final isRising = filtered > _prevFilteredMag;
+          if (_wasRising && !isRising && _prevFilteredMag > 10.6) {
+            if (_lastPeakTime == null ||
+                now.difference(_lastPeakTime!).inMilliseconds >= 300) {
+              _lastPeakTime = now;
+              detectedStepTime = now;
+            }
+          }
+          _wasRising = isRising;
+          _prevFilteredMag = filtered;
+
+          // Evaluasi GQI setiap ~700ms begitu window cukup (>= 50 sample / ~1 detik)
+          if (_magWindow.length >= 50 &&
+              (detectedStepTime != null ||
+                  now.difference(_lastWindowEval).inMilliseconds >= 700)) {
+            _lastWindowEval = now;
+            final features = _extractor.extract(List<double>.from(_magWindow));
+            if (features != null && mounted) {
+              final analyzed = _liveAnalyzer.analyze(
+                features: features,
+                stepTimestamp: detectedStepTime,
+              );
+              setState(() {
+                _result = analyzed;
+                if (analyzed.overall > 0) {
+                  _gqiHistory.add(analyzed.overall);
+                  if (_gqiHistory.length > 10) _gqiHistory.removeAt(0);
+                }
+              });
+            }
+          }
+        },
+        onError: (e) {
+          _stopLiveSensor();
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(context.trPair(
+                  'Sensor accelerometer tidak tersedia pada perangkat ini.',
+                  'Accelerometer sensor is not available on this device.',
+                )),
+              ),
+            );
+          }
+        },
+      );
+
+      setState(() => _isLiveSensorActive = true);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(context.trPair(
+              'Gagal mengakses sensor accelerometer.',
+              'Failed to access accelerometer sensor.',
+            )),
+          ),
+        );
+      }
+    }
+  }
+
+  void _stopLiveSensor() {
+    _accelSub?.cancel();
+    _accelSub = null;
+    if (mounted) {
+      setState(() => _isLiveSensorActive = false);
+    }
+  }
+
   void _simulateGait() async {
     if (_isSimulating) return;
+    if (_isLiveSensorActive) _stopLiveSensor();
     setState(() => _isSimulating = true);
 
     final analyzer = GaitQualityAnalyzer();
@@ -123,8 +241,52 @@ class _GaitAnalysisScreenState extends State<GaitAnalysisScreen>
 
   @override
   void dispose() {
+    _accelSub?.cancel();
     _pulseController.dispose();
     super.dispose();
+  }
+
+  String _localizedHealthLabel(BuildContext context, GaitQualityResult result) {
+    if (!context.isEn) return result.healthLabel;
+    if (result.overall <= 0 && result.actualCadenceSpm <= 0) {
+      return 'No Data Yet';
+    }
+    if (result.overall >= 85) return 'Excellent 🌟';
+    if (result.overall >= 70) return 'Good 👍';
+    if (result.overall >= 55) return 'Fair ✅';
+    if (result.overall >= 40) return 'Needs Practice ⚠️';
+    return 'Start Moving 🚶';
+  }
+
+  String _localizedFeedbackMessage(
+      BuildContext context, GaitQualityResult result) {
+    if (!context.isEn) return result.feedbackMessage;
+    if (result.actualCadenceSpm <= 0) {
+      return result.feedbackMessage.contains('real-time')
+          ? 'Start walking to see real-time gait quality analysis.'
+          : 'Start walking to see gait quality analysis.';
+    }
+    if (result.overall >= 85) {
+      return '🌟 Outstanding gait quality! Your step rhythm is very consistent and efficient. Keep it up!';
+    }
+    if (result.overall >= 70) {
+      final zoneLabel =
+          _localizedIntensityLabel(context, result.intensityCategory);
+      return '👍 Your gait is good. Cadence ${result.actualCadenceSpm.toStringAsFixed(0)} spm is in the $zoneLabel zone.';
+    }
+    if (result.overall >= 55) {
+      if (result.actualCadenceSpm < 100) {
+        return '💡 Try speeding up your steps. Target ≥100 spm to reach moderate aerobic intensity (WHO/Tudor-Locke).';
+      }
+      if (result.feedbackMessage.contains('kurang konsisten')) {
+        return '💡 Step rhythm is less consistent. Try walking with a more regular and steady pace.';
+      }
+      return '💡 Fairly good gait. Focus on a more regular rhythm to improve your score.';
+    }
+    if (result.actualCadenceSpm < 40) {
+      return '⚠️ Very low movement detected. Walk more actively to get an accurate analysis.';
+    }
+    return '⚠️ Gait quality needs improvement. Walk with a more rhythmic and consistent stride.';
   }
 
   @override
@@ -132,7 +294,7 @@ class _GaitAnalysisScreenState extends State<GaitAnalysisScreen>
     final theme = Theme.of(context);
     final ext = theme.extension<AppThemeExtension>();
     final ap = context.watch<ActivityProvider>();
-    final result = _isSimulating ? _result : (ap as dynamic).lastGaitQuality ?? 0;
+    final result = _result;
     final coach = _coach ?? CadenceCoach(ageYears: ap.age, bmi: ap.bmi);
     final cadenceSpm = result.actualCadenceSpm;
     final coachStatus = coach.evaluate(cadenceSpm);
@@ -150,14 +312,15 @@ class _GaitAnalysisScreenState extends State<GaitAnalysisScreen>
         ),
         actions: [
           IconButton(
-            tooltip: 'Sumber Ilmiah',
+            tooltip: context.trPair('Sumber Ilmiah', 'Scientific Sources'),
             icon: const Icon(Icons.menu_book_rounded),
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => const ReferencesScreen(
-                  title: 'Referensi: Analisis Gait',
-                  tags: ['gait', 'steps', 'cadence', 'aging'],
+                builder: (_) => ReferencesScreen(
+                  title: trPair(
+                      'Referensi: Analisis Gait', 'References: Gait Analysis'),
+                  tags: const ['gait', 'steps', 'cadence', 'aging'],
                 ),
               ),
             ),
@@ -165,7 +328,15 @@ class _GaitAnalysisScreenState extends State<GaitAnalysisScreen>
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
+        ),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          16,
+          16,
+          28 + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
           // ── Intro ──────────────────────────────────────────────────────────
           _InfoCard(theme: theme),
@@ -174,7 +345,7 @@ class _GaitAnalysisScreenState extends State<GaitAnalysisScreen>
           // ── GQI Meter (Circular) ───────────────────────────────────────────
           _GqiCircularMeter(
             score: result.overall,
-            label: result.healthLabel,
+            label: _localizedHealthLabel(context, result),
             pulseAnimation: _pulseAnimation,
             ext: ext,
           ),
@@ -212,14 +383,24 @@ class _GaitAnalysisScreenState extends State<GaitAnalysisScreen>
                   ),
                   child: Text(
                     result.overall >= 85
-                        ? 'Wah, kualitas berjalanmu luar biasa! Ritme dan langkahmu sangat mantap. Nubi bangga! 🌟'
+                        ? context.trPair(
+                            'Wah, kualitas berjalanmu luar biasa! Ritme dan langkahmu sangat mantap. Nubi bangga! 🌟',
+                            'Wow, your walking quality is awesome! Your rhythm and stride are super steady. Nubi is proud! 🌟')
                         : result.overall >= 70
-                            ? 'Langkahmu sudah baik dan stabil! Pertahankan ritme berjalan sehat ini ya! 👍'
+                            ? context.trPair(
+                                'Langkahmu sudah baik dan stabil! Pertahankan ritme berjalan sehat ini ya! 👍',
+                                'Your stride is good and steady! Keep up this healthy walking rhythm! 👍')
                             : result.overall >= 55
-                                ? 'Ayo percepat sedikit langkahmu! Kejar target cadence spm optimalmu bersama Nubi! ↗️'
+                                ? context.trPair(
+                                    'Ayo percepat sedikit langkahmu! Kejar target cadence spm optimalmu bersama Nubi! ↗️',
+                                    'Speed up your steps a little! Chase your optimal spm cadence target with Nubi! ↗️')
                                 : result.overall > 0
-                                    ? 'Aktivitas terdeteksi, tapi ritme langkahmu kurang teratur. Yuk ikuti panduan coach! ⚠️'
-                                    : 'Halo! Nubi siap menemanimu berjalan sehat hari ini. Yuk mulai bergerak! 🚶‍♂️',
+                                    ? context.trPair(
+                                        'Aktivitas terdeteksi, tapi ritme langkahmu kurang teratur. Yuk ikuti panduan coach! ⚠️',
+                                        'Activity detected, but your step rhythm is irregular. Follow the coach guide! ⚠️')
+                                    : context.trPair(
+                                        'Halo! Nubi siap menemanimu berjalan sehat hari ini. Yuk mulai bergerak! 🚶‍♂️',
+                                        'Hi! Nubi is ready to accompany your healthy walk today. Let\'s get moving! 🚶‍♂️'),
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
@@ -235,7 +416,8 @@ class _GaitAnalysisScreenState extends State<GaitAnalysisScreen>
 
           // ── 4 Dimensi GQI ─────────────────────────────────────────────────
           Text(
-            '📐 4 Dimensi Kualitas Gait',
+            context.trPair(
+                '📐 4 Dimensi Kualitas Gait', '📐 4 Dimensions of Gait Quality'),
             style: TextStyle(
               fontWeight: FontWeight.w900,
               fontSize: 16,
@@ -269,7 +451,7 @@ class _GaitAnalysisScreenState extends State<GaitAnalysisScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '💬 Umpan Balik',
+                  context.trPair('💬 Umpan Balik', '💬 Feedback'),
                   style: TextStyle(
                     fontWeight: FontWeight.w900,
                     fontSize: 14,
@@ -278,7 +460,7 @@ class _GaitAnalysisScreenState extends State<GaitAnalysisScreen>
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  result.feedbackMessage,
+                  _localizedFeedbackMessage(context, result),
                   style: TextStyle(
                     height: 1.5,
                     fontSize: 13,
@@ -296,26 +478,54 @@ class _GaitAnalysisScreenState extends State<GaitAnalysisScreen>
             const SizedBox(height: 16),
           ],
 
-          // ── Demo Button ────────────────────────────────────────────────────
+          // ── Live Sensor Button (Real Accelerometer) ────────────────────────
           FilledButton.icon(
-            onPressed: _isSimulating ? null : _simulateGait,
-            icon: _isSimulating
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                        strokeWidth: 2, color: Colors.white),
-                  )
-                : const Icon(Icons.directions_walk_rounded),
-            label: Text(
-                _isSimulating ? 'Menganalisis...' : 'Simulasi Analisis Gait'),
+            onPressed: _isSimulating ? null : _toggleLiveSensor,
+            icon: Icon(
+              _isLiveSensorActive
+                  ? Icons.stop_circle_rounded
+                  : Icons.sensors_rounded,
+            ),
+            label: Text(_isLiveSensorActive
+                ? context.trPair(
+                    'Hentikan Sensor Real-Time', 'Stop Real-Time Sensor')
+                : context.trPair(
+                    'Mulai Analisis Gait Real-Time (Sensor HP)',
+                    'Start Real-Time Gait Analysis (Sensor)')),
             style: FilledButton.styleFrom(
+              backgroundColor: _isLiveSensorActive
+                  ? AppColors.error
+                  : theme.colorScheme.primary,
               minimumSize: const Size(double.infinity, 52),
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12)),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
+          // ── Demo / Preview Button ──────────────────────────────────────────
+          OutlinedButton.icon(
+            onPressed: (_isSimulating || _isLiveSensorActive)
+                ? null
+                : _simulateGait,
+            icon: _isSimulating
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.play_circle_outline_rounded),
+            label: Text(_isSimulating
+                ? context.trPair('Menjalankan Demo...', 'Running Demo...')
+                : context.trPair(
+                    'Pratinjau Mode Simulasi (Demo)',
+                    'Preview Simulation Mode (Demo)')),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(double.infinity, 46),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
+            ),
+          ),
+          const SizedBox(height: 16),
           const CitationWidget(
             sources: [
               'Del Din S et al., JMIR mHealth, 2022',
@@ -324,10 +534,24 @@ class _GaitAnalysisScreenState extends State<GaitAnalysisScreen>
               'WHO PA Guidelines, 2020',
             ],
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
         ],
       ),
     );
+  }
+}
+
+String _localizedIntensityLabel(
+    BuildContext context, CadenceIntensity intensity) {
+  switch (intensity) {
+    case CadenceIntensity.sedentary:
+      return 'Sedentary';
+    case CadenceIntensity.light:
+      return context.trPair('Ringan', 'Light');
+    case CadenceIntensity.moderate:
+      return context.trPair('Sedang ✅', 'Moderate ✅');
+    case CadenceIntensity.vigorous:
+      return context.trPair('Intensif 🔥', 'Vigorous 🔥');
   }
 }
 
@@ -372,9 +596,14 @@ class _InfoCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Analisis kualitas berjalan real-time dari sensor accelerometer. '
-                  'Gait yang teratur adalah biomarker kesehatan dan risiko penuaan. '
-                  '(Del Din et al., JMIR 2022)',
+                  context.trPair(
+                    'Analisis kualitas berjalan real-time dari sensor accelerometer. '
+                        'Gait yang teratur adalah biomarker kesehatan dan risiko penuaan. '
+                        '(Del Din et al., JMIR 2022)',
+                    'Real-time walking quality analysis from the accelerometer sensor. '
+                        'Regular gait is a biomarker of health and aging risk. '
+                        '(Del Din et al., JMIR 2022)',
+                  ),
                   style: TextStyle(
                     fontSize: 11,
                     height: 1.4,
@@ -512,40 +741,57 @@ class _DimensionGrid extends StatelessWidget {
         label: 'Stride Regularity',
         value: result.strideRegularity,
         icon: Icons.health_and_safety_rounded,
-        hint: 'CV interval langkah\n(Del Din 2022)',
-        color: const Color(0xFF8B5CF6),
+        hint: context.trPair(
+          'CV interval langkah\n(Del Din 2022)',
+          'Step interval CV\n(Del Din 2022)',
+        ),
+        color: const Color(0xFF0D9488),
       ),
       _DimData(
         label: 'Step Efficiency',
         value: result.stepEfficiency,
         icon: Icons.bolt_rounded,
-        hint: 'Energi band langkah\n(Ainsworth 2011)',
+        hint: context.trPair(
+          'Energi band langkah\n(Ainsworth 2011)',
+          'Step band energy\n(Ainsworth 2011)',
+        ),
         color: const Color(0xFFF59E0B),
       ),
       _DimData(
         label: 'Gait Stability',
         value: result.gaitStability,
         icon: Icons.bar_chart_rounded,
-        hint: 'Inv. Spectral Entropy\n(MDPI Sensors 2021)',
+        hint: context.trPair(
+          'Inv. Spectral Entropy\n(MDPI Sensors 2021)',
+          'Inv. Spectral Entropy\n(MDPI Sensors 2021)',
+        ),
         color: const Color(0xFF06B6D4),
       ),
       _DimData(
         label: 'Cadence Quality',
         value: result.cadenceQuality,
         icon: Icons.health_and_safety_rounded,
-        hint: 'vs target ≥100 spm\n(Tudor-Locke 2011)',
+        hint: context.trPair(
+          'vs target ≥100 spm\n(Tudor-Locke 2011)',
+          'vs target ≥100 spm\n(Tudor-Locke 2011)',
+        ),
         color: AppColors.primary,
       ),
     ];
 
-    return GridView.count(
-      crossAxisCount: 2,
-      crossAxisSpacing: 10,
-      mainAxisSpacing: 10,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      childAspectRatio: 1.4,
-      children: dims.map((d) => _DimCard(data: d, theme: theme)).toList(),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final aspectRatio = constraints.maxWidth < 350 ? 1.05 : 1.24;
+        return GridView.count(
+          crossAxisCount: 2,
+          crossAxisSpacing: 10,
+          mainAxisSpacing: 10,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          childAspectRatio: aspectRatio,
+          children: dims.map((d) => _DimCard(data: d, theme: theme)).toList(),
+        );
+      },
     );
   }
 }
@@ -605,13 +851,17 @@ class _DimCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(
-                data.value.toStringAsFixed(0),
-                style: TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w900,
-                  color: data.color,
-                  height: 1,
+              Flexible(
+                child: Text(
+                  data.value.toStringAsFixed(0),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w900,
+                    color: data.color,
+                    height: 1,
+                  ),
                 ),
               ),
               Text(
@@ -636,10 +886,12 @@ class _DimCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             data.hint,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 9,
               color: theme.colorScheme.onSurface.withValues(alpha: 0.50),
-              height: 1.3,
+              height: 1.25,
             ),
           ),
         ],
@@ -709,7 +961,7 @@ class _CadenceCoachCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      intensity.label,
+                      _localizedIntensityLabel(context, intensity),
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -750,7 +1002,7 @@ class _CadenceCoachCard extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'Cadence Anda',
+                          context.trPair('Cadence Anda', 'Your Cadence'),
                           style: TextStyle(
                             fontSize: 11,
                             color: theme.colorScheme.onSurface
@@ -791,7 +1043,7 @@ class _CadenceCoachCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
-              coach.coachMessage(actualSpm),
+              _localizedCoachMessage(context, coach, actualSpm),
               style: TextStyle(
                 fontSize: 12,
                 height: 1.4,
@@ -802,7 +1054,10 @@ class _CadenceCoachCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            '📖 Tudor-Locke et al., 2011: cadence ≥100 spm = intensitas sedang (WHO moderate intensity)',
+            context.trPair(
+              '📖 Tudor-Locke et al., 2011: cadence ≥100 spm = intensitas sedang (WHO moderate intensity)',
+              '📖 Tudor-Locke et al., 2011: cadence ≥100 spm = moderate intensity (WHO moderate intensity)',
+            ),
             style: TextStyle(
               fontSize: 9,
               color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
@@ -812,6 +1067,26 @@ class _CadenceCoachCard extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  String _localizedCoachMessage(
+      BuildContext context, CadenceCoach coach, double actualSpm) {
+    if (!context.isEn) return coach.coachMessage(actualSpm);
+    final status = coach.evaluate(actualSpm);
+    final targetStr = coach.targetCadenceSpm.toStringAsFixed(0);
+    final actualStr = actualSpm.toStringAsFixed(0);
+    switch (status) {
+      case CadenceStatus.idle:
+        return '🚶 Start walking — your target cadence: $targetStr spm';
+      case CadenceStatus.tooSlow:
+        return '⬆️ Speed up your steps! ($actualStr spm → target $targetStr spm)';
+      case CadenceStatus.slightlyLow:
+        return '↗️ Slightly faster to reach the optimal intensity zone ($targetStr spm)';
+      case CadenceStatus.optimal:
+        return '✅ Optimal cadence! Maintain this rhythm ($actualStr spm)';
+      case CadenceStatus.tooFast:
+        return '⬇️ Slow down slightly to keep it sustainable ($actualStr spm)';
+    }
   }
 }
 
@@ -837,7 +1112,7 @@ class _MiniLineChart extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '📈 Tren GQI Session Ini',
+            context.trPair('📈 Tren GQI Session Ini', '📈 GQI Trend This Session'),
             style: TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: 13,
@@ -859,12 +1134,12 @@ class _MiniLineChart extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Awal',
+              Text(context.trPair('Awal', 'Start'),
                   style: TextStyle(
                       fontSize: 9,
                       color:
                           theme.colorScheme.onSurface.withValues(alpha: 0.4))),
-              Text('Sekarang',
+              Text(context.trPair('Sekarang', 'Now'),
                   style: TextStyle(
                       fontSize: 9,
                       color:
@@ -887,6 +1162,13 @@ class _LineChartPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (values.length < 2) return;
 
+    const double leftPad = 30;
+    const double rightPad = 10;
+    const double topPad = 10;
+    const double bottomPad = 10;
+    final chartW = (size.width - leftPad - rightPad).clamp(20.0, size.width);
+    final chartH = (size.height - topPad - bottomPad).clamp(20.0, size.height);
+
     final paint = Paint()
       ..color = color
       ..strokeWidth = 2.5
@@ -899,23 +1181,40 @@ class _LineChartPainter extends CustomPainter {
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: [color.withValues(alpha: 0.25), color.withValues(alpha: 0.0)],
-      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
+      ).createShader(Rect.fromLTWH(leftPad, topPad, chartW, chartH))
       ..style = PaintingStyle.fill;
 
     final maxVal = values.reduce(math.max).clamp(1.0, 100.0);
     final minVal = values.reduce(math.min).clamp(0.0, 99.0);
     final range = (maxVal - minVal).clamp(5.0, 100.0);
 
+    // Label Y min & max di gutter kiri agar tidak tumpang tindih dengan kurva
+    final labelStyle = TextStyle(
+      color: color.withValues(alpha: 0.65),
+      fontSize: 9.5,
+      fontWeight: FontWeight.w700,
+    );
+    for (final entry in [(maxVal, topPad), (minVal, topPad + chartH)]) {
+      final tp = TextPainter(
+        text: TextSpan(text: '${entry.$1.round()}', style: labelStyle),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(
+        canvas,
+        Offset(math.max(0, leftPad - tp.width - 5), entry.$2 - tp.height / 2),
+      );
+    }
+
     final path = Path();
     final fillPath = Path();
 
     for (int i = 0; i < values.length; i++) {
-      final x = size.width * i / (values.length - 1);
-      final y = size.height - (size.height * (values[i] - minVal) / range);
+      final x = leftPad + chartW * i / (values.length - 1);
+      final y = topPad + chartH - (chartH * (values[i] - minVal) / range);
 
       if (i == 0) {
         path.moveTo(x, y);
-        fillPath.moveTo(x, size.height);
+        fillPath.moveTo(x, topPad + chartH);
         fillPath.lineTo(x, y);
       } else {
         path.lineTo(x, y);
@@ -923,21 +1222,26 @@ class _LineChartPainter extends CustomPainter {
       }
     }
 
-    fillPath.lineTo(size.width, size.height);
+    fillPath.lineTo(leftPad + chartW, topPad + chartH);
     fillPath.close();
 
     canvas.drawPath(fillPath, fillPaint);
     canvas.drawPath(path, paint);
 
-    // Dot at last point
+    // Dot di ujung terakhir dalam margin aman
     if (values.isNotEmpty) {
-      final lastX = size.width.toDouble();
+      final lastX = leftPad + chartW;
       final lastY =
-          size.height - (size.height * (values.last - minVal) / range);
+          topPad + chartH - (chartH * (values.last - minVal) / range);
       canvas.drawCircle(
         Offset(lastX, lastY),
-        5,
+        4.5,
         Paint()..color = color,
+      );
+      canvas.drawCircle(
+        Offset(lastX, lastY),
+        2.0,
+        Paint()..color = Colors.white,
       );
     }
   }

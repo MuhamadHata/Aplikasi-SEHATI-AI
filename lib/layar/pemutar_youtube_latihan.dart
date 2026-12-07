@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:sehati_ai/inti/l10n/app_l10n.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../inti/layanan/cache_gif_latihan.dart';
 import '../inti/layanan/layanan_media_latihan.dart';
@@ -7,6 +9,12 @@ import 'pemutar_video_lokal.dart';
 
 // YouTube search fallback per exercise
 const Map<String, String> _kYouTubeQueries = {
+  'arm circles': 'cara melakukan arm circles putaran lengan yang benar',
+  'putaran lengan': 'cara melakukan arm circles putaran lengan yang benar',
+  'child pose': 'cara melakukan child pose peregangan',
+  'peregangan child pose': 'cara melakukan child pose peregangan',
+  'air squat': 'cara melakukan air squat bodyweight squat',
+  'bodyweight squat': 'cara melakukan squat yang benar',
   'push up': 'cara melakukan push up yang benar',
   'incline push up': 'cara melakukan incline push up',
   'dumbbell bench press': 'cara melakukan dumbbell bench press',
@@ -44,16 +52,21 @@ const Map<String, String> _kYouTubeQueries = {
 
 String _youtubeSearchUrl(String exerciseName) {
   final lower = exerciseName.toLowerCase().trim();
-  String q = _kYouTubeQueries[lower] ?? '';
-  if (q.isEmpty) {
-    for (final k in _kYouTubeQueries.keys) {
-      if (lower.contains(k) || k.contains(lower)) {
-        q = _kYouTubeQueries[k]!;
-        break;
+  String q = '';
+  if (AppL10n.isEnglish) {
+    q = 'how to do $lower exercise proper form';
+  } else {
+    q = _kYouTubeQueries[lower] ?? '';
+    if (q.isEmpty) {
+      for (final k in _kYouTubeQueries.keys) {
+        if (lower.contains(k) || k.contains(lower)) {
+          q = _kYouTubeQueries[k]!;
+          break;
+        }
       }
     }
+    if (q.isEmpty) q = 'cara melakukan $lower olahraga';
   }
-  if (q.isEmpty) q = 'cara melakukan $lower olahraga';
   return 'https://www.youtube.com/results?search_query=${Uri.encodeComponent(q)}';
 }
 
@@ -117,30 +130,44 @@ class _ExerciseYouTubePlayerState extends State<ExerciseYouTubePlayer>
     _resolveUrl();
   }
 
+  @override
+  void didUpdateWidget(covariant ExerciseYouTubePlayer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.exerciseName != widget.exerciseName ||
+        oldWidget.localAssetPath != widget.localAssetPath ||
+        oldWidget.mediaUrl != widget.mediaUrl ||
+        oldWidget.isCover != widget.isCover) {
+      setState(() {
+        _resolved = false;
+        _resolvedUrl = null;
+      });
+      _resolveUrl();
+    }
+  }
+
+  Future<bool> _assetExists(String assetPath) async {
+    try {
+      await rootBundle.load(assetPath);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> _resolveUrl() async {
-    // 1. Explicit local asset from props
+    // 1. Explicit local asset from props — verifikasi keberadaannya agar tidak mentok di aset hilang
     if (widget.localAssetPath != null && widget.localAssetPath!.isNotEmpty) {
-      if (mounted) {
+      final exists = await _assetExists(widget.localAssetPath!);
+      if (exists && mounted) {
         setState(() {
           _resolvedUrl = widget.localAssetPath;
           _resolved = true;
         });
+        return;
       }
-      return;
     }
 
-    // 2. Explicit mediaUrl from AI payload
-    if (widget.mediaUrl != null && widget.mediaUrl!.isNotEmpty) {
-      if (mounted) {
-        setState(() {
-          _resolvedUrl = widget.mediaUrl;
-          _resolved = true;
-        });
-      }
-      return;
-    }
-
-    // 3. Local MP4 video asset mapping
+    // 2. Local MP4 video asset mapping (tercepat & offline)
     final localVideo = getLocalVideoPath(widget.exerciseName);
     if (localVideo != null && !widget.isCover) {
       if (mounted) {
@@ -152,7 +179,7 @@ class _ExerciseYouTubePlayerState extends State<ExerciseYouTubePlayer>
       return;
     }
 
-    // 4. Local Image (Cover) if requested
+    // 3. Local Image (Cover) if requested
     if (widget.isCover) {
       final localImage = getLocalImagePath(widget.exerciseName);
       if (localImage != null) {
@@ -166,7 +193,7 @@ class _ExerciseYouTubePlayerState extends State<ExerciseYouTubePlayer>
       }
     }
 
-    // 5. Local GIF asset mapping
+    // 4. Local GIF/WebP asset mapping
     final localGif = getLocalGifPath(widget.exerciseName);
     if (localGif != null) {
       if (mounted) {
@@ -178,7 +205,23 @@ class _ExerciseYouTubePlayerState extends State<ExerciseYouTubePlayer>
       return;
     }
 
-    // 5. Local DB base URL
+    // 5. Explicit mediaUrl from AI payload (abaikan endpoint JSON /search)
+    if (widget.mediaUrl != null &&
+        widget.mediaUrl!.isNotEmpty &&
+        !widget.mediaUrl!.contains('/search')) {
+      final candidate = widget.mediaUrl!;
+      if (!candidate.startsWith('assets/') || await _assetExists(candidate)) {
+        if (mounted) {
+          setState(() {
+            _resolvedUrl = candidate;
+            _resolved = true;
+          });
+        }
+        return;
+      }
+    }
+
+    // 6. Local DB base URL
     final localDbUrl = ExerciseMediaService.localGifUrl(widget.exerciseName);
     if (localDbUrl != null &&
         localDbUrl.isNotEmpty &&
@@ -192,7 +235,7 @@ class _ExerciseYouTubePlayerState extends State<ExerciseYouTubePlayer>
       return;
     }
 
-    // 6. ExerciseDB API via cache
+    // 7. ExerciseDB API via cache
     final apiUrl = await ExerciseGifCache.getGifUrl(widget.exerciseName);
     if (mounted) {
       setState(() {
@@ -246,15 +289,6 @@ class _ExerciseYouTubePlayerState extends State<ExerciseYouTubePlayer>
   }
 
   Widget _buildMedia(ThemeData theme, Color primary) {
-    // Local asset
-    if (widget.localAssetPath != null && widget.localAssetPath!.isNotEmpty) {
-      return Image.asset(
-        widget.localAssetPath!,
-        fit: BoxFit.contain,
-        errorBuilder: (_, __, ___) =>
-            _buildNetworkOrPlaceholder(theme, primary),
-      );
-    }
     return _buildNetworkOrPlaceholder(theme, primary);
   }
 
@@ -421,7 +455,8 @@ class _YouTubeButton extends StatelessWidget {
                 children: [
                   Icon(Icons.play_circle_fill, color: Colors.white, size: 13),
                   SizedBox(width: 4),
-                  Text('Tonton Tutorial',
+                  TrText('Tonton Tutorial',
+                      enText: 'Watch Tutorial',
                       style: TextStyle(
                           color: Colors.white,
                           fontSize: 11,
@@ -540,7 +575,7 @@ class _ExerciseThumbnailState extends State<ExerciseThumbnail> {
 
   Widget _buildEmojiFallback() {
     return Image.asset(
-      'assets/exercises/gifs/default.gif',
+      'assets/exercises/gifs/jumping_jack.webp',
       fit: BoxFit.cover,
       errorBuilder: (_, __, ___) => const Center(
         child: Icon(Icons.fitness_center, color: Colors.grey, size: 30),

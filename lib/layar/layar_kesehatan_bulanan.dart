@@ -1,7 +1,9 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import 'package:fl_chart/fl_chart.dart';
+import '../../inti/l10n/app_l10n.dart';
 import '../../penyedia/penyedia_aktivitas.dart';
 import '../../inti/model/catatan_aktivitas.dart';
 
@@ -34,8 +36,9 @@ class MonthlyHealthScreen extends StatelessWidget {
             summaries.length;
 
     // Health score (0-100)
+    final stepTarget = provider.stepTarget > 0 ? provider.stepTarget : 10000;
     final waterScore = (avgWater / 8).clamp(0.0, 1.0);
-    final stepsScore = (avgSteps / 10000).clamp(0.0, 1.0);
+    final stepsScore = (avgSteps / stepTarget).clamp(0.0, 1.0);
     final calScore =
         avgCalBurned > 0 ? (avgCalBurned / 300).clamp(0.0, 1.0) : 0.0;
     final healthScore =
@@ -45,19 +48,21 @@ class MonthlyHealthScreen extends StatelessWidget {
     String healthIcon;
     Color healthColor;
     if (healthScore >= 75) {
-      healthLabel = 'Kesehatan Sangat Baik';
+      healthLabel =
+          context.trPair('Kesehatan Sangat Baik', 'Excellent Health');
       healthIcon = '💪';
       healthColor = const Color(0xFF10B981);
     } else if (healthScore >= 50) {
-      healthLabel = 'Kesehatan Cukup Baik';
+      healthLabel = context.trPair('Kesehatan Cukup Baik', 'Good Health');
       healthIcon = '👍';
       healthColor = const Color(0xFFF59E0B);
     } else if (healthScore >= 25) {
-      healthLabel = 'Perlu Ditingkatkan';
+      healthLabel =
+          context.trPair('Perlu Ditingkatkan', 'Needs Improvement');
       healthIcon = '⚠️';
       healthColor = const Color(0xFFF97316);
     } else {
-      healthLabel = 'Kurang Aktif';
+      healthLabel = context.trPair('Kurang Aktif', 'Less Active');
       healthIcon = '😔';
       healthColor = const Color(0xFFEF4444);
     }
@@ -73,7 +78,7 @@ class MonthlyHealthScreen extends StatelessWidget {
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          'Laporan Bulanan',
+          context.trPair('Laporan Bulanan', 'Monthly Report'),
           style: TextStyle(
             fontWeight: FontWeight.bold,
             fontFamily: 'Poppins',
@@ -84,9 +89,17 @@ class MonthlyHealthScreen extends StatelessWidget {
       body: summaries.isEmpty
           ? _EmptyState()
           : CustomScrollView(
+              physics: const BouncingScrollPhysics(
+                parent: AlwaysScrollableScrollPhysics(),
+              ),
               slivers: [
                 SliverPadding(
-                  padding: const EdgeInsets.all(20),
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    20,
+                    20,
+                    28 + MediaQuery.paddingOf(context).bottom,
+                  ),
                   sliver: SliverList(
                     delegate: SliverChildListDelegate([
                       // Health Score Card
@@ -142,22 +155,36 @@ class MonthlyHealthScreen extends StatelessWidget {
                       const SizedBox(height: 20),
 
                       // Average Stats
-                      const _SectionTitle('Rata-rata Harian'),
+                      _SectionTitle(
+                        context.trPair('Rata-rata Harian', 'Daily Average'),
+                      ),
                       const SizedBox(height: 12),
                       Row(
                         children: [
                           _AvgCard(
                             icon: Icons.local_fire_department_rounded,
-                            label: 'Kalori\nMasuk',
-                            value: '$avgCalIn kkal',
+                            label: context.trPair(
+                              'Kalori\nMasuk',
+                              'Calories\nIn',
+                            ),
+                            value: context.trPair(
+                              '$avgCalIn kkal',
+                              '$avgCalIn kcal',
+                            ),
                             color: const Color(0xFFF97316),
                             isDark: isDark,
                           ),
                           const SizedBox(width: 10),
                           _AvgCard(
                             icon: Icons.health_and_safety_rounded,
-                            label: 'Kalori\nTerbakar',
-                            value: '$avgCalBurned kkal',
+                            label: context.trPair(
+                              'Kalori\nTerbakar',
+                              'Calories\nBurned',
+                            ),
+                            value: context.trPair(
+                              '$avgCalBurned kkal',
+                              '$avgCalBurned kcal',
+                            ),
                             color: const Color(0xFF10B981),
                             isDark: isDark,
                           ),
@@ -168,16 +195,25 @@ class MonthlyHealthScreen extends StatelessWidget {
                         children: [
                           _AvgCard(
                             icon: Icons.water_drop_rounded,
-                            label: 'Air\nMinum',
-                            value: '${avgWater.toStringAsFixed(1)} gls',
-                            color: const Color(0xFF3B82F6),
+                            label: context.trPair(
+                              'Air\nMinum',
+                              'Water\nIntake',
+                            ),
+                            value: context.trPair(
+                              '${avgWater.toStringAsFixed(1)} gls',
+                              '${avgWater.toStringAsFixed(1)} glasses',
+                            ),
+                            color: const Color(0xFF0D9488),
                             isDark: isDark,
                           ),
                           const SizedBox(width: 10),
                           _AvgCard(
                             icon: Icons.directions_walk_rounded,
-                            label: 'Langkah\nKaki',
-                            value: NumberFormat('#,###').format(avgSteps),
+                            label: context.trPair(
+                              'Langkah\nKaki',
+                              'Daily\nSteps',
+                            ),
+                            value: NumberFormat('#,###', context.isEn ? 'en_US' : 'id_ID').format(avgSteps),
                             color: primaryColor,
                             isDark: isDark,
                           ),
@@ -186,7 +222,12 @@ class MonthlyHealthScreen extends StatelessWidget {
                       const SizedBox(height: 24),
 
                       // Calorie Bar Chart
-                      const _SectionTitle('Kalori Masuk (30 Hari)'),
+                      _SectionTitle(
+                        context.trPair(
+                          'Kalori Masuk (30 Hari)',
+                          'Calories In (30 Days)',
+                        ),
+                      ),
                       const SizedBox(height: 12),
                       _BarChartCard(
                         summaries: summaries,
@@ -197,7 +238,12 @@ class MonthlyHealthScreen extends StatelessWidget {
                       const SizedBox(height: 20),
 
                       // Steps Line Chart
-                      const _SectionTitle('Langkah Kaki (30 Hari)'),
+                      _SectionTitle(
+                        context.trPair(
+                          'Langkah Kaki (30 Hari)',
+                          'Steps (30 Days)',
+                        ),
+                      ),
                       const SizedBox(height: 12),
                       _LineChartCard(
                         summaries: summaries,
@@ -207,44 +253,88 @@ class MonthlyHealthScreen extends StatelessWidget {
                       const SizedBox(height: 20),
 
                       // Water Bar Chart
-                      const _SectionTitle('Air Minum (30 Hari)'),
+                      _SectionTitle(
+                        context.trPair(
+                          'Air Minum (30 Hari)',
+                          'Water Intake (30 Days)',
+                        ),
+                      ),
                       const SizedBox(height: 12),
                       _BarChartCard(
                         summaries: summaries,
                         valueSelector: (s) => s.waterGlasses.toDouble(),
-                        barColor: const Color(0xFF3B82F6),
+                        barColor: const Color(0xFF0D9488),
                         isDark: isDark,
                         maxY: 10,
                       ),
                       const SizedBox(height: 20),
 
+                      // Achievement breakdown + Responsive Pie Chart (Distribusi Target)
+                      _SectionTitle(
+                        context.trPair(
+                          'Distribusi Keseimbangan Target',
+                          'Target Balance Distribution',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      _TargetPieChartCard(
+                        waterScore: waterScore,
+                        stepsScore: stepsScore,
+                        calScore: calScore,
+                        isDark: isDark,
+                      ),
+                      const SizedBox(height: 20),
+
                       // Achievement breakdown
-                      const _SectionTitle('Detail Pencapaian Target'),
+                      _SectionTitle(
+                        context.trPair(
+                          'Detail Pencapaian Target',
+                          'Target Achievement Details',
+                        ),
+                      ),
                       const SizedBox(height: 12),
                       _AchievRow(
                         icon: Icons.water_drop_rounded,
-                        label: 'Target Air Minum',
-                        currentText: '${avgWater.toStringAsFixed(1)} / 8 gls/hari',
+                        label: context.trPair(
+                          'Target Air Minum',
+                          'Water Intake Target',
+                        ),
+                        currentText: context.trPair(
+                          '${avgWater.toStringAsFixed(1)} / 8 gls/hari',
+                          '${avgWater.toStringAsFixed(1)} / 8 glasses/day',
+                        ),
                         percent: waterScore,
-                        color: const Color(0xFF3B82F6),
+                        color: const Color(0xFF0D9488),
                       ),
                       const SizedBox(height: 10),
                       _AchievRow(
                         icon: Icons.directions_walk_rounded,
-                        label: 'Target Langkah Kaki',
-                        currentText: '${NumberFormat('#,###').format(avgSteps)} / 10.000/hari',
+                        label: context.trPair(
+                          'Target Langkah Kaki',
+                          'Step Count Target',
+                        ),
+                        currentText: context.trPair(
+                          '${NumberFormat('#,###', 'id_ID').format(avgSteps)} / ${NumberFormat('#,###', 'id_ID').format(stepTarget)}/hari',
+                          '${NumberFormat('#,###', 'en_US').format(avgSteps)} / ${NumberFormat('#,###', 'en_US').format(stepTarget)}/day',
+                        ),
                         percent: stepsScore,
                         color: primaryColor,
                       ),
                       const SizedBox(height: 10),
                       _AchievRow(
                         icon: Icons.local_fire_department_rounded,
-                        label: 'Target Kalori Terbakar',
-                        currentText: '$avgCalBurned / 300 kkal/hari',
+                        label: context.trPair(
+                          'Target Kalori Terbakar',
+                          'Calories Burned Target',
+                        ),
+                        currentText: context.trPair(
+                          '$avgCalBurned / 300 kkal/hari',
+                          '$avgCalBurned / 300 kcal/day',
+                        ),
                         percent: calScore,
                         color: const Color(0xFF10B981),
                       ),
-                      const SizedBox(height: 80),
+                      const SizedBox(height: 12),
                     ]),
                   ),
                 ),
@@ -264,7 +354,7 @@ class _EmptyState extends StatelessWidget {
           Icon(Icons.bar_chart_rounded, size: 64, color: Colors.grey.shade400),
           const SizedBox(height: 16),
           Text(
-            'Belum ada data bulanan',
+            context.trPair('Belum ada data bulanan', 'No monthly data yet'),
             style: TextStyle(
               fontSize: 18,
               color: Theme.of(context).textTheme.bodyMedium?.color,
@@ -272,7 +362,10 @@ class _EmptyState extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Lakukan aktivitas selama beberapa hari\nuntuk melihat laporan bulanan Anda.',
+            context.trPair(
+              'Lakukan aktivitas selama beberapa hari\nuntuk melihat laporan bulanan Anda.',
+              'Stay active for a few days\nto see your monthly health report.',
+            ),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 14,
@@ -411,149 +504,183 @@ class _BarChartCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final data = summaries.reversed.toList();
-    // Ensure we have at least some data or padding
     final values = data.map(valueSelector).toList();
     final maxVal =
         values.isEmpty ? 1.0 : values.reduce((a, b) => a > b ? a : b);
-    final chartMaxY = maxY ?? (maxVal == 0 ? 10.0 : maxVal * 1.2);
+    final rawMax = maxY ?? (maxVal == 0 ? 10.0 : maxVal * 1.2);
+    final chartMaxY = rawMax < 4.0 ? 4.0 : rawMax;
+    final yInterval = math.max((chartMaxY / 4).ceilToDouble(), 1.0);
+    final xStep = math.max(1, (data.length / 5).ceil());
 
-    return Container(
-      height: 200, // Increased height for better clarity
-      padding: const EdgeInsets.fromLTRB(12, 24, 12, 8),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 15,
-            offset: const Offset(0, 5),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final chartWidth = math.max(constraints.maxWidth - 64, 140.0);
+        final computedBarWidth = data.isEmpty
+            ? 12.0
+            : (chartWidth / (data.length * 1.85)).clamp(5.0, 18.0);
+        final adaptiveHeight = constraints.maxWidth < 340 ? 185.0 : 210.0;
+
+        return Container(
+          height: adaptiveHeight,
+          padding: const EdgeInsets.fromLTRB(12, 20, 14, 10),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF1E293B) : Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.03),
+                blurRadius: 15,
+                offset: const Offset(0, 5),
+              ),
+            ],
+            border: Border.all(
+                color: Theme.of(context).dividerColor.withValues(alpha: 0.08)),
           ),
-        ],
-        border: Border.all(
-            color: Theme.of(context).dividerColor.withValues(alpha: 0.08)),
-      ),
-      child: BarChart(
-        BarChartData(
-          maxY: chartMaxY,
-          barTouchData: BarTouchData(
-            enabled: true,
-            touchTooltipData: BarTouchTooltipData(
-              getTooltipColor: (_) =>
-                  isDark ? const Color(0xFF334155) : Colors.white,
-              tooltipBorder: BorderSide(color: barColor.withValues(alpha: 0.3)),
-              getTooltipItem: (group, groupIndex, rod, rodIndex) {
-                return BarTooltipItem(
-                  '${data[groupIndex].date.substring(8)} \n',
-                  TextStyle(
-                      color: isDark ? Colors.white : Colors.black,
-                      fontWeight: FontWeight.bold),
-                  children: [
-                    TextSpan(
-                      text: rod.toY.toStringAsFixed(0),
-                      style: TextStyle(
-                          color: barColor,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 16),
+          child: BarChart(
+            BarChartData(
+              maxY: chartMaxY,
+              alignment: BarChartAlignment.spaceAround,
+              barTouchData: BarTouchData(
+                enabled: true,
+                touchTooltipData: BarTouchTooltipData(
+                  fitInsideHorizontally: true,
+                  fitInsideVertically: true,
+                  getTooltipColor: (_) =>
+                      isDark ? const Color(0xFF334155) : Colors.white,
+                  tooltipBorder:
+                      BorderSide(color: barColor.withValues(alpha: 0.3)),
+                  getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                    final d = data[groupIndex].date;
+                    final shortDate = d.length >= 10 ? d.substring(8) : d;
+                    return BarTooltipItem(
+                      '$shortDate\n',
+                      TextStyle(
+                          color: isDark ? Colors.white : Colors.black,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12),
+                      children: [
+                        TextSpan(
+                          text: rod.toY.toStringAsFixed(0),
+                          style: TextStyle(
+                              color: barColor,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 15),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+              titlesData: FlTitlesData(
+                topTitles:
+                    const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                rightTitles:
+                    const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                leftTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 40,
+                    interval: yInterval,
+                    getTitlesWidget: (val, meta) {
+                      if (val == 0 || val >= meta.max * 0.96) {
+                        return const SizedBox.shrink();
+                      }
+                      final String text;
+                      if (val >= 1000) {
+                        text =
+                            '${(val / 1000).toStringAsFixed(val % 1000 == 0 ? 0 : 1)}k';
+                      } else {
+                        text = val.toInt().toString();
+                      }
+                      return SideTitleWidget(
+                        axisSide: meta.axisSide,
+                        space: 4,
+                        child: Text(
+                          text,
+                          style: TextStyle(
+                              fontSize: 10, color: Theme.of(context).hintColor),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                bottomTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 28,
+                    interval: 1,
+                    getTitlesWidget: (val, meta) {
+                      if ((val - val.roundToDouble()).abs() > 0.01) {
+                        return const SizedBox.shrink();
+                      }
+                      final idx = val.round();
+                      if (idx < 0 || idx >= data.length) {
+                        return const SizedBox.shrink();
+                      }
+                      final isFirst = idx == 0;
+                      final isLast = idx == data.length - 1;
+                      final isStep = idx % xStep == 0;
+                      final tooCloseToLast = !isLast &&
+                          (data.length - 1 - idx) <
+                              math.max(1, (xStep * 0.7).ceil());
+
+                      if (isFirst || (isStep && !tooCloseToLast) || isLast) {
+                        final rawDate = data[idx].date;
+                        final dateStr = rawDate.length >= 10
+                            ? rawDate.substring(8)
+                            : '${idx + 1}';
+                        return SideTitleWidget(
+                          axisSide: meta.axisSide,
+                          space: 6,
+                          child: Text(
+                            dateStr,
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color:
+                                  Theme.of(context).textTheme.bodySmall?.color,
+                            ),
+                          ),
+                        );
+                      }
+                      return const SizedBox.shrink();
+                    },
+                  ),
+                ),
+              ),
+              gridData: FlGridData(
+                show: true,
+                drawVerticalLine: false,
+                horizontalInterval: yInterval,
+                getDrawingHorizontalLine: (_) => FlLine(
+                  color: Theme.of(context).dividerColor.withValues(alpha: 0.06),
+                  strokeWidth: 1,
+                ),
+              ),
+              borderData: FlBorderData(show: false),
+              barGroups: List.generate(data.length, (i) {
+                return BarChartGroupData(
+                  x: i,
+                  barRods: [
+                    BarChartRodData(
+                      toY: valueSelector(data[i]),
+                      color: barColor,
+                      width: computedBarWidth,
+                      borderRadius:
+                          const BorderRadius.vertical(top: Radius.circular(4)),
+                      backDrawRodData: BackgroundBarChartRodData(
+                        show: true,
+                        toY: chartMaxY,
+                        color: barColor.withValues(alpha: 0.05),
+                      ),
                     ),
                   ],
                 );
-              },
+              }),
             ),
           ),
-          titlesData: FlTitlesData(
-            topTitles:
-                const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-            rightTitles:
-                const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-            leftTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 36,
-                getTitlesWidget: (val, meta) {
-                  if (val == meta.max || val == 0) {
-                    return const SizedBox.shrink();
-                  }
-                  String text;
-                  if (val >= 1000) {
-                    text = '${(val / 1000).toStringAsFixed(val % 1000 == 0 ? 0 : 1)}k';
-                  } else {
-                    text = val.toInt().toString();
-                  }
-                  return Text(
-                    text,
-                    style: TextStyle(
-                        fontSize: 10, color: Theme.of(context).hintColor),
-                  );
-                },
-              ),
-            ),
-            bottomTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                getTitlesWidget: (val, _) {
-                  final idx = val.toInt();
-                  if (idx >= 0 && idx < data.length) {
-                    final step = (data.length / 5).ceil().clamp(1, 10);
-                    final isFirst = idx == 0;
-                    final isLast = idx == data.length - 1;
-                    final isStep = idx % step == 0;
-                    final tooCloseToLast = (data.length - 1 - idx) < (step * 0.7);
-
-                    if (isFirst || (isStep && !tooCloseToLast) || isLast) {
-                      final rawDate = data[idx].date;
-                      final dateStr = rawDate.length >= 10
-                          ? rawDate.substring(8)
-                          : '${idx + 1}';
-                      return Padding(
-                        padding: const EdgeInsets.only(top: 8.0),
-                        child: Text(
-                          dateStr,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: Theme.of(context).textTheme.bodySmall?.color,
-                          ),
-                        ),
-                      );
-                    }
-                  }
-                  return const SizedBox.shrink();
-                },
-              ),
-            ),
-          ),
-          gridData: FlGridData(
-            show: true,
-            drawVerticalLine: false,
-            horizontalInterval: chartMaxY / 4,
-            getDrawingHorizontalLine: (_) => FlLine(
-              color: Theme.of(context).dividerColor.withValues(alpha: 0.05),
-              strokeWidth: 1,
-            ),
-          ),
-          borderData: FlBorderData(show: false),
-          barGroups: List.generate(data.length, (i) {
-            return BarChartGroupData(
-              x: i,
-              barRods: [
-                BarChartRodData(
-                  toY: valueSelector(data[i]),
-                  color: barColor,
-                  width: data.length > 20 ? 6 : 12,
-                  borderRadius:
-                      const BorderRadius.vertical(top: Radius.circular(4)),
-                  backDrawRodData: BackgroundBarChartRodData(
-                    show: true,
-                    toY: chartMaxY,
-                    color: barColor.withValues(alpha: 0.05),
-                  ),
-                ),
-              ],
-            );
-          }),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -568,122 +695,157 @@ class _LineChartCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isEn = context.isEn;
     final data = summaries.reversed.toList();
     final values = data.map((s) => s.steps.toDouble()).toList();
     final maxSteps =
         values.isEmpty ? 10000.0 : values.reduce((a, b) => a > b ? a : b);
-    final chartMaxY = maxSteps == 0 ? 10000.0 : maxSteps * 1.2;
+    final rawMax = maxSteps == 0 ? 10000.0 : maxSteps * 1.2;
+    final chartMaxY = rawMax < 100.0 ? 100.0 : rawMax;
+    final yInterval = math.max((chartMaxY / 4).ceilToDouble(), 25.0);
+    final xStep = math.max(1, (data.length / 5).ceil());
 
-    return Container(
-      height: 200,
-      padding: const EdgeInsets.fromLTRB(12, 24, 12, 8),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 15,
-            offset: const Offset(0, 5),
-          ),
-        ],
-        border: Border.all(
-            color: Theme.of(context).dividerColor.withValues(alpha: 0.08)),
-      ),
-      child: LineChart(
-        LineChartData(
-          maxY: chartMaxY,
-          minY: 0,
-          lineTouchData: LineTouchData(
-            touchTooltipData: LineTouchTooltipData(
-              getTooltipColor: (_) =>
-                  isDark ? const Color(0xFF334155) : Colors.white,
-              getTooltipItems: (items) {
-                return items.map((item) {
-                  return LineTooltipItem(
-                    '${NumberFormat('#,###').format(item.y)} langkah',
-                    TextStyle(color: lineColor, fontWeight: FontWeight.bold),
-                  );
-                }).toList();
-              },
-            ),
-          ),
-          gridData: FlGridData(
-            show: true,
-            drawVerticalLine: false,
-            horizontalInterval: chartMaxY / 4,
-            getDrawingHorizontalLine: (_) => FlLine(
-              color: Theme.of(context).dividerColor.withValues(alpha: 0.05),
-              strokeWidth: 1,
-            ),
-          ),
-          titlesData: FlTitlesData(
-            topTitles:
-                const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-            rightTitles:
-                const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-            leftTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 40,
-                getTitlesWidget: (val, meta) {
-                  if (val == meta.max || val == 0) {
-                    return const SizedBox.shrink();
-                  }
-                  if (val >= 1000) {
-                    return Text('${(val / 1000).toStringAsFixed(1)}k',
-                        style: TextStyle(
-                            fontSize: 10, color: Theme.of(context).hintColor));
-                  }
-                  return Text(val.toInt().toString(),
-                      style: TextStyle(
-                          fontSize: 10, color: Theme.of(context).hintColor));
-                },
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final adaptiveHeight = constraints.maxWidth < 340 ? 185.0 : 210.0;
+        return Container(
+          height: adaptiveHeight,
+          padding: const EdgeInsets.fromLTRB(12, 20, 14, 10),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF1E293B) : Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.03),
+                blurRadius: 15,
+                offset: const Offset(0, 5),
               ),
-            ),
-            bottomTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                getTitlesWidget: (val, _) {
-                  final idx = val.toInt();
-                  if (idx >= 0 && idx < data.length) {
-                    final step = (data.length / 5).ceil().clamp(1, 10);
-                    final isFirst = idx == 0;
-                    final isLast = idx == data.length - 1;
-                    final isStep = idx % step == 0;
-                    final tooCloseToLast = (data.length - 1 - idx) < (step * 0.7);
-
-                    if (isFirst || (isStep && !tooCloseToLast) || isLast) {
-                      final rawDate = data[idx].date;
-                      final dateStr = rawDate.length >= 10
-                          ? rawDate.substring(8)
-                          : '${idx + 1}';
-                      return Padding(
-                        padding: const EdgeInsets.only(top: 8.0),
-                        child: Text(
-                          dateStr,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: Theme.of(context).textTheme.bodySmall?.color,
-                          ),
-                        ),
+            ],
+            border: Border.all(
+                color: Theme.of(context).dividerColor.withValues(alpha: 0.08)),
+          ),
+          child: LineChart(
+            LineChartData(
+              maxY: chartMaxY,
+              minY: 0,
+              minX: 0,
+              maxX: math.max(1.0, (data.length - 1).toDouble()),
+              clipData: const FlClipData.all(),
+              lineTouchData: LineTouchData(
+                touchTooltipData: LineTouchTooltipData(
+                  fitInsideHorizontally: true,
+                  fitInsideVertically: true,
+                  getTooltipColor: (_) =>
+                      isDark ? const Color(0xFF334155) : Colors.white,
+                  getTooltipItems: (items) {
+                    return items.map((item) {
+                      return LineTooltipItem(
+                        '${NumberFormat('#,###', isEn ? 'en_US' : 'id_ID').format(item.y)} ${isEn ? 'steps' : 'langkah'}',
+                        TextStyle(color: lineColor, fontWeight: FontWeight.bold),
                       );
-                    }
-                  }
-                  return const SizedBox.shrink();
-                },
+                    }).toList();
+                  },
+                ),
               ),
-            ),
-          ),
-          borderData: FlBorderData(show: false),
-          lineBarsData: [
-            LineChartBarData(
-              spots: List.generate(data.length, (i) {
-                return FlSpot(i.toDouble(), data[i].steps.toDouble());
-              }),
-              isCurved: true,
-              curveSmoothness: 0.35,
+              gridData: FlGridData(
+                show: true,
+                drawVerticalLine: false,
+                horizontalInterval: yInterval,
+                getDrawingHorizontalLine: (_) => FlLine(
+                  color: Theme.of(context).dividerColor.withValues(alpha: 0.06),
+                  strokeWidth: 1,
+                ),
+              ),
+              titlesData: FlTitlesData(
+                topTitles:
+                    const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                rightTitles:
+                    const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                leftTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 42,
+                    interval: yInterval,
+                    getTitlesWidget: (val, meta) {
+                      if (val == 0 || val >= meta.max * 0.96) {
+                        return const SizedBox.shrink();
+                      }
+                      if (val >= 1000) {
+                        return SideTitleWidget(
+                          axisSide: meta.axisSide,
+                          space: 4,
+                          child: Text(
+                            '${(val / 1000).toStringAsFixed(val % 1000 == 0 ? 0 : 1)}k',
+                            style: TextStyle(
+                                fontSize: 10,
+                                color: Theme.of(context).hintColor),
+                          ),
+                        );
+                      }
+                      return SideTitleWidget(
+                        axisSide: meta.axisSide,
+                        space: 4,
+                        child: Text(val.toInt().toString(),
+                            style: TextStyle(
+                                fontSize: 10,
+                                color: Theme.of(context).hintColor)),
+                      );
+                    },
+                  ),
+                ),
+                bottomTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 28,
+                    interval: 1,
+                    getTitlesWidget: (val, meta) {
+                      if ((val - val.roundToDouble()).abs() > 0.01) {
+                        return const SizedBox.shrink();
+                      }
+                      final idx = val.round();
+                      if (idx < 0 || idx >= data.length) {
+                        return const SizedBox.shrink();
+                      }
+                      final isFirst = idx == 0;
+                      final isLast = idx == data.length - 1;
+                      final isStep = idx % xStep == 0;
+                      final tooCloseToLast = !isLast &&
+                          (data.length - 1 - idx) <
+                              math.max(1, (xStep * 0.7).ceil());
+
+                      if (isFirst || (isStep && !tooCloseToLast) || isLast) {
+                        final rawDate = data[idx].date;
+                        final dateStr = rawDate.length >= 10
+                            ? rawDate.substring(8)
+                            : '${idx + 1}';
+                        return SideTitleWidget(
+                          axisSide: meta.axisSide,
+                          space: 6,
+                          child: Text(
+                            dateStr,
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color:
+                                  Theme.of(context).textTheme.bodySmall?.color,
+                            ),
+                          ),
+                        );
+                      }
+                      return const SizedBox.shrink();
+                    },
+                  ),
+                ),
+              ),
+              borderData: FlBorderData(show: false),
+              lineBarsData: [
+                LineChartBarData(
+                  spots: List.generate(data.length, (i) {
+                    return FlSpot(i.toDouble(), data[i].steps.toDouble());
+                  }),
+                  isCurved: true,
+                  preventCurveOverShooting: true,
+                  curveSmoothness: 0.32,
               color: lineColor,
               barWidth: 4,
               isStrokeCapRound: true,
@@ -714,6 +876,156 @@ class _LineChartCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+      },
+    );
+  }
+}
+
+class _TargetPieChartCard extends StatelessWidget {
+  final double waterScore;
+  final double stepsScore;
+  final double calScore;
+  final bool isDark;
+
+  const _TargetPieChartCard({
+    required this.waterScore,
+    required this.stepsScore,
+    required this.calScore,
+    required this.isDark,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final w = waterScore.clamp(0.05, 1.0);
+    final s = stepsScore.clamp(0.05, 1.0);
+    final c = calScore.clamp(0.05, 1.0);
+    final total = w + s + c;
+
+    final segments = [
+      (
+        label: context.trPair('Air Minum', 'Water'),
+        pct: (w / total) * 100,
+        scorePct: (waterScore * 100).round(),
+        color: const Color(0xFF0D9488),
+      ),
+      (
+        label: context.trPair('Langkah', 'Steps'),
+        pct: (s / total) * 100,
+        scorePct: (stepsScore * 100).round(),
+        color: const Color(0xFF0284C7),
+      ),
+      (
+        label: context.trPair('Bakar Kalori', 'Calories Burned'),
+        pct: (c / total) * 100,
+        scorePct: (calScore * 100).round(),
+        color: const Color(0xFF10B981),
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 330;
+        final chartSize = compact ? 136.0 : 158.0;
+        final radius = compact ? 36.0 : 42.0;
+
+        final pieWidget = SizedBox(
+          width: chartSize,
+          height: chartSize,
+          child: PieChart(
+            PieChartData(
+              sectionsSpace: 3,
+              centerSpaceRadius: compact ? 28 : 34,
+              sections: segments.map((seg) {
+                final showInside = seg.pct >= 12.0;
+                return PieChartSectionData(
+                  value: seg.pct,
+                  color: seg.color,
+                  radius: radius,
+                  showTitle: showInside,
+                  title: '${seg.pct.round()}%',
+                  titlePositionPercentageOffset: 0.56,
+                  titleStyle: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        );
+
+        final legendWidget = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: segments.map((seg) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: seg.color,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      seg.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: isDark ? Colors.white70 : const Color(0xFF334155),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    '${seg.scorePct}%',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: seg.color,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }).toList(),
+        );
+
+        return Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF1E293B) : Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: Theme.of(context).dividerColor.withValues(alpha: 0.08),
+            ),
+          ),
+          child: compact
+              ? Column(
+                  children: [
+                    pieWidget,
+                    const SizedBox(height: 14),
+                    legendWidget,
+                  ],
+                )
+              : Row(
+                  children: [
+                    pieWidget,
+                    const SizedBox(width: 16),
+                    Expanded(child: legendWidget),
+                  ],
+                ),
+        );
+      },
     );
   }
 }

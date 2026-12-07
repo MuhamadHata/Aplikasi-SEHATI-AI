@@ -235,27 +235,24 @@
     "category": "Makanan Utama"
   },
   "pecel lele": {
-    "name": "Pecel Lele + Nasi",
+    "name": "Pecel Lele",
     "emoji": "🐟",
-    "calories": 590,
-    "protein": 28.0,
-    "carbs": 66.0,
-    "fat": 23.5,
-    "fiber": 3.5,
-    "sugar": 2.0,
+    "calories": 310,
+    "protein": 22.0,
+    "carbs": 8.0,
+    "fat": 21.0,
+    "fiber": 1.5,
+    "sugar": 1.5,
     "caffeineMg": 0,
-    "serving": "1 porsi",
-    "category": "Makanan Utama",
+    "serving": "1 ekor (140g)",
+    "category": "Lauk Pauk",
     "aliases": [
       "pecel lele",
-      "lele goreng",
-      "nasi pecel lele"
+      "lele goreng"
     ],
     "ingredients": [
-      "Nasi putih (200g)",
-      "1 Ekor ikan lele goreng garing renyah",
-      "Sambal tomat terasi gurih pedas khas lamongan",
-      "Lalapan daun kemangi, kubis, timun"
+      "1 Ekor ikan lele goreng garing",
+      "Sambal terasi tomat & lalapan"
     ]
   },
   "rawon": {
@@ -320,26 +317,34 @@
     ]
   },
   "ayam pop": {
-    "name": "Ayam Pop",
+    "name": "Ayam Pop Khas Minang",
     "emoji": "🍗",
-    "calories": 250,
-    "protein": 18.0,
-    "carbs": 0.0,
-    "fat": 15.0,
-    "fiber": 0.0,
-    "sugar": 0.0,
-    "category": "Lauk Pauk"
+    "calories": 210,
+    "protein": 22.0,
+    "carbs": 2.0,
+    "fat": 12.0,
+    "fiber": 0.5,
+    "sugar": 0.5,
+    "category": "Lauk Pauk",
+    "serving": "1 potong",
+    "aliases": [
+      "ayam pop padang"
+    ]
   },
   "dendeng batokok": {
-    "name": "Dendeng Batokok",
+    "name": "Dendeng Batokok Sambal Lado Ijo",
     "emoji": "🥩",
-    "calories": 300,
-    "protein": 25.0,
-    "carbs": 2.0,
-    "fat": 20.0,
-    "fiber": 0.0,
-    "sugar": 0.0,
-    "category": "Lauk Pauk"
+    "calories": 230,
+    "protein": 22.0,
+    "carbs": 4.0,
+    "fat": 13.0,
+    "fiber": 1.0,
+    "sugar": 1.0,
+    "category": "Lauk Pauk",
+    "serving": "1 porsi",
+    "aliases": [
+      "dendeng batokok"
+    ]
   },
   "gulai ikan": {
     "name": "Gulai Ikan",
@@ -380,20 +385,20 @@
     "category": "Makanan Pokok"
   },
   "nasi goreng spesial": {
-    "name": "Nasi Goreng Spesial",
+    "name": "Nasi Goreng Spesial Telur & Ayam",
+    "emoji": "🍚",
+    "calories": 510,
+    "protein": 17.0,
+    "carbs": 68.0,
+    "fat": 18.0,
+    "fiber": 2.5,
+    "sugar": 3.0,
+    "category": "Makanan Utama",
+    "serving": "1 porsi (piring)",
     "aliases": [
-      "nasgor special",
-      "nasgor spesial"
-    ],
-    "emoji": "🍳",
-    "calories": 380,
-    "protein": 14.0,
-    "carbs": 45.0,
-    "fat": 16.0,
-    "fiber": 2.0,
-    "sugar": 2.5,
-    "serving": "1 porsi (250g)",
-    "category": "Makanan Pokok"
+      "nasi goreng",
+      "nasgor"
+    ]
   },
   "nasi uduk": {
     "name": "Nasi Uduk",
@@ -765,23 +770,19 @@
     ]
   },
   "tempe mendoan": {
-    "name": "Tempe Mendoan",
+    "name": "Tempe Mendoan Bumbu Kecap Cabe",
     "emoji": "🧈",
-    "calories": 140,
-    "protein": 5.5,
-    "carbs": 10.0,
-    "fat": 9.0,
-    "fiber": 1.2,
-    "sugar": 0.5,
-    "caffeineMg": 0,
-    "serving": "1 lembar (60g)",
-    "category": "Pelengkap",
+    "calories": 160,
+    "protein": 7.5,
+    "carbs": 14.0,
+    "fat": 8.5,
+    "fiber": 2.0,
+    "sugar": 1.5,
+    "category": "Gorengan",
+    "serving": "1 lembar lebar",
     "aliases": [
-      "tempe mendoan",
-      "mendoan"
-    ],
-    "ingredients": [
-      "1 Lembar tempe tipis berbalut adonan tepung beras berbumbu daun bawang setengah matang"
+      "mendoan",
+      "tempe mendoan purwokerto"
     ]
   },
   "tahu isi": {
@@ -1197,20 +1198,31 @@
     "category": "Kue Tradisional"
   },
   "onde onde": {
-    "name": "Onde-Onde",
+    "name": "Onde-Onde Kacang Hijau",
     "aliases": [
-      "onde onde wijen"
+      "onde onde",
+      "kue onde onde",
+      "onde-onde wijen"
     ],
-    "emoji": "🟡",
-    "calories": 220,
-    "protein": 4.5,
-    "carbs": 35.0,
-    "fat": 8.0,
-    "fiber": 2.0,
-    "sugar": 12.0,
-    "serving": "3 buah (90g)",
-    "category": "Jajanan Pasar",
-    "source": "TKPI Kemenkes"
+    "emoji": "🍘",
+    "calories": 160,
+    "protein": 3.2,
+    "carbs": 26.0,
+    "fat": 5.0,
+    "fiber": 1.5,
+    "sugar": 10.0,
+    "serving": "1 buah (50g)",
+    "category": "Kue Tradisional",
+    "source": "TKPI Kemenkes",
+    "brand": "Jajanan Pasar",
+    "ingredients": [
+      "Kulit ketan kenyal",
+      "Biji wijen putih sangrai",
+      "Pasta kacang hijau manis"
+    ],
+    "visual_clues": [
+      "bola goreng berwarna cokelat keemasan yang permukaannya dipenuhi taburan biji wijen putih rapat berisi pasta kacang hijau lembut"
+    ]
   },
   "lupis": {
     "name": "Lupis",
@@ -1377,28 +1389,18 @@
     ]
   },
   "es campur": {
-    "name": "Es Campur Segar",
+    "name": "Es Campur Medan / Jakarta",
     "emoji": "🍧",
-    "calories": 290,
-    "protein": 2.8,
-    "carbs": 56.0,
-    "fat": 7.5,
+    "calories": 250,
+    "protein": 3.0,
+    "carbs": 48.0,
+    "fat": 6.0,
     "fiber": 2.5,
-    "sugar": 36.0,
-    "caffeineMg": 0,
-    "serving": "1 mangkuk (350ml)",
+    "sugar": 34.0,
     "category": "Minuman",
+    "serving": "1 mangkok",
     "aliases": [
-      "es campur",
-      "es campur medan"
-    ],
-    "ingredients": [
-      "Cincau hitam kenyal",
-      "Kolang-kaling manis kenyal",
-      "Tape singkong manis",
-      "Alpukat & nangka",
-      "Sirup merah cocopandan harum",
-      "Susu kental manis & es serut"
+      "es campur"
     ]
   },
   "wedang jahe": {
@@ -1583,47 +1585,34 @@
     "category": "Makanan Pokok"
   },
   "nasi goreng seafood": {
-    "name": "Nasi Goreng Seafood",
-    "aliases": [
-      "nasgor seafood",
-      "nasi goreng campur laut"
-    ],
-    "emoji": "🦐",
-    "calories": 420,
-    "protein": 18.0,
-    "carbs": 52.0,
-    "fat": 16.0,
+    "name": "Nasi Goreng Seafood (Udang, Cumi)",
+    "emoji": "🍚",
+    "calories": 520,
+    "protein": 22.0,
+    "carbs": 66.0,
+    "fat": 18.0,
     "fiber": 2.0,
-    "sugar": 3.0,
-    "serving": "1 porsi (300g)",
+    "sugar": 2.5,
     "category": "Makanan Utama",
-    "source": "TKPI Kemenkes"
+    "serving": "1 porsi",
+    "aliases": [
+      "nasgor seafood"
+    ]
   },
   "bakso malang": {
-    "name": "Bakso Malang Komplit",
+    "name": "Bakso Malang Lengkap (Pangsit Goreng & Tahu)",
     "emoji": "🍜",
-    "calories": 480,
-    "protein": 24.0,
-    "carbs": 48.0,
-    "fat": 21.5,
-    "fiber": 2.8,
-    "sugar": 2.0,
-    "caffeineMg": 0,
-    "serving": "1 mangkuk porsi",
+    "calories": 420,
+    "protein": 19.0,
+    "carbs": 42.0,
+    "fat": 20.0,
+    "fiber": 2.0,
+    "sugar": 2.5,
     "category": "Makanan Utama",
+    "serving": "1 mangkok",
     "aliases": [
       "bakso malang",
-      "bakwan malang",
-      "pangsit malang"
-    ],
-    "ingredients": [
-      "Bakso sapi halus & urat",
-      "1 Pangsit goreng kembang renyah Malang",
-      "1 Pangsit basah kukus",
-      "1 Tahu bakso isi daging",
-      "1 Bakwan goreng bulat kenyal",
-      "Kuah kaldu bening gurih kaldu sumsum",
-      "Taburan seledri & bawang goreng"
+      "bakwan malang"
     ]
   },
   "mie bakso": {
@@ -1956,21 +1945,21 @@
     "category": "Buah"
   },
   "indomie goreng": {
-    "name": "Indomie Goreng",
-    "aliases": [
-      "indomie mie goreng",
-      "indomi goreng"
-    ],
-    "emoji": "🍝",
-    "calories": 395,
+    "name": "Indomie Goreng Original",
+    "emoji": "🍜",
+    "calories": 380,
     "protein": 8.0,
-    "carbs": 55.0,
-    "fat": 17.0,
+    "carbs": 54.0,
+    "fat": 14.0,
     "fiber": 2.0,
     "sugar": 4.0,
-    "serving": "1 bungkus (85g)",
     "category": "Mie Instan",
-    "source": "Open Food Facts"
+    "serving": "1 bungkus (85g)",
+    "aliases": [
+      "indomie mie goreng",
+      "indomie goreng original",
+      "indomie"
+    ]
   },
   "indomie rebus": {
     "name": "Indomie Rebus",
@@ -2004,29 +1993,25 @@
     "category": "Fast Food Lokal"
   },
   "ayam geprek": {
-    "name": "Ayam Geprek Sambal Bawang + Nasi",
+    "name": "Ayam Geprek",
     "emoji": "🍗",
-    "calories": 650,
-    "protein": 31.0,
-    "carbs": 70.0,
-    "fat": 27.5,
-    "fiber": 3.0,
-    "sugar": 1.5,
+    "calories": 365,
+    "protein": 25.5,
+    "carbs": 12.0,
+    "fat": 24.0,
+    "fiber": 1.2,
+    "sugar": 1.0,
     "caffeineMg": 0,
-    "serving": "1 porsi (350g)",
-    "category": "Makanan Utama",
+    "serving": "1 potong (150g)",
+    "category": "Lauk Pauk",
     "aliases": [
       "ayam geprek",
-      "nasi ayam geprek",
-      "ayam geprek bensu",
-      "geprek sambal bawang"
+      "geprek sambal bawang",
+      "ayam geprek crispy"
     ],
     "ingredients": [
-      "Nasi putih hangat (200g)",
-      "Ayam goreng tepung krispi digeprek hancur",
-      "Sambal bawang cabai rawit uleg pedas",
-      "Minyak panas bawang",
-      "Irisan timun segar lalapan"
+      "1 Potong ayam goreng tepung krispi",
+      "Sambal bawang cabai rawit uleg pedas"
     ]
   },
   "mie ayam pangsit": {
@@ -2046,35 +2031,19 @@
     "category": "Makanan Utama"
   },
   "nasi padang rendang": {
-    "name": "Nasi Padang Rendang",
+    "name": "Nasi Padang Lauk Rendang Daging Sapi",
     "emoji": "🍛",
     "calories": 680,
-    "protein": 26.5,
-    "carbs": 74.0,
-    "fat": 31.0,
+    "protein": 28.0,
+    "carbs": 75.0,
+    "fat": 28.0,
     "fiber": 4.5,
-    "sugar": 2.5,
-    "caffeineMg": 0,
-    "serving": "1 porsi piring",
+    "sugar": 3.0,
     "category": "Makanan Utama",
+    "serving": "1 porsi lengkap",
     "aliases": [
       "nasi padang rendang",
-      "nasi rendang",
-      "nasi bungkus rendang",
-      "nasi padang daging"
-    ],
-    "ingredients": [
-      "Nasi putih pulen (200g)",
-      "1 Potong rendang daging sapi empuk bumbu rempah",
-      "Sayur daun singkong rebus gurih",
-      "Siraman kuah gulai nangka & santan rempah",
-      "Sambal ijo Padang khas Minang"
-    ],
-    "visual_clues": [
-      "nasi putih disiram kuah gulai kuning kemerahan",
-      "sepotong daging rendang cokelat kehitaman berminyak rempah",
-      "sayur hijau daun singkong rebus",
-      "sambal ijo cabai hijau uleg kasar"
+      "nasi rendang"
     ]
   },
   "gule kambing": {
@@ -2094,21 +2063,19 @@
     "category": "Makanan Utama"
   },
   "sate padang": {
-    "name": "Sate Padang",
-    "aliases": [
-      "sate pariaman",
-      "sate minang"
-    ],
+    "name": "Sate Padang Daging Sapi Kuah Kental",
     "emoji": "🍢",
-    "calories": 240,
+    "calories": 320,
     "protein": 22.0,
-    "carbs": 10.0,
-    "fat": 12.0,
-    "fiber": 1.0,
-    "sugar": 2.0,
-    "serving": "10 tusuk (150g)",
-    "category": "Makanan Khas Daerah",
-    "source": "TKPI Kemenkes"
+    "carbs": 22.0,
+    "fat": 15.0,
+    "fiber": 1.5,
+    "sugar": 3.0,
+    "category": "Makanan Utama",
+    "serving": "7 tusuk",
+    "aliases": [
+      "sate padang"
+    ]
   },
   "pindang ikan": {
     "name": "Pindang Ikan",
@@ -3106,19 +3073,33 @@
     "category": "Kue Tradisional"
   },
   "bika ambon": {
-    "name": "Bika Ambon",
+    "name": "Bika Ambon Khas Medan",
     "aliases": [
-      "bika"
+      "bika ambon",
+      "kue bika ambon",
+      "bika ambon medan"
     ],
-    "emoji": "🟡",
-    "calories": 290,
-    "protein": 5.0,
-    "carbs": 50.0,
-    "fat": 8.0,
-    "fiber": 0.5,
-    "sugar": 28.0,
-    "serving": "1 potong (80g)",
-    "category": "Kue Tradisional"
+    "emoji": "🥮",
+    "calories": 190,
+    "protein": 3.5,
+    "carbs": 33.0,
+    "fat": 5.0,
+    "fiber": 0.8,
+    "sugar": 16.0,
+    "serving": "1 potong (60g)",
+    "category": "Kue Tradisional",
+    "brand": "Tradisional Medan",
+    "ingredients": [
+      "Tepung tapioka/sagu",
+      "Santan kelapa kental",
+      "Kuning telur",
+      "Gula pasir",
+      "Air nira/ragi",
+      "Daun jeruk dan serai"
+    ],
+    "visual_clues": [
+      "kue berongga-rongga sarang semut rapat memanjang berwarna kuning cerah keemasan kecokelatan di bagian luar dengan aroma khas daun jeruk dan nira"
+    ]
   },
   "kue ape": {
     "name": "Kue Ape",
@@ -3151,21 +3132,21 @@
     "category": "Kue Tradisional"
   },
   "pop mie": {
-    "name": "Pop Mie",
+    "name": "Pop Mie (Umum)",
+    "emoji": "🍜",
+    "calories": 350,
+    "protein": 7.0,
+    "carbs": 46.0,
+    "fat": 15.0,
+    "fiber": 2.0,
+    "sugar": 3.0,
+    "category": "Mie Instan",
+    "serving": "1 cup (75g)",
     "aliases": [
       "pop mie cup",
-      "cup noodle"
-    ],
-    "emoji": "🍜",
-    "calories": 345,
-    "protein": 6.5,
-    "carbs": 46.0,
-    "fat": 15.5,
-    "fiber": 1.5,
-    "sugar": 3.0,
-    "serving": "1 cup (75g)",
-    "category": "Mie Instan",
-    "source": "Open Food Facts"
+      "popmie",
+      "pop mie rasa"
+    ]
   },
   "mie sedaap": {
     "name": "Mie Sedaap",
@@ -3367,50 +3348,35 @@
     ]
   },
   "tahu bulat": {
-    "name": "Tahu Bulat",
-    "aliases": [
-      "tahu bundar",
-      "tahubul"
-    ],
-    "emoji": "🟡",
-    "calories": 95,
-    "protein": 6.0,
-    "carbs": 5.0,
-    "fat": 6.0,
+    "name": "Tahu Bulat Goreng Kopong",
+    "emoji": "🧈",
+    "calories": 120,
+    "protein": 5.0,
+    "carbs": 8.0,
+    "fat": 7.5,
     "fiber": 0.5,
     "sugar": 0.5,
-    "serving": "5 buah (80g)",
-    "category": "Jajanan",
-    "visual_clues": [
-      "bulat sempurna",
-      "kuning",
-      "mengembang",
-      "kecil-kecil banyak"
+    "category": "Jajanan Pasar",
+    "serving": "5 butir",
+    "aliases": [
+      "tahu bulat goreng",
+      "tahu bulat"
     ]
   },
   "es teh manis": {
     "name": "Es Teh Manis",
     "emoji": "🧋",
-    "calories": 120,
-    "protein": 0.2,
-    "carbs": 30.0,
+    "calories": 90,
+    "protein": 0.0,
+    "carbs": 22.0,
     "fat": 0.0,
     "fiber": 0.0,
-    "sugar": 28.0,
-    "caffeineMg": 35,
-    "serving": "1 gelas besar (350ml)",
+    "sugar": 22.0,
     "category": "Minuman",
+    "serving": "1 gelas (350ml)",
     "aliases": [
-      "es teh manis",
-      "esteh manis",
       "es teh",
-      "esteh",
       "teh manis dingin"
-    ],
-    "ingredients": [
-      "Seduhan teh melati wangi pekat",
-      "Gula pasir murni manis (sekitar 2-3 sendok makan)",
-      "Es batu kristal melimpah"
     ]
   },
   "dawet": {
@@ -3657,27 +3623,18 @@
   },
   "pempek kapal selam": {
     "name": "Pempek Kapal Selam Palembang",
-    "emoji": "🥟",
-    "calories": 340,
-    "protein": 18.5,
-    "carbs": 42.0,
-    "fat": 11.5,
+    "emoji": "🐟",
+    "calories": 380,
+    "protein": 16.0,
+    "carbs": 48.0,
+    "fat": 12.0,
     "fiber": 2.0,
-    "sugar": 8.0,
-    "caffeineMg": 0,
-    "serving": "1 buah besar (180g)",
-    "category": "Camilan",
+    "sugar": 14.0,
+    "category": "Jajanan Pasar",
+    "serving": "1 buah besar + cuko",
     "aliases": [
       "pempek kapal selam",
-      "pempek telur besar",
-      "mpek mpek kapal selam"
-    ],
-    "ingredients": [
-      "Adonan kenyal daging ikan tenggiri & tepung sagu tani",
-      "1 Butir telur ayam utuh di dalam",
-      "Kuah cuko pekat manis pedas asam dari gula batok aren & asam jawa",
-      "Irisan timun segar lalapan",
-      "Taburan bubuk ebi kering gurih"
+      "kapal selam"
     ]
   },
   "lontong balap": {
@@ -4145,64 +4102,51 @@
     "source": "TKPI Kemenkes"
   },
   "es kelapa muda": {
-    "name": "Es Kelapa Muda",
-    "aliases": [
-      "kelapa muda",
-      "air kelapa",
-      "es degan"
-    ],
+    "name": "Es Kelapa Muda Air Gula Alami",
     "emoji": "🥥",
-    "calories": 80,
-    "protein": 1.0,
-    "carbs": 16.0,
-    "fat": 2.5,
-    "fiber": 1.5,
-    "sugar": 10.0,
-    "serving": "1 gelas (250ml)",
-    "category": "Minuman Tradisional",
-    "source": "TKPI Kemenkes"
+    "calories": 110,
+    "protein": 1.5,
+    "carbs": 24.0,
+    "fat": 1.0,
+    "fiber": 2.0,
+    "sugar": 18.0,
+    "category": "Minuman",
+    "serving": "1 gelas",
+    "aliases": [
+      "es kelapa",
+      "es degan",
+      "kelapa muda"
+    ]
   },
   "es teler": {
-    "name": "Es Teler Komplit",
+    "name": "Es Teler Santan Susu (Alpukat, Kelapa, Nangka)",
     "emoji": "🍧",
-    "calories": 320,
-    "protein": 3.2,
-    "carbs": 52.0,
-    "fat": 13.5,
-    "fiber": 3.0,
-    "sugar": 38.0,
-    "caffeineMg": 0,
-    "serving": "1 mangkuk (350ml)",
+    "calories": 290,
+    "protein": 3.5,
+    "carbs": 46.0,
+    "fat": 11.0,
+    "fiber": 4.0,
+    "sugar": 32.0,
     "category": "Minuman",
+    "serving": "1 mangkok",
     "aliases": [
-      "es teler",
-      "es teler 77",
-      "es teler komplit"
-    ],
-    "ingredients": [
-      "Daging buah alpukat mentega matang lembut",
-      "Daging kelapa muda kerok gurih segar",
-      "Potongan buah nangka manis harum",
-      "Susu kental manis putih",
-      "Santan kelapa gurih",
-      "Sirup gula & es serut dingin"
+      "es teler"
     ]
   },
   "es doger": {
-    "name": "Es Doger",
-    "aliases": [
-      "doger"
-    ],
+    "name": "Es Doger Tape Ketan Hitam Kelapa",
     "emoji": "🍧",
-    "calories": 215,
-    "protein": 2.5,
-    "carbs": 40.0,
-    "fat": 5.5,
-    "fiber": 1.5,
-    "sugar": 28.0,
-    "serving": "1 gelas (300ml)",
-    "category": "Minuman Tradisional",
-    "source": "TKPI Kemenkes"
+    "calories": 240,
+    "protein": 3.0,
+    "carbs": 44.0,
+    "fat": 6.5,
+    "fiber": 2.0,
+    "sugar": 30.0,
+    "category": "Minuman",
+    "serving": "1 gelas",
+    "aliases": [
+      "es doger"
+    ]
   },
   "sekoteng": {
     "name": "Sekoteng",
@@ -5714,20 +5658,20 @@
     "source": "Open Food Facts"
   },
   "roma kelapa": {
-    "name": "Roma Kelapa",
+    "name": "Biskuit Roma Kelapa",
+    "emoji": "🍪",
+    "calories": 130,
+    "protein": 2.0,
+    "carbs": 19.0,
+    "fat": 5.0,
+    "fiber": 1.0,
+    "sugar": 6.0,
+    "category": "Snack Kemasan",
+    "serving": "3 keping (27g)",
     "aliases": [
-      "roma kelapa biskuit"
-    ],
-    "emoji": "🥥",
-    "calories": 440,
-    "protein": 5.5,
-    "carbs": 65.0,
-    "fat": 18.0,
-    "fiber": 2.0,
-    "sugar": 20.0,
-    "serving": "1 bungkus (115g)",
-    "category": "Biskuit",
-    "source": "Open Food Facts"
+      "roma kelapa",
+      "biskuit roma"
+    ]
   },
   "khong guan": {
     "name": "Khong Guan",
@@ -5813,36 +5757,57 @@
   },
   "teh botol sosro": {
     "name": "Teh Botol Sosro",
-    "aliases": [
-      "teh botol",
-      "sosro"
-    ],
-    "emoji": "🍵",
-    "calories": 140,
+    "emoji": "🧃",
+    "calories": 120,
     "protein": 0.0,
-    "carbs": 34.0,
+    "carbs": 28.0,
     "fat": 0.0,
     "fiber": 0.0,
-    "sugar": 32.0,
-    "serving": "1 botol (390ml)",
+    "sugar": 28.0,
     "category": "Minuman Kemasan",
-    "source": "Open Food Facts"
+    "serving": "1 kotak/botol (250-450ml)",
+    "aliases": [
+      "teh botol sosro",
+      "teh botol",
+      "teh kotak sosro",
+      "sosro kotak"
+    ],
+    "caffeineMg": 35,
+    "brand": "Sosro",
+    "ingredients": [
+      "Air seduhan teh melati berkualitas",
+      "Gula tebu"
+    ],
+    "visual_clues": [
+      "kemasan kotak tetra pak merah kuning atau botol kaca/plastik berlogo tulisan merah Tehbotol Sosro"
+    ]
   },
   "pocari sweat": {
-    "name": "Pocari Sweat",
+    "name": "Pocari Sweat (Botol/Kaleng)",
     "aliases": [
-      "pocari"
+      "pocari sweat",
+      "pocari",
+      "minuman isotonik pocari"
     ],
-    "emoji": "💧",
+    "emoji": "🥤",
     "calories": 100,
     "protein": 0.0,
     "carbs": 25.0,
     "fat": 0.0,
     "fiber": 0.0,
     "sugar": 24.0,
-    "serving": "1 botol (350ml)",
+    "serving": "1 botol (350-500ml)",
     "category": "Minuman Kemasan",
-    "source": "Open Food Facts"
+    "source": "Open Food Facts",
+    "brand": "Otsuka Pocari Sweat",
+    "ingredients": [
+      "Air ion elektrolit",
+      "Gula",
+      "Garam mineral"
+    ],
+    "visual_clues": [
+      "botol atau kaleng berwarna biru laut cerah dengan tulisan gelombang ombak putih khas Pocari Sweat"
+    ]
   },
   "aqua": {
     "name": "Aqua",
@@ -6546,28 +6511,18 @@
     ]
   },
   "nasi padang ayam pop": {
-    "name": "Nasi Padang Ayam Pop",
-    "emoji": "🍗",
-    "calories": 610,
-    "protein": 28.0,
-    "carbs": 72.0,
-    "fat": 23.0,
+    "name": "Nasi Padang Lauk Ayam Pop",
+    "emoji": "🍛",
+    "calories": 590,
+    "protein": 26.0,
+    "carbs": 74.0,
+    "fat": 20.0,
     "fiber": 4.0,
-    "sugar": 2.0,
-    "caffeineMg": 0,
-    "serving": "1 porsi piring",
+    "sugar": 2.5,
     "category": "Makanan Utama",
+    "serving": "1 porsi lengkap",
     "aliases": [
-      "nasi padang ayam pop",
-      "nasi ayam pop",
-      "ayam pop padang"
-    ],
-    "ingredients": [
-      "Nasi putih (200g)",
-      "1 Potong ayam pop khas Minang lembut gurih",
-      "Sayur daun singkong rebus",
-      "Kuah gulai santan kaya rempah",
-      "Sambal merah tomat ayam pop gurih asam pedas"
+      "nasi ayam pop"
     ]
   },
   "nasi padang ayam bakar": {
@@ -6645,27 +6600,18 @@
     ]
   },
   "nasi padang telur dadar": {
-    "name": "Nasi Padang Telur Dadar",
-    "emoji": "🍳",
+    "name": "Nasi Padang Telur Dadar Tebal",
+    "emoji": "🍛",
     "calories": 540,
-    "protein": 18.5,
+    "protein": 18.0,
     "carbs": 74.0,
-    "fat": 18.5,
+    "fat": 19.0,
     "fiber": 4.0,
     "sugar": 2.0,
-    "caffeineMg": 0,
-    "serving": "1 porsi piring",
     "category": "Makanan Utama",
+    "serving": "1 porsi lengkap",
     "aliases": [
-      "nasi padang telur dadar",
-      "nasi telur dadar padang"
-    ],
-    "ingredients": [
-      "Nasi putih",
-      "1 Potong telur dadar Padang tebal gurih berempah",
-      "Sayur daun singkong",
-      "Kuah gulai",
-      "Sambal ijo"
+      "nasi telur padang"
     ]
   },
   "ayam geprek keju": {
@@ -6693,31 +6639,25 @@
     ]
   },
   "bebek goreng": {
-    "name": "Bebek Goreng Kremes + Nasi",
+    "name": "Bebek Goreng",
     "emoji": "🍗",
-    "calories": 750,
-    "protein": 33.0,
-    "carbs": 67.0,
-    "fat": 38.0,
-    "fiber": 3.0,
-    "sugar": 1.5,
+    "calories": 435,
+    "protein": 27.0,
+    "carbs": 7.5,
+    "fat": 33.0,
+    "fiber": 0.5,
+    "sugar": 1.0,
     "caffeineMg": 0,
-    "serving": "1 porsi",
-    "category": "Makanan Utama",
+    "serving": "1 potong (160g)",
+    "category": "Lauk Pauk",
     "aliases": [
       "bebek goreng",
-      "bebek sinjay",
-      "bebek madura",
-      "nasi bebek goreng",
+      "bebek kremes",
       "bebek bumbu hitam"
     ],
     "ingredients": [
-      "Nasi putih pulen hangat",
       "1 Potong bebek goreng empuk bumbu rempah",
-      "Bumbu hitam khas Madura gurih pekat",
-      "Taburan kremesan renyah gurih",
-      "Sambal korek cabai rawit pedas",
-      "Lalapan timun"
+      "Kremesan & sambal korek"
     ]
   },
   "bakso sapi komplit": {
@@ -6774,55 +6714,35 @@
     ]
   },
   "soto ayam lamongan": {
-    "name": "Soto Ayam Lamongan",
+    "name": "Soto Ayam Lamongan Lengkap Koya & Telur",
     "emoji": "🍲",
-    "calories": 380,
-    "protein": 24.0,
-    "carbs": 32.0,
-    "fat": 16.0,
-    "fiber": 3.0,
-    "sugar": 2.5,
-    "caffeineMg": 0,
-    "serving": "1 mangkuk (tanpa nasi)",
+    "calories": 310,
+    "protein": 20.0,
+    "carbs": 24.0,
+    "fat": 14.0,
+    "fiber": 2.0,
+    "sugar": 2.0,
     "category": "Makanan Utama",
+    "serving": "1 mangkok",
     "aliases": [
-      "soto ayam",
       "soto lamongan",
-      "soto ayam koya"
-    ],
-    "ingredients": [
-      "Daging ayam suwir empuk",
-      "Kuah soto kaldu kuning kunyit rempah gurih",
-      "Bubuk koya gurih kerupuk udang & bawang putih",
-      "Sohun bening lembut",
-      "Irisan kol segar",
-      "1/2 Butir telur rebus",
-      "Perasan jeruk nipis & sambal rawit"
+      "soto ayam"
     ]
   },
   "sate ayam madura": {
-    "name": "Sate Ayam Madura (10 tusuk)",
+    "name": "Sate Ayam Madura Bumbu Kacang",
     "emoji": "🍢",
-    "calories": 450,
-    "protein": 34.0,
-    "carbs": 22.0,
-    "fat": 25.0,
-    "fiber": 2.5,
-    "sugar": 12.0,
-    "caffeineMg": 0,
-    "serving": "1 porsi (10 tusuk)",
+    "calories": 340,
+    "protein": 26.0,
+    "carbs": 14.0,
+    "fat": 20.0,
+    "fiber": 2.0,
+    "sugar": 8.0,
     "category": "Makanan Utama",
+    "serving": "10 tusuk",
     "aliases": [
       "sate ayam",
-      "sate madura",
-      "sate ayam bumbu kacang"
-    ],
-    "ingredients": [
-      "10 Tusuk daging ayam panggang arang wangi",
-      "Saus bumbu kacang tanah halus kental gurih legit",
-      "Kecap manis kental",
-      "Irisan bawang merah & cabai rawit",
-      "Perasan jeruk limau segar"
+      "sate madura"
     ]
   },
   "gado-gado": {
@@ -6852,127 +6772,85 @@
     ]
   },
   "seblak komplit": {
-    "name": "Seblak Komplit Ceker Sosis",
+    "name": "Seblak Komplit Bandung (Ceker, Sosis, Telur)",
     "emoji": "🍲",
-    "calories": 540,
-    "protein": 18.5,
-    "carbs": 64.0,
-    "fat": 23.0,
+    "calories": 420,
+    "protein": 15.0,
+    "carbs": 52.0,
+    "fat": 16.0,
     "fiber": 3.0,
     "sugar": 3.0,
-    "caffeineMg": 0,
-    "serving": "1 mangkuk porsi",
-    "category": "Makanan Utama",
+    "category": "Jajanan Pasar",
+    "serving": "1 mangkok",
     "aliases": [
       "seblak",
-      "seblak komplit",
-      "seblak ceker",
-      "seblak bandung",
-      "seblak pedas"
-    ],
-    "ingredients": [
-      "Kerupuk aci kenyal basah",
-      "Makaroni & mie kuning",
-      "2 Ceker ayam empuk berbumbu",
-      "Sosis sapi & bakso sapi iris",
-      "Telur orak-arik",
-      "Kuah kencur pedas beraroma khas Sunda"
+      "seblak campur",
+      "seblak bandung"
     ]
   },
   "martabak manis coklat keju": {
-    "name": "Martabak Manis Coklat Keju (1 potong)",
+    "name": "Martabak Manis Terang Bulan Coklat Keju",
     "emoji": "🥞",
-    "calories": 285,
-    "protein": 6.5,
-    "carbs": 42.0,
-    "fat": 11.0,
-    "fiber": 1.5,
+    "calories": 390,
+    "protein": 7.5,
+    "carbs": 54.0,
+    "fat": 16.0,
+    "fiber": 2.0,
     "sugar": 22.0,
-    "caffeineMg": 0,
-    "serving": "1 potong sedang (80g)",
-    "category": "Camilan",
+    "category": "Jajanan Pasar",
+    "serving": "1 potong (100g)",
     "aliases": [
       "martabak manis",
-      "terang bulan",
-      "kue bandung",
-      "martabak coklat keju"
-    ],
-    "ingredients": [
-      "Adonan kue martabak empuk berpori bersarang",
-      "Olesan mentega Wijsman wangi",
-      "Susu kental manis",
-      "Parutan keju cheddar melimpah",
-      "Taburan butiran meises cokelat"
+      "terang bulan coklat keju",
+      "martabak cokelat keju"
     ]
   },
   "pempek lenjer": {
-    "name": "Pempek Lenjer Palembang",
-    "emoji": "🥟",
-    "calories": 150,
+    "name": "Pempek Lenjer Goreng Palembang",
+    "emoji": "🐟",
+    "calories": 220,
     "protein": 10.0,
-    "carbs": 22.0,
-    "fat": 2.5,
+    "carbs": 32.0,
+    "fat": 5.5,
     "fiber": 1.0,
-    "sugar": 5.0,
-    "caffeineMg": 0,
-    "serving": "1 lenjer sedang (80g)",
-    "category": "Camilan",
+    "sugar": 10.0,
+    "category": "Jajanan Pasar",
+    "serving": "1 lenjer besar + cuko",
     "aliases": [
       "pempek lenjer",
-      "mpek mpek lenjer"
-    ],
-    "ingredients": [
-      "Daging ikan tenggiri & sagu kukus/goreng bentuk silinder",
-      "Kuah cuko manis pedas",
-      "Timun"
+      "lenjer"
     ]
   },
   "pempek kulit": {
     "name": "Pempek Kulit Crispy",
-    "emoji": "🥟",
-    "calories": 165,
+    "emoji": "🐟",
+    "calories": 230,
     "protein": 9.0,
-    "carbs": 18.0,
-    "fat": 6.5,
-    "fiber": 0.8,
-    "sugar": 4.0,
-    "caffeineMg": 0,
-    "serving": "1 buah (50g)",
-    "category": "Camilan",
+    "carbs": 22.0,
+    "fat": 11.0,
+    "fiber": 1.0,
+    "sugar": 6.0,
+    "category": "Jajanan Pasar",
+    "serving": "2 buah + cuko",
     "aliases": [
       "pempek kulit"
-    ],
-    "ingredients": [
-      "Kulit ikan tenggiri & sagu gurih digoreng garing",
-      "Kuah cuko Palembang",
-      "Timun"
     ]
   },
   "siomay bandung": {
-    "name": "Siomay Bandung Komplit (1 porsi / 5 pcs)",
+    "name": "Siomay Ikan Bandung Bumbu Kacang",
     "emoji": "🥟",
-    "calories": 380,
-    "protein": 19.5,
-    "carbs": 45.0,
-    "fat": 13.5,
+    "calories": 310,
+    "protein": 14.0,
+    "carbs": 28.0,
+    "fat": 14.0,
     "fiber": 3.5,
-    "sugar": 6.0,
-    "caffeineMg": 0,
-    "serving": "1 porsi (5 pcs)",
-    "category": "Camilan",
+    "sugar": 4.0,
+    "category": "Jajanan Pasar",
+    "serving": "1 porsi lengkap",
     "aliases": [
-      "siomay bandung",
+      "siomay",
       "siomay ikan",
-      "siomay komplit"
-    ],
-    "ingredients": [
-      "Siomay kukus olahan ikan tenggiri",
-      "Tahu putih siomay kukus",
-      "Kentang rebus",
-      "Kubis gulung kukus",
-      "1/2 Butir telur rebus",
-      "Bumbu saus kacang kental gurih manis",
-      "Kecap manis & jeruk limau"
+      "somay"
     ]
   },
   "risol mayo": {
@@ -7025,25 +6903,18 @@
   },
   "es teh tawar": {
     "name": "Es Teh Tawar",
-    "emoji": "🧊",
+    "emoji": "🧋",
     "calories": 2,
-    "protein": 0.1,
-    "carbs": 0.5,
+    "protein": 0.0,
+    "carbs": 0.0,
     "fat": 0.0,
     "fiber": 0.0,
     "sugar": 0.0,
-    "caffeineMg": 35,
-    "serving": "1 gelas (350ml)",
     "category": "Minuman",
+    "serving": "1 gelas (350ml)",
     "aliases": [
-      "es teh tawar",
-      "esteh tawar",
-      "teh tawar dingin"
-    ],
-    "ingredients": [
-      "Seduhan teh melati wangi segar",
-      "Es batu kristal",
-      "Tanpa tambahan gula"
+      "es tawar",
+      "teh tawar"
     ]
   },
   "kopi susu gula aren": {
@@ -8186,35 +8057,19 @@
     ]
   },
   "kopi kenangan mantan": {
-    "name": "Kopi Kenangan Mantan",
+    "name": "Kopi Kenangan Mantan (Gula Aren)",
     "emoji": "☕",
-    "calories": 210,
-    "protein": 4.5,
-    "carbs": 32.0,
-    "fat": 7.2,
+    "calories": 180,
+    "protein": 4.0,
+    "carbs": 26.0,
+    "fat": 7.0,
     "fiber": 0.0,
-    "sugar": 24.0,
-    "caffeineMg": 120,
-    "serving": "1 cup reguler (350ml)",
-    "category": "Minuman Kopi",
-    "brand": "Kopi Kenangan",
+    "sugar": 22.0,
+    "category": "Minuman",
+    "serving": "1 cup reguler",
     "aliases": [
-      "kopi kenangan mantan",
       "kopi kenangan",
-      "kenangan mantan",
-      "es kopi kenangan mantan",
-      "es kopi kenangan",
-      "kopi mantan"
-    ],
-    "ingredients": [
-      "Double shot espresso kopi Arabika & Robusta pilihan Kopi Kenangan",
-      "Susu sapi segar (fresh milk)",
-      "Gula aren asli Jawa murni",
-      "Es batu kristal"
-    ],
-    "visual_clues": [
-      "cup transparan khas Kopi Kenangan bertuliskan tulisan latin merah 'Kopi Kenangan'",
-      "gradasi warna cokelat tua espresso di atas, susu putih di tengah, dan endapan gula aren cokelat tua di dasar cup"
+      "kopi gula aren"
     ]
   },
   "kopi kenangan mantan oatmilk": {
@@ -10922,31 +10777,29 @@
   "marugame niku udon": {
     "name": "Marugame Niku Udon",
     "emoji": "🍜",
-    "calories": 540,
-    "protein": 28.0,
-    "carbs": 76.0,
+    "calories": 510,
+    "protein": 22.0,
+    "carbs": 74.0,
     "fat": 14.0,
     "fiber": 3.0,
-    "sugar": 6.0,
+    "sugar": 4.0,
     "caffeineMg": 0,
-    "serving": "1 mangkok saji (450g)",
+    "serving": "1 mangkuk",
     "category": "Makanan Utama",
     "brand": "Marugame Udon",
     "aliases": [
       "marugame niku udon",
-      "niku udon marugame",
       "niku udon",
-      "marugame udon",
-      "marugame"
+      "marugame udon niku"
     ],
     "ingredients": [
-      "Mie udang tebal kenyal lembut buatan tangan segar khas Sanuki",
-      "Daging sapi impor iris tipis bumbu sukiyaki manis gurih",
-      "Kuah sup kake dashi bening kaldu ikan cakalang harum",
-      "Irisan daun bawang segar & taburan remahan kremes tempura (tenkasu)"
+      "Mi udon kenyal tebal",
+      "Kuah sup kake dashi gurih",
+      "Topping irisan daging sapi manis gurih BK",
+      "Taburan daun bawang dan tenkasu renyah"
     ],
     "visual_clues": [
-      "mangkok keramik krem-coklat berisi mie udon putih tebal di kuah dashi bening kecokelatan dengan tumpukan daging sapi sukiyaki lembut di atasnya"
+      "mangkuk keramik besar berisi mi udon putih tebal dalam kuah cokelat bening dengan tumpukan irisan daging sapi gurih dan taburan daun bawang"
     ]
   },
   "marugame beef curry udon": {
@@ -11005,33 +10858,31 @@
     ]
   },
   "yoshinoya original beef bowl": {
-    "name": "Yoshinoya Original Beef Bowl (Gyudon)",
-    "emoji": "🍚",
-    "calories": 660,
-    "protein": 26.0,
-    "carbs": 82.0,
-    "fat": 24.0,
-    "fiber": 2.5,
-    "sugar": 7.0,
+    "name": "Yoshinoya Original Beef Bowl",
+    "emoji": "🍲",
+    "calories": 590,
+    "protein": 23.0,
+    "carbs": 75.0,
+    "fat": 21.0,
+    "fiber": 2.0,
+    "sugar": 5.0,
     "caffeineMg": 0,
-    "serving": "1 mangkuk reguler (360g)",
-    "category": "Makanan Utama",
+    "serving": "1 mangkuk reguler",
+    "category": "Fast Food",
     "brand": "Yoshinoya",
     "aliases": [
-      "yoshinoya original beef bowl",
+      "yoshinoya beef bowl",
       "original beef bowl yoshinoya",
-      "gyudon yoshinoya",
-      "yoshinoya",
-      "beef bowl yoshinoya"
+      "beef bowl original",
+      "yoshinoya original"
     ],
     "ingredients": [
-      "Nasi putih pulen Jepang hangat",
-      "100% Irisan tipis daging sapi impor US Beef empuk juicy",
-      "Bawang bombay manis dimasak kuah kaldu rempah rahasia Yoshinoya gurih asin",
-      "Topping jahe merah acar (beni shoga)"
+      "Nasi putih Jepang",
+      "Irisan daging sapi tipis gurih khas rempah kaldu gurih berabad-abad",
+      "Irisan bawang bombay manis"
     ],
     "visual_clues": [
-      "mangkuk oranye khas Yoshinoya berisi nasi putih tertutup penuh irisan daging sapi tipis berlemak juicy dan bawang bombay layu"
+      "mangkuk bulat bertuliskan Yoshinoya berisi nasi putih yang permukaannya tertutup penuh irisan tipis daging sapi berlemak lembut dan bawang bombay"
     ]
   },
   "yoshinoya yakiniku beef bowl": {
@@ -11980,6 +11831,2597 @@
     ],
     "visual_clues": [
       "cup jumbo ramping bening khas Dum Dum dengan sedotan hitam panjang dan cairan teh susu oranye cerah khas Thailand"
+    ]
+  },
+  "pop mie kuah ayam bawang": {
+    "name": "Pop Mie Kuah Ayam Bawang",
+    "emoji": "🍜",
+    "calories": 350,
+    "protein": 7.0,
+    "carbs": 46.0,
+    "fat": 15.0,
+    "fiber": 2.0,
+    "sugar": 3.0,
+    "category": "Mie Instan",
+    "serving": "1 cup (75g)",
+    "aliases": [
+      "pop mie ayam bawang",
+      "popmie ayam bawang",
+      "pop mie kuah ayam"
+    ]
+  },
+  "pop mie kuah baso sapi": {
+    "name": "Pop Mie Kuah Baso Sapi",
+    "emoji": "🍜",
+    "calories": 340,
+    "protein": 8.0,
+    "carbs": 47.0,
+    "fat": 14.0,
+    "fiber": 2.0,
+    "sugar": 3.0,
+    "category": "Mie Instan",
+    "serving": "1 cup (75g)",
+    "aliases": [
+      "pop mie baso",
+      "pop mie bakso",
+      "popmie baso sapi"
+    ]
+  },
+  "pop mie kuah kari ayam": {
+    "name": "Pop Mie Kuah Kari Ayam",
+    "emoji": "🍜",
+    "calories": 360,
+    "protein": 7.0,
+    "carbs": 45.0,
+    "fat": 16.0,
+    "fiber": 3.0,
+    "sugar": 4.0,
+    "category": "Mie Instan",
+    "serving": "1 cup (75g)",
+    "aliases": [
+      "pop mie kari ayam",
+      "popmie kari",
+      "pop mie kari"
+    ]
+  },
+  "pop mie kuah soto ayam": {
+    "name": "Pop Mie Kuah Soto Ayam",
+    "emoji": "🍜",
+    "calories": 340,
+    "protein": 7.0,
+    "carbs": 47.0,
+    "fat": 14.0,
+    "fiber": 2.0,
+    "sugar": 3.0,
+    "category": "Mie Instan",
+    "serving": "1 cup (75g)",
+    "aliases": [
+      "pop mie soto ayam",
+      "popmie soto",
+      "pop mie soto"
+    ]
+  },
+  "pop mie goreng pedas gledek": {
+    "name": "Pop Mie Goreng Pedas Gledek",
+    "emoji": "🍜",
+    "calories": 370,
+    "protein": 6.0,
+    "carbs": 48.0,
+    "fat": 17.0,
+    "fiber": 2.0,
+    "sugar": 4.0,
+    "category": "Mie Instan",
+    "serving": "1 cup (75g)",
+    "aliases": [
+      "pop mie gledek",
+      "pop mie goreng pedas",
+      "pop mie pedas gledek"
+    ]
+  },
+  "pop mie kuah pedes dower": {
+    "name": "Pop Mie Kuah Pedes Dower",
+    "emoji": "🍜",
+    "calories": 360,
+    "protein": 6.0,
+    "carbs": 46.0,
+    "fat": 16.0,
+    "fiber": 2.0,
+    "sugar": 3.0,
+    "category": "Mie Instan",
+    "serving": "1 cup (75g)",
+    "aliases": [
+      "pop mie dower",
+      "popmie pedes dower",
+      "pop mie pedas dower"
+    ]
+  },
+  "pop mie pake nasi soto ayam": {
+    "name": "Pop Mie PaNas Soto Ayam (Pake Nasi)",
+    "emoji": "🍜",
+    "calories": 350,
+    "protein": 7.0,
+    "carbs": 48.0,
+    "fat": 15.0,
+    "fiber": 2.0,
+    "sugar": 3.0,
+    "category": "Mie Instan",
+    "serving": "1 cup (75g)",
+    "aliases": [
+      "pop mie panas",
+      "pop mie nasi",
+      "pop mie pake nasi"
+    ]
+  },
+  "pop mie pake nasi kari ayam": {
+    "name": "Pop Mie PaNas Kari Ayam (Pake Nasi)",
+    "emoji": "🍜",
+    "calories": 360,
+    "protein": 7.0,
+    "carbs": 47.0,
+    "fat": 16.0,
+    "fiber": 2.0,
+    "sugar": 3.0,
+    "category": "Mie Instan",
+    "serving": "1 cup (75g)",
+    "aliases": [
+      "pop mie panas kari",
+      "pop mie nasi kari"
+    ]
+  },
+  "pop mie goreng spesial": {
+    "name": "Pop Mie Goreng Spesial",
+    "emoji": "🍜",
+    "calories": 380,
+    "protein": 7.0,
+    "carbs": 50.0,
+    "fat": 17.0,
+    "fiber": 2.0,
+    "sugar": 4.0,
+    "category": "Mie Instan",
+    "serving": "1 cup (80g)",
+    "aliases": [
+      "pop mie goreng",
+      "popmie goreng"
+    ]
+  },
+  "indomie goreng pedas": {
+    "name": "Indomie Goreng Pedas",
+    "emoji": "🍜",
+    "calories": 390,
+    "protein": 8.0,
+    "carbs": 54.0,
+    "fat": 15.0,
+    "fiber": 2.0,
+    "sugar": 4.0,
+    "category": "Mie Instan",
+    "serving": "1 bungkus (85g)",
+    "aliases": [
+      "indomie pedas",
+      "indomie goreng spicy"
+    ]
+  },
+  "indomie goreng rendang": {
+    "name": "Indomie Goreng Rasa Rendang",
+    "emoji": "🍜",
+    "calories": 420,
+    "protein": 9.0,
+    "carbs": 59.0,
+    "fat": 16.0,
+    "fiber": 3.0,
+    "sugar": 4.0,
+    "category": "Mie Instan",
+    "serving": "1 bungkus (91g)",
+    "aliases": [
+      "indomie rendang",
+      "mi rendang indomie"
+    ]
+  },
+  "indomie goreng ayam geprek": {
+    "name": "Indomie HypeAbis Goreng Ayam Geprek",
+    "emoji": "🍜",
+    "calories": 410,
+    "protein": 9.0,
+    "carbs": 49.0,
+    "fat": 20.0,
+    "fiber": 2.0,
+    "sugar": 4.0,
+    "category": "Mie Instan",
+    "serving": "1 bungkus (85g)",
+    "aliases": [
+      "indomie ayam geprek",
+      "indomie geprek"
+    ]
+  },
+  "indomie goreng mie aceh": {
+    "name": "Indomie Goreng Mi Aceh",
+    "emoji": "🍜",
+    "calories": 430,
+    "protein": 9.0,
+    "carbs": 55.0,
+    "fat": 19.0,
+    "fiber": 3.0,
+    "sugar": 5.0,
+    "category": "Mie Instan",
+    "serving": "1 bungkus (90g)",
+    "aliases": [
+      "indomie aceh",
+      "indomie mie aceh"
+    ]
+  },
+  "indomie goreng sambal matah": {
+    "name": "Indomie Goreng Sambal Matah",
+    "emoji": "🍜",
+    "calories": 400,
+    "protein": 8.0,
+    "carbs": 52.0,
+    "fat": 17.0,
+    "fiber": 2.0,
+    "sugar": 4.0,
+    "category": "Mie Instan",
+    "serving": "1 bungkus (85g)",
+    "aliases": [
+      "indomie sambal matah"
+    ]
+  },
+  "indomie goreng sambal rica rica": {
+    "name": "Indomie Goreng Sambal Rica-Rica",
+    "emoji": "🍜",
+    "calories": 400,
+    "protein": 8.0,
+    "carbs": 53.0,
+    "fat": 17.0,
+    "fiber": 2.0,
+    "sugar": 4.0,
+    "category": "Mie Instan",
+    "serving": "1 bungkus (85g)",
+    "aliases": [
+      "indomie rica rica"
+    ]
+  },
+  "indomie goreng iga penyet": {
+    "name": "Indomie Goreng Iga Penyet",
+    "emoji": "🍜",
+    "calories": 410,
+    "protein": 8.0,
+    "carbs": 54.0,
+    "fat": 18.0,
+    "fiber": 2.0,
+    "sugar": 4.0,
+    "category": "Mie Instan",
+    "serving": "1 bungkus (85g)",
+    "aliases": [
+      "indomie iga penyet"
+    ]
+  },
+  "indomie goreng jumbo": {
+    "name": "Indomie Goreng Jumbo",
+    "emoji": "🍜",
+    "calories": 560,
+    "protein": 12.0,
+    "carbs": 80.0,
+    "fat": 21.0,
+    "fiber": 4.0,
+    "sugar": 6.0,
+    "category": "Mie Instan",
+    "serving": "1 bungkus (129g)",
+    "aliases": [
+      "indomie jumbo",
+      "indomie porsi besar"
+    ]
+  },
+  "indomie kuah ayam bawang": {
+    "name": "Indomie Kuah Rasa Ayam Bawang",
+    "emoji": "🍜",
+    "calories": 330,
+    "protein": 7.0,
+    "carbs": 43.0,
+    "fat": 11.0,
+    "fiber": 2.0,
+    "sugar": 3.0,
+    "category": "Mie Instan",
+    "serving": "1 bungkus (69g)",
+    "aliases": [
+      "indomie ayam bawang",
+      "indomie kuah ayam"
+    ]
+  },
+  "indomie kuah soto mie": {
+    "name": "Indomie Kuah Rasa Soto Mie",
+    "emoji": "🍜",
+    "calories": 340,
+    "protein": 7.0,
+    "carbs": 45.0,
+    "fat": 12.0,
+    "fiber": 2.0,
+    "sugar": 3.0,
+    "category": "Mie Instan",
+    "serving": "1 bungkus (70g)",
+    "aliases": [
+      "indomie soto",
+      "indomie soto mie"
+    ]
+  },
+  "indomie kuah kari ayam": {
+    "name": "Indomie Kuah Rasa Kari Ayam",
+    "emoji": "🍜",
+    "calories": 350,
+    "protein": 7.0,
+    "carbs": 46.0,
+    "fat": 13.0,
+    "fiber": 2.0,
+    "sugar": 3.0,
+    "category": "Mie Instan",
+    "serving": "1 bungkus (72g)",
+    "aliases": [
+      "indomie kari ayam",
+      "indomie kari"
+    ]
+  },
+  "indomie kuah kaldu ayam": {
+    "name": "Indomie Kuah Rasa Kaldu Ayam",
+    "emoji": "🍜",
+    "calories": 310,
+    "protein": 6.0,
+    "carbs": 44.0,
+    "fat": 10.0,
+    "fiber": 2.0,
+    "sugar": 2.0,
+    "category": "Mie Instan",
+    "serving": "1 bungkus (65g)",
+    "aliases": [
+      "indomie kaldu ayam"
+    ]
+  },
+  "indomie kuah soto lamongan": {
+    "name": "Indomie Kuliner Indonesia Soto Lamongan",
+    "emoji": "🍜",
+    "calories": 350,
+    "protein": 8.0,
+    "carbs": 48.0,
+    "fat": 14.0,
+    "fiber": 2.0,
+    "sugar": 3.0,
+    "category": "Mie Instan",
+    "serving": "1 bungkus (80g)",
+    "aliases": [
+      "indomie soto lamongan"
+    ]
+  },
+  "indomie kuah coto makassar": {
+    "name": "Indomie Kuliner Coto Makassar",
+    "emoji": "🍜",
+    "calories": 340,
+    "protein": 8.0,
+    "carbs": 47.0,
+    "fat": 13.0,
+    "fiber": 2.0,
+    "sugar": 3.0,
+    "category": "Mie Instan",
+    "serving": "1 bungkus (75g)",
+    "aliases": [
+      "indomie coto makassar"
+    ]
+  },
+  "indomie hypeabis seblak hot jeletot": {
+    "name": "Indomie HypeAbis Seblak Hot Jeletot",
+    "emoji": "🍜",
+    "calories": 360,
+    "protein": 7.0,
+    "carbs": 44.0,
+    "fat": 17.0,
+    "fiber": 2.0,
+    "sugar": 3.0,
+    "category": "Mie Instan",
+    "serving": "1 bungkus (75g)",
+    "aliases": [
+      "indomie seblak",
+      "indomie jeletot"
+    ]
+  },
+  "indomie hypeabis mieghetti": {
+    "name": "Indomie HypeAbis Mieghetti Bolognese",
+    "emoji": "🍝",
+    "calories": 390,
+    "protein": 8.0,
+    "carbs": 54.0,
+    "fat": 15.0,
+    "fiber": 2.0,
+    "sugar": 5.0,
+    "category": "Mie Instan",
+    "serving": "1 bungkus (85g)",
+    "aliases": [
+      "indomie bolognese",
+      "mieghetti"
+    ]
+  },
+  "mie sedaap goreng": {
+    "name": "Mie Sedaap Goreng Original",
+    "emoji": "🍜",
+    "calories": 410,
+    "protein": 8.0,
+    "carbs": 56.0,
+    "fat": 17.0,
+    "fiber": 2.0,
+    "sugar": 5.0,
+    "category": "Mie Instan",
+    "serving": "1 bungkus (90g)",
+    "aliases": [
+      "mie sedap goreng",
+      "sedaap goreng"
+    ]
+  },
+  "mie sedaap korean spicy chicken": {
+    "name": "Mie Sedaap Goreng Korean Spicy Chicken",
+    "emoji": "🍜",
+    "calories": 420,
+    "protein": 8.0,
+    "carbs": 57.0,
+    "fat": 18.0,
+    "fiber": 2.0,
+    "sugar": 6.0,
+    "category": "Mie Instan",
+    "serving": "1 bungkus (87g)",
+    "aliases": [
+      "mie sedaap korea",
+      "sedaap spicy chicken"
+    ]
+  },
+  "mie sedaap kuah soto": {
+    "name": "Mie Sedaap Kuah Soto Koya",
+    "emoji": "🍜",
+    "calories": 350,
+    "protein": 7.0,
+    "carbs": 48.0,
+    "fat": 14.0,
+    "fiber": 2.0,
+    "sugar": 3.0,
+    "category": "Mie Instan",
+    "serving": "1 bungkus (75g)",
+    "aliases": [
+      "mie sedap soto",
+      "sedaap soto"
+    ]
+  },
+  "mie sedaap kuah kari kental": {
+    "name": "Mie Sedaap Kuah Kari Kental Spesial",
+    "emoji": "🍜",
+    "calories": 360,
+    "protein": 7.0,
+    "carbs": 47.0,
+    "fat": 15.0,
+    "fiber": 2.0,
+    "sugar": 3.0,
+    "category": "Mie Instan",
+    "serving": "1 bungkus (77g)",
+    "aliases": [
+      "sedaap kari kental"
+    ]
+  },
+  "mie sedaap kuah ayam bawang": {
+    "name": "Mie Sedaap Kuah Ayam Bawang Telur",
+    "emoji": "🍜",
+    "calories": 340,
+    "protein": 7.0,
+    "carbs": 46.0,
+    "fat": 13.0,
+    "fiber": 2.0,
+    "sugar": 2.0,
+    "category": "Mie Instan",
+    "serving": "1 bungkus (75g)",
+    "aliases": [
+      "sedaap ayam bawang"
+    ]
+  },
+  "sarimi isi 2 goreng": {
+    "name": "Sarimi Isi 2 Goreng Ayam Kremes",
+    "emoji": "🍜",
+    "calories": 580,
+    "protein": 12.0,
+    "carbs": 82.0,
+    "fat": 22.0,
+    "fiber": 3.0,
+    "sugar": 6.0,
+    "category": "Mie Instan",
+    "serving": "1 bungkus (126g)",
+    "aliases": [
+      "sarimi isi 2",
+      "sarimi goreng"
+    ]
+  },
+  "sarimi isi 2 soto": {
+    "name": "Sarimi Isi 2 Kuah Soto Koya",
+    "emoji": "🍜",
+    "calories": 540,
+    "protein": 11.0,
+    "carbs": 79.0,
+    "fat": 19.0,
+    "fiber": 3.0,
+    "sugar": 5.0,
+    "category": "Mie Instan",
+    "serving": "1 bungkus (120g)",
+    "aliases": [
+      "sarimi soto koya",
+      "sarimi soto"
+    ]
+  },
+  "lemonilo mie goreng": {
+    "name": "Lemonilo Mie Instan Alami Goreng",
+    "emoji": "🍜",
+    "calories": 280,
+    "protein": 7.0,
+    "carbs": 43.0,
+    "fat": 9.0,
+    "fiber": 4.0,
+    "sugar": 3.0,
+    "category": "Mie Instan",
+    "serving": "1 bungkus (80g)",
+    "aliases": [
+      "lemonilo goreng",
+      "mie lemonilo"
+    ]
+  },
+  "samyang hot chicken ramen": {
+    "name": "Samyang Buldak Hot Chicken Ramen",
+    "emoji": "🍜",
+    "calories": 530,
+    "protein": 12.0,
+    "carbs": 84.0,
+    "fat": 16.0,
+    "fiber": 3.0,
+    "sugar": 7.0,
+    "category": "Mie Instan",
+    "serving": "1 bungkus (140g)",
+    "aliases": [
+      "samyang pedas",
+      "samyang goreng",
+      "buldak"
+    ]
+  },
+  "samyang carbonara": {
+    "name": "Samyang Buldak Carbonara",
+    "emoji": "🍜",
+    "calories": 550,
+    "protein": 13.0,
+    "carbs": 85.0,
+    "fat": 17.0,
+    "fiber": 3.0,
+    "sugar": 8.0,
+    "category": "Mie Instan",
+    "serving": "1 bungkus (130g)",
+    "aliases": [
+      "samyang pink",
+      "buldak carbonara"
+    ]
+  },
+  "cilok bumbu kacang": {
+    "name": "Cilok Bumbu Kacang",
+    "emoji": "🍡",
+    "calories": 230,
+    "protein": 4.0,
+    "carbs": 42.0,
+    "fat": 6.0,
+    "fiber": 2.0,
+    "sugar": 3.0,
+    "category": "Jajanan Pasar",
+    "serving": "1 porsi (10 butir)",
+    "aliases": [
+      "cilok kacang",
+      "cilok bandung",
+      "cilok"
+    ]
+  },
+  "cilok kuah pedas": {
+    "name": "Cilok Kuah Pedas (Cigo)",
+    "emoji": "🍲",
+    "calories": 200,
+    "protein": 4.0,
+    "carbs": 40.0,
+    "fat": 3.0,
+    "fiber": 1.5,
+    "sugar": 2.0,
+    "category": "Jajanan Pasar",
+    "serving": "1 mangkok",
+    "aliases": [
+      "cilok kuah",
+      "cigo",
+      "cilok goang"
+    ]
+  },
+  "cilok bakar": {
+    "name": "Cilok Bakar Bumbu Kecap Pedas",
+    "emoji": "🍢",
+    "calories": 210,
+    "protein": 4.0,
+    "carbs": 40.0,
+    "fat": 4.0,
+    "fiber": 1.5,
+    "sugar": 4.0,
+    "category": "Jajanan Pasar",
+    "serving": "3 tusuk",
+    "aliases": [
+      "cilok bakar"
+    ]
+  },
+  "cireng crispy bumbu rujak": {
+    "name": "Cireng Crispy Bumbu Rujak",
+    "emoji": "🥟",
+    "calories": 240,
+    "protein": 2.0,
+    "carbs": 46.0,
+    "fat": 5.5,
+    "fiber": 1.0,
+    "sugar": 6.0,
+    "category": "Jajanan Pasar",
+    "serving": "1 porsi (5 pcs)",
+    "aliases": [
+      "cireng rujak",
+      "cireng salju",
+      "cireng"
+    ]
+  },
+  "cireng isi ayam pedas": {
+    "name": "Cireng Isi Ayam Suwir Pedas",
+    "emoji": "🥟",
+    "calories": 280,
+    "protein": 8.0,
+    "carbs": 42.0,
+    "fat": 9.0,
+    "fiber": 1.5,
+    "sugar": 2.5,
+    "category": "Jajanan Pasar",
+    "serving": "2 pcs",
+    "aliases": [
+      "cireng ayam",
+      "cireng isi pedas"
+    ]
+  },
+  "cireng isi keju": {
+    "name": "Cireng Isi Keju Lumer",
+    "emoji": "🥟",
+    "calories": 290,
+    "protein": 6.5,
+    "carbs": 42.0,
+    "fat": 10.5,
+    "fiber": 1.0,
+    "sugar": 1.5,
+    "category": "Jajanan Pasar",
+    "serving": "2 pcs",
+    "aliases": [
+      "cireng keju"
+    ]
+  },
+  "cimol balado": {
+    "name": "Cimol Goreng Bubuk Balado",
+    "emoji": "🍡",
+    "calories": 220,
+    "protein": 2.0,
+    "carbs": 45.0,
+    "fat": 4.0,
+    "fiber": 1.0,
+    "sugar": 2.0,
+    "category": "Jajanan Pasar",
+    "serving": "1 porsi",
+    "aliases": [
+      "cimol",
+      "cimol goreng"
+    ]
+  },
+  "cimol bojot": {
+    "name": "Cimol Bojot Garut Pedas Gurih",
+    "emoji": "🍡",
+    "calories": 260,
+    "protein": 2.5,
+    "carbs": 46.0,
+    "fat": 7.5,
+    "fiber": 1.5,
+    "sugar": 2.0,
+    "category": "Jajanan Pasar",
+    "serving": "1 porsi",
+    "aliases": [
+      "cimol bojot",
+      "cimol minyak bawang"
+    ]
+  },
+  "batagor bumbu kacang": {
+    "name": "Batagor Bandung Bumbu Kacang",
+    "emoji": "🥟",
+    "calories": 320,
+    "protein": 11.0,
+    "carbs": 32.0,
+    "fat": 16.0,
+    "fiber": 3.0,
+    "sugar": 4.0,
+    "category": "Jajanan Pasar",
+    "serving": "1 porsi (4 potong)",
+    "aliases": [
+      "batagor",
+      "batagor ikan"
+    ]
+  },
+  "batagor kuah": {
+    "name": "Batagor Kuah Pedas",
+    "emoji": "🍲",
+    "calories": 260,
+    "protein": 10.0,
+    "carbs": 30.0,
+    "fat": 10.0,
+    "fiber": 2.0,
+    "sugar": 2.0,
+    "category": "Jajanan Pasar",
+    "serving": "1 mangkok",
+    "aliases": [
+      "batagor kuah"
+    ]
+  },
+  "seblak ceker": {
+    "name": "Seblak Ceker Pedas",
+    "emoji": "🍲",
+    "calories": 350,
+    "protein": 16.0,
+    "carbs": 36.0,
+    "fat": 15.0,
+    "fiber": 2.0,
+    "sugar": 2.0,
+    "category": "Jajanan Pasar",
+    "serving": "1 mangkok",
+    "aliases": [
+      "seblak ceker"
+    ]
+  },
+  "seblak mie sosis": {
+    "name": "Seblak Mie Sosis Bakso",
+    "emoji": "🍲",
+    "calories": 440,
+    "protein": 14.0,
+    "carbs": 56.0,
+    "fat": 18.0,
+    "fiber": 2.5,
+    "sugar": 3.0,
+    "category": "Jajanan Pasar",
+    "serving": "1 mangkok",
+    "aliases": [
+      "seblak mie"
+    ]
+  },
+  "pempek adaan": {
+    "name": "Pempek Adaan Santan Goreng",
+    "emoji": "🐟",
+    "calories": 160,
+    "protein": 7.0,
+    "carbs": 18.0,
+    "fat": 6.5,
+    "fiber": 1.0,
+    "sugar": 6.0,
+    "category": "Jajanan Pasar",
+    "serving": "2 butir + cuko",
+    "aliases": [
+      "pempek adaan",
+      "adaan"
+    ]
+  },
+  "martabak manis red velvet oreo": {
+    "name": "Martabak Manis Red Velvet Cream Cheese Oreo",
+    "emoji": "🥞",
+    "calories": 420,
+    "protein": 7.0,
+    "carbs": 56.0,
+    "fat": 18.0,
+    "fiber": 1.5,
+    "sugar": 25.0,
+    "category": "Jajanan Pasar",
+    "serving": "1 potong (100g)",
+    "aliases": [
+      "martabak red velvet",
+      "martabak oreo"
+    ]
+  },
+  "martabak manis pandan jagung keju": {
+    "name": "Martabak Manis Pandan Jagung Keju",
+    "emoji": "🥞",
+    "calories": 370,
+    "protein": 7.0,
+    "carbs": 52.0,
+    "fat": 15.0,
+    "fiber": 2.0,
+    "sugar": 20.0,
+    "category": "Jajanan Pasar",
+    "serving": "1 potong (100g)",
+    "aliases": [
+      "martabak pandan"
+    ]
+  },
+  "martabak telur daging sapi": {
+    "name": "Martabak Telur Daging Sapi Spesial",
+    "emoji": "🍳",
+    "calories": 320,
+    "protein": 14.0,
+    "carbs": 20.0,
+    "fat": 20.0,
+    "fiber": 1.5,
+    "sugar": 2.0,
+    "category": "Jajanan Pasar",
+    "serving": "2 potong",
+    "aliases": [
+      "martabak telur",
+      "martabak asin",
+      "martabak sapi"
+    ]
+  },
+  "martabak telur bebek": {
+    "name": "Martabak Telur Bebek Daging Cincang",
+    "emoji": "🍳",
+    "calories": 350,
+    "protein": 16.0,
+    "carbs": 20.0,
+    "fat": 22.0,
+    "fiber": 1.5,
+    "sugar": 2.0,
+    "category": "Jajanan Pasar",
+    "serving": "2 potong",
+    "aliases": [
+      "martabak telur bebek"
+    ]
+  },
+  "tahu gejrot cirebon": {
+    "name": "Tahu Gejrot Khas Cirebon",
+    "emoji": "🧈",
+    "calories": 140,
+    "protein": 6.5,
+    "carbs": 18.0,
+    "fat": 4.5,
+    "fiber": 1.5,
+    "sugar": 8.0,
+    "category": "Jajanan Pasar",
+    "serving": "1 porsi (piring kecil)",
+    "aliases": [
+      "tahu gejrot"
+    ]
+  },
+  "sotong goreng": {
+    "name": "Sotong Goreng Tepung Gurih",
+    "emoji": "🍢",
+    "calories": 150,
+    "protein": 4.5,
+    "carbs": 18.0,
+    "fat": 6.5,
+    "fiber": 0.5,
+    "sugar": 1.0,
+    "category": "Jajanan Pasar",
+    "serving": "3 pcs",
+    "aliases": [
+      "sotong",
+      "sotong goreng"
+    ]
+  },
+  "makaroni ngehe basah pedas": {
+    "name": "Makaroni Basah Pedas Bumbu Balado",
+    "emoji": "🍝",
+    "calories": 260,
+    "protein": 5.0,
+    "carbs": 42.0,
+    "fat": 8.0,
+    "fiber": 2.0,
+    "sugar": 2.5,
+    "category": "Jajanan Pasar",
+    "serving": "1 bungkus kecil (80g)",
+    "aliases": [
+      "makaroni basah",
+      "makaroni pedas",
+      "makaroni ngehe"
+    ]
+  },
+  "makaroni kering balado": {
+    "name": "Makaroni Kering Renyah Balado Pedas",
+    "emoji": "🍿",
+    "calories": 280,
+    "protein": 4.5,
+    "carbs": 46.0,
+    "fat": 9.0,
+    "fiber": 2.0,
+    "sugar": 3.0,
+    "category": "Camilan",
+    "serving": "1 bungkus kecil (60g)",
+    "aliases": [
+      "makaroni kering"
+    ]
+  },
+  "kue pancong lumer": {
+    "name": "Kue Pancong Lumer Coklat Keju",
+    "emoji": "🥞",
+    "calories": 290,
+    "protein": 5.5,
+    "carbs": 40.0,
+    "fat": 12.0,
+    "fiber": 1.5,
+    "sugar": 16.0,
+    "category": "Jajanan Pasar",
+    "serving": "1 porsi (5 potong)",
+    "aliases": [
+      "pancong lumer",
+      "kue pancong"
+    ]
+  },
+  "telur gulung": {
+    "name": "Telur Gulung Saus Sambal",
+    "emoji": "🍳",
+    "calories": 180,
+    "protein": 7.0,
+    "carbs": 6.0,
+    "fat": 14.0,
+    "fiber": 0.5,
+    "sugar": 2.0,
+    "category": "Jajanan Pasar",
+    "serving": "3 tusuk",
+    "aliases": [
+      "telur gulung sd",
+      "telur gulung"
+    ]
+  },
+  "sempol ayam": {
+    "name": "Sempol Ayam Goreng Celup Telur",
+    "emoji": "🍢",
+    "calories": 190,
+    "protein": 8.5,
+    "carbs": 20.0,
+    "fat": 8.0,
+    "fiber": 1.0,
+    "sugar": 1.5,
+    "category": "Jajanan Pasar",
+    "serving": "3 tusuk",
+    "aliases": [
+      "sempol",
+      "sempol ayam goreng"
+    ]
+  },
+  "jasuke": {
+    "name": "Jasuke (Jagung Susu Keju)",
+    "emoji": "🌽",
+    "calories": 230,
+    "protein": 5.0,
+    "carbs": 36.0,
+    "fat": 7.5,
+    "fiber": 3.0,
+    "sugar": 12.0,
+    "category": "Jajanan Pasar",
+    "serving": "1 cup kecil",
+    "aliases": [
+      "jagung susu keju"
+    ]
+  },
+  "otak otak bakar": {
+    "name": "Otak-Otak Ikan Bakar Daun Pisang",
+    "emoji": "🐟",
+    "calories": 160,
+    "protein": 9.0,
+    "carbs": 18.0,
+    "fat": 5.0,
+    "fiber": 1.0,
+    "sugar": 4.0,
+    "category": "Jajanan Pasar",
+    "serving": "3 pcs + bumbu kacang",
+    "aliases": [
+      "otak otak",
+      "otak-otak bakar"
+    ]
+  },
+  "otak otak goreng": {
+    "name": "Otak-Otak Ikan Goreng Crispy",
+    "emoji": "🐟",
+    "calories": 190,
+    "protein": 8.0,
+    "carbs": 20.0,
+    "fat": 8.5,
+    "fiber": 1.0,
+    "sugar": 2.0,
+    "category": "Jajanan Pasar",
+    "serving": "5 potong",
+    "aliases": [
+      "otak otak goreng"
+    ]
+  },
+  "lumpia basah bandung": {
+    "name": "Lumpia Basah Bandung (Bengkuang, Tauge, Telur)",
+    "emoji": "🌯",
+    "calories": 250,
+    "protein": 8.0,
+    "carbs": 38.0,
+    "fat": 7.0,
+    "fiber": 3.5,
+    "sugar": 6.0,
+    "category": "Jajanan Pasar",
+    "serving": "1 porsi piring",
+    "aliases": [
+      "lumpia basah"
+    ]
+  },
+  "lumpia semarang goreng": {
+    "name": "Lumpia Semarang Goreng Rebung Daging",
+    "emoji": "🌯",
+    "calories": 270,
+    "protein": 9.0,
+    "carbs": 32.0,
+    "fat": 12.0,
+    "fiber": 2.5,
+    "sugar": 5.0,
+    "category": "Jajanan Pasar",
+    "serving": "1 roll besar + saus",
+    "aliases": [
+      "lumpia semarang",
+      "lumpia goreng"
+    ]
+  },
+  "risoles mayo smoke beef": {
+    "name": "Risoles Mayo Smoked Beef & Egg",
+    "emoji": "🥟",
+    "calories": 260,
+    "protein": 7.5,
+    "carbs": 24.0,
+    "fat": 14.5,
+    "fiber": 1.0,
+    "sugar": 2.5,
+    "category": "Jajanan Pasar",
+    "serving": "1 buah",
+    "aliases": [
+      "risoles mayo",
+      "risol mayo",
+      "american risoles"
+    ]
+  },
+  "risoles ragout ayam": {
+    "name": "Risoles Ragout Ayam Sayur",
+    "emoji": "🥟",
+    "calories": 190,
+    "protein": 6.0,
+    "carbs": 22.0,
+    "fat": 8.5,
+    "fiber": 1.5,
+    "sugar": 2.0,
+    "category": "Jajanan Pasar",
+    "serving": "1 buah",
+    "aliases": [
+      "risol ragout",
+      "risoles ayam"
+    ]
+  },
+  "pastel goreng": {
+    "name": "Pastel Goreng Isi Bihun & Sayur",
+    "emoji": "🥟",
+    "calories": 165,
+    "protein": 4.0,
+    "carbs": 20.0,
+    "fat": 8.0,
+    "fiber": 1.2,
+    "sugar": 2.0,
+    "category": "Jajanan Pasar",
+    "serving": "1 buah (65g)",
+    "aliases": [
+      "pastel goreng",
+      "pastel",
+      "kue pastel"
+    ],
+    "brand": "Jajanan Pasar",
+    "ingredients": [
+      "Kulit pastry goreng renyah berpilin",
+      "Bihun beras",
+      "Wortel dadu",
+      "Potongan telur"
+    ],
+    "visual_clues": [
+      "kue goreng setengah lingkaran berwarna kuning keemasan renyah dengan pilinan kepangan rapi di tepi lengkungnya"
+    ]
+  },
+  "lemper ayam": {
+    "name": "Lemper Ketan Kukus Isi Ayam Suwir",
+    "emoji": "🍙",
+    "calories": 170,
+    "protein": 5.5,
+    "carbs": 26.0,
+    "fat": 4.8,
+    "fiber": 1.0,
+    "sugar": 2.0,
+    "category": "Jajanan Pasar",
+    "serving": "1 buah (bungkus daun)",
+    "aliases": [
+      "lemper",
+      "lemper bakar"
+    ]
+  },
+  "klepon pandan gula merah": {
+    "name": "Klepon Pandan Isi Gula Merah Kelapa Parut",
+    "emoji": "🍡",
+    "calories": 140,
+    "protein": 1.5,
+    "carbs": 28.0,
+    "fat": 2.5,
+    "fiber": 1.5,
+    "sugar": 12.0,
+    "category": "Jajanan Pasar",
+    "serving": "3 butir",
+    "aliases": [
+      "klepon"
+    ]
+  },
+  "pisang aroma": {
+    "name": "Pisang Aroma Coklat Keju",
+    "emoji": "🍌",
+    "calories": 170,
+    "protein": 2.0,
+    "carbs": 28.0,
+    "fat": 6.0,
+    "fiber": 1.5,
+    "sugar": 12.0,
+    "category": "Jajanan Pasar",
+    "serving": "2 batang",
+    "aliases": [
+      "pisang aroma coklat",
+      "piscok"
+    ]
+  },
+  "bakwan sayur": {
+    "name": "Bakwan Sayur (Bala-Bala)",
+    "emoji": "🥟",
+    "calories": 140,
+    "protein": 2.5,
+    "carbs": 16.0,
+    "fat": 7.5,
+    "fiber": 1.5,
+    "sugar": 1.0,
+    "category": "Gorengan",
+    "serving": "1 potong",
+    "aliases": [
+      "bala bala",
+      "bakwan",
+      "ote ote",
+      "heci"
+    ]
+  },
+  "bakwan jagung": {
+    "name": "Bakwan Jagung (Perkedel Jagung)",
+    "emoji": "🌽",
+    "calories": 155,
+    "protein": 3.0,
+    "carbs": 18.0,
+    "fat": 8.0,
+    "fiber": 1.8,
+    "sugar": 2.5,
+    "category": "Gorengan",
+    "serving": "1 potong",
+    "aliases": [
+      "perkedel jagung"
+    ]
+  },
+  "tempe goreng tepung": {
+    "name": "Tempe Goreng Tepung Crispy",
+    "emoji": "🧈",
+    "calories": 175,
+    "protein": 8.0,
+    "carbs": 15.0,
+    "fat": 9.5,
+    "fiber": 2.0,
+    "sugar": 0.5,
+    "category": "Gorengan",
+    "serving": "1 potong",
+    "aliases": [
+      "tempe goreng",
+      "tempe tepung"
+    ]
+  },
+  "tahu isi goreng": {
+    "name": "Tahu Isi Sayuran (Tahu Jeletot Pedas)",
+    "emoji": "🧈",
+    "calories": 165,
+    "protein": 6.5,
+    "carbs": 15.0,
+    "fat": 8.5,
+    "fiber": 2.0,
+    "sugar": 1.0,
+    "category": "Gorengan",
+    "serving": "1 potong",
+    "aliases": [
+      "tahu isi",
+      "tahu susur",
+      "tahu jeletot"
+    ]
+  },
+  "pisang goreng crispy": {
+    "name": "Pisang Goreng Crispy Tepung",
+    "emoji": "🍌",
+    "calories": 180,
+    "protein": 2.0,
+    "carbs": 30.0,
+    "fat": 6.0,
+    "fiber": 2.0,
+    "sugar": 10.0,
+    "category": "Gorengan",
+    "serving": "1 potong",
+    "aliases": [
+      "pisang goreng"
+    ]
+  },
+  "singkong goreng keju": {
+    "name": "Singkong Goreng Merekah Keju",
+    "emoji": "🍟",
+    "calories": 195,
+    "protein": 2.5,
+    "carbs": 36.0,
+    "fat": 5.0,
+    "fiber": 2.5,
+    "sugar": 1.5,
+    "category": "Gorengan",
+    "serving": "3 potong",
+    "aliases": [
+      "singkong keju",
+      "singkong goreng"
+    ]
+  },
+  "pisang molen": {
+    "name": "Pisang Molen Mini Keju Coklat",
+    "emoji": "🍌",
+    "calories": 160,
+    "protein": 2.5,
+    "carbs": 26.0,
+    "fat": 5.0,
+    "fiber": 1.5,
+    "sugar": 8.0,
+    "category": "Gorengan",
+    "serving": "2 pcs",
+    "aliases": [
+      "molen",
+      "kue molen"
+    ]
+  },
+  "rendang daging sapi": {
+    "name": "Rendang Daging Sapi Asli Padang",
+    "emoji": "🥩",
+    "calories": 260,
+    "protein": 20.0,
+    "carbs": 6.0,
+    "fat": 17.5,
+    "fiber": 1.5,
+    "sugar": 1.0,
+    "category": "Lauk Pauk",
+    "serving": "1 potong (80g)",
+    "aliases": [
+      "rendang",
+      "rendang sapi"
+    ]
+  },
+  "telur dadar padang": {
+    "name": "Telur Dadar Khas Padang Tebal",
+    "emoji": "🍳",
+    "calories": 220,
+    "protein": 12.0,
+    "carbs": 5.0,
+    "fat": 16.0,
+    "fiber": 0.5,
+    "sugar": 0.5,
+    "category": "Lauk Pauk",
+    "serving": "1 potong",
+    "aliases": [
+      "telur padang"
+    ]
+  },
+  "dendeng balado": {
+    "name": "Dendeng Balado Kering Crispy",
+    "emoji": "🥩",
+    "calories": 240,
+    "protein": 24.0,
+    "carbs": 5.0,
+    "fat": 14.0,
+    "fiber": 1.0,
+    "sugar": 2.0,
+    "category": "Lauk Pauk",
+    "serving": "1 porsi",
+    "aliases": [
+      "dendeng balado"
+    ]
+  },
+  "gulai tunjang": {
+    "name": "Gulai Tunjang / Kikil Sapi Khas Padang",
+    "emoji": "🍲",
+    "calories": 290,
+    "protein": 18.0,
+    "carbs": 3.0,
+    "fat": 22.0,
+    "fiber": 0.5,
+    "sugar": 1.0,
+    "category": "Lauk Pauk",
+    "serving": "1 potong",
+    "aliases": [
+      "gulai kikil",
+      "gulai tunjang"
+    ]
+  },
+  "nasi goreng gila": {
+    "name": "Nasi Goreng Gila (Sosis, Bakso, Telur)",
+    "emoji": "🍚",
+    "calories": 590,
+    "protein": 20.0,
+    "carbs": 70.0,
+    "fat": 24.0,
+    "fiber": 2.5,
+    "sugar": 4.0,
+    "category": "Makanan Utama",
+    "serving": "1 porsi",
+    "aliases": [
+      "nasgor gila"
+    ]
+  },
+  "nasi goreng kambing": {
+    "name": "Nasi Goreng Kambing Kebon Sirih",
+    "emoji": "🍚",
+    "calories": 630,
+    "protein": 24.0,
+    "carbs": 68.0,
+    "fat": 28.0,
+    "fiber": 2.0,
+    "sugar": 3.0,
+    "category": "Makanan Utama",
+    "serving": "1 porsi",
+    "aliases": [
+      "nasgor kambing"
+    ]
+  },
+  "nasi goreng mawut": {
+    "name": "Nasi Goreng Mawut / Magelangan (Nasi + Mie)",
+    "emoji": "🍚",
+    "calories": 560,
+    "protein": 16.0,
+    "carbs": 80.0,
+    "fat": 19.0,
+    "fiber": 3.0,
+    "sugar": 3.0,
+    "category": "Makanan Utama",
+    "serving": "1 porsi",
+    "aliases": [
+      "nasi goreng magelangan",
+      "nasgor mawut"
+    ]
+  },
+  "bakso urat": {
+    "name": "Bakso Sapi Urat Kuah Komplit",
+    "emoji": "🍜",
+    "calories": 360,
+    "protein": 18.0,
+    "carbs": 28.0,
+    "fat": 19.0,
+    "fiber": 1.5,
+    "sugar": 2.0,
+    "category": "Makanan Utama",
+    "serving": "1 mangkok",
+    "aliases": [
+      "bakso urat",
+      "baso urat"
+    ]
+  },
+  "bakso halus": {
+    "name": "Bakso Sapi Halus Kuah Komplit",
+    "emoji": "🍜",
+    "calories": 310,
+    "protein": 16.0,
+    "carbs": 28.0,
+    "fat": 14.0,
+    "fiber": 1.5,
+    "sugar": 2.0,
+    "category": "Makanan Utama",
+    "serving": "1 mangkok",
+    "aliases": [
+      "bakso halus",
+      "baso halus"
+    ]
+  },
+  "bakso mercon": {
+    "name": "Bakso Mercon Kuah Cabe Pedas",
+    "emoji": "🍜",
+    "calories": 380,
+    "protein": 18.0,
+    "carbs": 29.0,
+    "fat": 20.0,
+    "fiber": 2.5,
+    "sugar": 3.0,
+    "category": "Makanan Utama",
+    "serving": "1 mangkok",
+    "aliases": [
+      "bakso pedas",
+      "baso mercon"
+    ]
+  },
+  "mie ayam jamur": {
+    "name": "Mie Ayam Jamur Manis Gurih",
+    "emoji": "🍜",
+    "calories": 430,
+    "protein": 16.0,
+    "carbs": 62.0,
+    "fat": 13.0,
+    "fiber": 3.0,
+    "sugar": 5.0,
+    "category": "Makanan Utama",
+    "serving": "1 mangkok",
+    "aliases": [
+      "mie ayam",
+      "mi ayam"
+    ]
+  },
+  "mie ayam yamin manis": {
+    "name": "Mie Ayam Yamin Manis Pangsit",
+    "emoji": "🍜",
+    "calories": 470,
+    "protein": 17.0,
+    "carbs": 68.0,
+    "fat": 14.0,
+    "fiber": 3.0,
+    "sugar": 9.0,
+    "category": "Makanan Utama",
+    "serving": "1 mangkok",
+    "aliases": [
+      "mie yamin manis",
+      "yamin manis"
+    ]
+  },
+  "mie ayam yamin asin": {
+    "name": "Mie Ayam Yamin Asin Bakso",
+    "emoji": "🍜",
+    "calories": 440,
+    "protein": 18.0,
+    "carbs": 62.0,
+    "fat": 14.0,
+    "fiber": 3.0,
+    "sugar": 2.0,
+    "category": "Makanan Utama",
+    "serving": "1 mangkok",
+    "aliases": [
+      "mie yamin asin",
+      "yamin asin"
+    ]
+  },
+  "sate kambing bumbu kecap": {
+    "name": "Sate Kambing Bumbu Kecap Cabe Tomat",
+    "emoji": "🍢",
+    "calories": 410,
+    "protein": 28.0,
+    "carbs": 12.0,
+    "fat": 27.0,
+    "fiber": 1.0,
+    "sugar": 9.0,
+    "category": "Makanan Utama",
+    "serving": "10 tusuk",
+    "aliases": [
+      "sate kambing"
+    ]
+  },
+  "sate taichan": {
+    "name": "Sate Taichan Ayam Sambal Pedas Asin",
+    "emoji": "🍢",
+    "calories": 220,
+    "protein": 28.0,
+    "carbs": 2.0,
+    "fat": 11.0,
+    "fiber": 0.5,
+    "sugar": 1.0,
+    "category": "Makanan Utama",
+    "serving": "10 tusuk",
+    "aliases": [
+      "sate taichan",
+      "taichan"
+    ]
+  },
+  "soto betawi santan susu": {
+    "name": "Soto Betawi Daging Sapi Kuah Santan Susu",
+    "emoji": "🍲",
+    "calories": 460,
+    "protein": 24.0,
+    "carbs": 18.0,
+    "fat": 32.0,
+    "fiber": 1.5,
+    "sugar": 3.0,
+    "category": "Makanan Utama",
+    "serving": "1 mangkok",
+    "aliases": [
+      "soto betawi"
+    ]
+  },
+  "soto mie bogor": {
+    "name": "Soto Mie Bogor Daging Risoles",
+    "emoji": "🍲",
+    "calories": 390,
+    "protein": 18.0,
+    "carbs": 45.0,
+    "fat": 15.0,
+    "fiber": 3.0,
+    "sugar": 3.0,
+    "category": "Makanan Utama",
+    "serving": "1 mangkok",
+    "aliases": [
+      "soto mie",
+      "soto mie bogor"
+    ]
+  },
+  "rawon daging sapi": {
+    "name": "Rawon Daging Sapi Surabaya Kuah Kluwek",
+    "emoji": "🍲",
+    "calories": 360,
+    "protein": 24.0,
+    "carbs": 10.0,
+    "fat": 24.0,
+    "fiber": 1.5,
+    "sugar": 2.0,
+    "category": "Makanan Utama",
+    "serving": "1 mangkok + tauge",
+    "aliases": [
+      "rawon",
+      "rawon sapi"
+    ]
+  },
+  "gudeg jogja lengkap": {
+    "name": "Gudeg Jogja Lengkap (Krecek, Ayam Suwir, Telur Bacem)",
+    "emoji": "🍛",
+    "calories": 520,
+    "protein": 22.0,
+    "carbs": 48.0,
+    "fat": 26.0,
+    "fiber": 6.0,
+    "sugar": 18.0,
+    "category": "Makanan Utama",
+    "serving": "1 porsi",
+    "aliases": [
+      "gudeg",
+      "gudeg jogja"
+    ]
+  },
+  "gado gado jakarta": {
+    "name": "Gado-Gado Jakarta Bumbu Kacang Mede",
+    "emoji": "🥗",
+    "calories": 380,
+    "protein": 14.0,
+    "carbs": 42.0,
+    "fat": 18.0,
+    "fiber": 6.5,
+    "sugar": 8.0,
+    "category": "Makanan Utama",
+    "serving": "1 piring lengkap",
+    "aliases": [
+      "gado gado",
+      "gado-gado"
+    ]
+  },
+  "ketoprak jakarta": {
+    "name": "Ketoprak Jakarta (Tahu, Bihun, Tauge, Telur)",
+    "emoji": "🥗",
+    "calories": 420,
+    "protein": 15.0,
+    "carbs": 54.0,
+    "fat": 16.0,
+    "fiber": 4.5,
+    "sugar": 7.0,
+    "category": "Makanan Utama",
+    "serving": "1 piring",
+    "aliases": [
+      "ketoprak"
+    ]
+  },
+  "pecel madiun": {
+    "name": "Nasi Pecel Sayuran Madiun Bumbu Kacang",
+    "emoji": "🥗",
+    "calories": 390,
+    "protein": 12.0,
+    "carbs": 62.0,
+    "fat": 11.0,
+    "fiber": 5.0,
+    "sugar": 6.0,
+    "category": "Makanan Utama",
+    "serving": "1 porsi",
+    "aliases": [
+      "pecel",
+      "nasi pecel"
+    ]
+  },
+  "ayam geprek sambal bawang": {
+    "name": "Ayam Geprek Crispy Sambal Bawang",
+    "emoji": "🍗",
+    "calories": 380,
+    "protein": 26.0,
+    "carbs": 12.0,
+    "fat": 25.0,
+    "fiber": 1.0,
+    "sugar": 1.0,
+    "category": "Makanan Utama",
+    "serving": "1 potong ayam",
+    "aliases": [
+      "ayam geprek",
+      "geprek"
+    ]
+  },
+  "ayam penyet sambal terasi": {
+    "name": "Ayam Penyet Sambal Terasi",
+    "emoji": "🍗",
+    "calories": 340,
+    "protein": 27.0,
+    "carbs": 4.0,
+    "fat": 23.0,
+    "fiber": 1.0,
+    "sugar": 1.0,
+    "category": "Makanan Utama",
+    "serving": "1 potong ayam",
+    "aliases": [
+      "ayam penyet"
+    ]
+  },
+  "bebek sinjay madura": {
+    "name": "Bebek Goreng Sinjay Sambal Pencit",
+    "emoji": "🍗",
+    "calories": 480,
+    "protein": 32.0,
+    "carbs": 6.0,
+    "fat": 36.0,
+    "fiber": 1.0,
+    "sugar": 2.0,
+    "category": "Makanan Utama",
+    "serving": "1 potong bebek",
+    "aliases": [
+      "bebek goreng",
+      "bebek sinjay",
+      "bebek madura"
+    ]
+  },
+  "chitato sapi panggang": {
+    "name": "Chitato Keripik Kentang Sapi Panggang",
+    "emoji": "🥔",
+    "calories": 310,
+    "protein": 4.0,
+    "carbs": 34.0,
+    "fat": 18.0,
+    "fiber": 2.0,
+    "sugar": 2.0,
+    "category": "Snack Kemasan",
+    "serving": "1 bungkus (55g)",
+    "aliases": [
+      "chitato",
+      "chitato sapi"
+    ]
+  },
+  "chitato ayam bumbu": {
+    "name": "Chitato Ayam Bumbu",
+    "emoji": "🥔",
+    "calories": 300,
+    "protein": 4.0,
+    "carbs": 34.0,
+    "fat": 17.0,
+    "fiber": 2.0,
+    "sugar": 2.0,
+    "category": "Snack Kemasan",
+    "serving": "1 bungkus (55g)",
+    "aliases": [
+      "chitato ayam"
+    ]
+  },
+  "taro net rumput laut": {
+    "name": "Taro Net Seaweed (Rumput Laut)",
+    "emoji": "🍿",
+    "calories": 180,
+    "protein": 2.0,
+    "carbs": 24.0,
+    "fat": 8.0,
+    "fiber": 1.0,
+    "sugar": 2.0,
+    "category": "Snack Kemasan",
+    "serving": "1 bungkus (36g)",
+    "aliases": [
+      "taro",
+      "taro seaweed",
+      "taro net"
+    ]
+  },
+  "taro net potato bbq": {
+    "name": "Taro Net Potato Barbeque",
+    "emoji": "🍿",
+    "calories": 180,
+    "protein": 2.0,
+    "carbs": 24.0,
+    "fat": 8.0,
+    "fiber": 1.0,
+    "sugar": 2.0,
+    "category": "Snack Kemasan",
+    "serving": "1 bungkus (36g)",
+    "aliases": [
+      "taro bbq"
+    ]
+  },
+  "chiki ball keju": {
+    "name": "Chiki Balls Rasa Keju",
+    "emoji": "🧀",
+    "calories": 270,
+    "protein": 3.5,
+    "carbs": 30.0,
+    "fat": 15.0,
+    "fiber": 1.0,
+    "sugar": 2.5,
+    "category": "Snack Kemasan",
+    "serving": "1 bungkus (55g)",
+    "aliases": [
+      "chiki",
+      "chiki balls",
+      "chiki keju"
+    ]
+  },
+  "qtela keripik singkong balado": {
+    "name": "Qtela Keripik Singkong Balado",
+    "emoji": "🥔",
+    "calories": 290,
+    "protein": 1.5,
+    "carbs": 40.0,
+    "fat": 14.0,
+    "fiber": 3.0,
+    "sugar": 5.0,
+    "category": "Snack Kemasan",
+    "serving": "1 bungkus (60g)",
+    "aliases": [
+      "qtela balado",
+      "qtela"
+    ]
+  },
+  "qtela keripik tempe original": {
+    "name": "Qtela Keripik Tempe Original",
+    "emoji": "🧈",
+    "calories": 280,
+    "protein": 8.0,
+    "carbs": 26.0,
+    "fat": 16.0,
+    "fiber": 3.0,
+    "sugar": 1.0,
+    "category": "Snack Kemasan",
+    "serving": "1 bungkus (55g)",
+    "aliases": [
+      "qtela tempe"
+    ]
+  },
+  "kusuka keripik singkong bbq": {
+    "name": "Kusuka Keripik Singkong Barbeque",
+    "emoji": "🥔",
+    "calories": 300,
+    "protein": 1.5,
+    "carbs": 42.0,
+    "fat": 14.0,
+    "fiber": 3.0,
+    "sugar": 4.0,
+    "category": "Snack Kemasan",
+    "serving": "1 bungkus (60g)",
+    "aliases": [
+      "kusuka bbq",
+      "kusuka"
+    ]
+  },
+  "beng beng": {
+    "name": "Beng-Beng Wafer Coklat Karamel Crispy",
+    "emoji": "🍫",
+    "calories": 120,
+    "protein": 1.5,
+    "carbs": 16.0,
+    "fat": 5.5,
+    "fiber": 0.8,
+    "sugar": 10.0,
+    "category": "Snack Kemasan",
+    "serving": "1 bungkus (25g)",
+    "aliases": [
+      "bengbeng",
+      "beng beng"
+    ]
+  },
+  "silverqueen cashew": {
+    "name": "SilverQueen Milk Chocolate Cashew",
+    "emoji": "🍫",
+    "calories": 330,
+    "protein": 6.0,
+    "carbs": 32.0,
+    "fat": 20.0,
+    "fiber": 2.0,
+    "sugar": 26.0,
+    "category": "Snack Kemasan",
+    "serving": "1 batang (58g)",
+    "aliases": [
+      "silverqueen",
+      "silver queen"
+    ]
+  },
+  "roma malkist abon": {
+    "name": "Roma Malkist Crackers Rasa Abon Gurih",
+    "emoji": "🍘",
+    "calories": 130,
+    "protein": 2.5,
+    "carbs": 19.0,
+    "fat": 5.0,
+    "fiber": 1.0,
+    "sugar": 4.0,
+    "category": "Snack Kemasan",
+    "serving": "1 sachet (27g)",
+    "aliases": [
+      "malkist abon",
+      "roma malkist"
+    ]
+  },
+  "roma malkist keju manis": {
+    "name": "Roma Malkist Keju Manis",
+    "emoji": "🍘",
+    "calories": 130,
+    "protein": 2.0,
+    "carbs": 19.0,
+    "fat": 5.0,
+    "fiber": 1.0,
+    "sugar": 6.0,
+    "category": "Snack Kemasan",
+    "serving": "1 sachet (27g)",
+    "aliases": [
+      "malkist keju"
+    ]
+  },
+  "es teh solo": {
+    "name": "Es Teh Solo Jumbo Manis Wangi",
+    "emoji": "🧋",
+    "calories": 120,
+    "protein": 0.0,
+    "carbs": 30.0,
+    "fat": 0.0,
+    "fiber": 0.0,
+    "sugar": 30.0,
+    "category": "Minuman",
+    "serving": "1 cup jumbo (500ml)",
+    "aliases": [
+      "es teh solo",
+      "es teh jumbo"
+    ]
+  },
+  "es kopi susu janji jiwa": {
+    "name": "Janji Jiwa Es Kopi Susu",
+    "emoji": "☕",
+    "calories": 175,
+    "protein": 3.5,
+    "carbs": 25.0,
+    "fat": 6.8,
+    "fiber": 0.0,
+    "sugar": 21.0,
+    "category": "Minuman",
+    "serving": "1 cup",
+    "aliases": [
+      "janji jiwa",
+      "kopi janji jiwa"
+    ]
+  },
+  "es cendol dawet": {
+    "name": "Es Cendol / Dawet Ayu Santan Gula Merah",
+    "emoji": "🍧",
+    "calories": 260,
+    "protein": 2.0,
+    "carbs": 42.0,
+    "fat": 10.0,
+    "fiber": 1.5,
+    "sugar": 28.0,
+    "category": "Minuman",
+    "serving": "1 gelas",
+    "aliases": [
+      "es cendol",
+      "dawet",
+      "es dawet"
+    ]
+  },
+  "stmj": {
+    "name": "STMJ (Susu Telur Madu Jahe)",
+    "emoji": "🥛",
+    "calories": 230,
+    "protein": 9.0,
+    "carbs": 28.0,
+    "fat": 8.5,
+    "fiber": 0.5,
+    "sugar": 24.0,
+    "category": "Minuman",
+    "serving": "1 cangkir",
+    "aliases": [
+      "stmj",
+      "susu telur madu jahe"
+    ]
+  },
+  "wedang ronde": {
+    "name": "Wedang Ronde Jahe Hangat",
+    "emoji": "🥣",
+    "calories": 180,
+    "protein": 3.0,
+    "carbs": 38.0,
+    "fat": 2.0,
+    "fiber": 1.0,
+    "sugar": 22.0,
+    "category": "Minuman",
+    "serving": "1 mangkok kecil",
+    "aliases": [
+      "wedang ronde",
+      "ronde"
+    ]
+  },
+  "teh pucuk harum": {
+    "name": "Teh Pucuk Harum",
+    "emoji": "🧃",
+    "calories": 100,
+    "protein": 0.0,
+    "carbs": 24.0,
+    "fat": 0.0,
+    "fiber": 0.0,
+    "sugar": 24.0,
+    "category": "Minuman Kemasan",
+    "serving": "1 botol (350ml)",
+    "aliases": [
+      "teh pucuk harum",
+      "teh pucuk",
+      "pucuk harum",
+      "teh pucuk botol"
+    ],
+    "caffeineMg": 30,
+    "brand": "Mayora Teh Pucuk Harum",
+    "ingredients": [
+      "Air seduhan daun teh melati",
+      "Gula tebu murni"
+    ],
+    "visual_clues": [
+      "botol plastik bersegi warna cokelat teh dengan tutup kuning cerah dan label hijau daun bertuliskan Teh Pucuk Harum"
+    ]
+  },
+  "ultra milk cokelat": {
+    "name": "Ultra Milk Cokelat",
+    "emoji": "🍫",
+    "calories": 180,
+    "protein": 7.0,
+    "carbs": 24.0,
+    "fat": 6.0,
+    "fiber": 1.0,
+    "sugar": 19.0,
+    "category": "Minuman Kemasan",
+    "serving": "1 kotak (250ml)",
+    "aliases": [
+      "ultra milk cokelat",
+      "ultra milk coklat",
+      "susu ultra cokelat",
+      "ultra coklat 250ml"
+    ],
+    "brand": "Ultrajaya",
+    "ingredients": [
+      "Susu sapi segar UHT",
+      "Kakao bubuk",
+      "Gula"
+    ],
+    "visual_clues": [
+      "kotak tetra pak karton berwarna cokelat tua dengan gambar cipratan susu cokelat dan logo Ultra Milk"
+    ]
+  },
+  "ultra milk full cream": {
+    "name": "Ultra Milk Full Cream",
+    "emoji": "🥛",
+    "calories": 150,
+    "protein": 8.0,
+    "carbs": 12.0,
+    "fat": 8.0,
+    "fiber": 0.0,
+    "sugar": 10.0,
+    "category": "Minuman Kemasan",
+    "serving": "1 kotak (250ml)",
+    "aliases": [
+      "ultra milk full cream",
+      "ultra milk putih",
+      "susu ultra full cream",
+      "ultra full cream 250ml"
+    ],
+    "brand": "Ultrajaya",
+    "ingredients": [
+      "Susu sapi segar UHT",
+      "Penstabil nabati"
+    ],
+    "visual_clues": [
+      "kotak tetra pak karton berwarna biru laut dan putih dengan logo Ultra Milk tebal"
+    ]
+  },
+  "nasi ayam geprek": {
+    "name": "Ayam Geprek Sambal Bawang + Nasi",
+    "emoji": "🍗",
+    "calories": 650,
+    "protein": 31.0,
+    "carbs": 70.0,
+    "fat": 27.5,
+    "fiber": 3.0,
+    "sugar": 1.5,
+    "caffeineMg": 0,
+    "serving": "1 porsi (350g)",
+    "category": "Makanan Utama",
+    "aliases": [
+      "nasi ayam geprek",
+      "ayam geprek bensu",
+      "geprek sambal bawang"
+    ],
+    "ingredients": [
+      "Nasi putih hangat (200g)",
+      "Ayam goreng tepung krispi digeprek hancur",
+      "Sambal bawang cabai rawit uleg pedas",
+      "Minyak panas bawang",
+      "Irisan timun segar lalapan"
+    ]
+  },
+  "nasi bebek goreng": {
+    "name": "Bebek Goreng Kremes + Nasi",
+    "emoji": "🍗",
+    "calories": 750,
+    "protein": 33.0,
+    "carbs": 67.0,
+    "fat": 38.0,
+    "fiber": 3.0,
+    "sugar": 1.5,
+    "caffeineMg": 0,
+    "serving": "1 porsi",
+    "category": "Makanan Utama",
+    "aliases": [
+      "bebek sinjay",
+      "bebek madura",
+      "nasi bebek goreng",
+      "bebek bumbu hitam"
+    ],
+    "ingredients": [
+      "Nasi putih pulen hangat",
+      "1 Potong bebek goreng empuk bumbu rempah",
+      "Bumbu hitam khas Madura gurih pekat",
+      "Taburan kremesan renyah gurih",
+      "Sambal korek cabai rawit pedas",
+      "Lalapan timun"
+    ]
+  },
+  "nasi pecel lele": {
+    "name": "Pecel Lele + Nasi",
+    "emoji": "🐟",
+    "calories": 590,
+    "protein": 28.0,
+    "carbs": 66.0,
+    "fat": 23.5,
+    "fiber": 3.5,
+    "sugar": 2.0,
+    "caffeineMg": 0,
+    "serving": "1 porsi",
+    "category": "Makanan Utama",
+    "aliases": [
+      "lele goreng",
+      "nasi pecel lele"
+    ],
+    "ingredients": [
+      "Nasi putih (200g)",
+      "1 Ekor ikan lele goreng garing renyah",
+      "Sambal tomat terasi gurih pedas khas lamongan",
+      "Lalapan daun kemangi, kubis, timun"
+    ]
+  },
+  "air mineral aqua": {
+    "name": "Air Mineral Aqua (Botol)",
+    "emoji": "💧",
+    "calories": 0,
+    "protein": 0.0,
+    "carbs": 0.0,
+    "fat": 0.0,
+    "fiber": 0.0,
+    "sugar": 0.0,
+    "serving": "1 botol (600ml)",
+    "category": "Minuman Kemasan",
+    "brand": "Aqua Danone",
+    "aliases": [
+      "air mineral aqua",
+      "aqua botol",
+      "air putih aqua",
+      "aqua 600ml",
+      "aqua 330ml",
+      "aqua 1500ml",
+      "air aqua"
+    ],
+    "ingredients": [
+      "100% Air mineral pegunungan alami"
+    ],
+    "visual_clues": [
+      "botol plastik bening transparan dengan lekukan khas berlabel biru bergambar gunung dan logo Aqua Danone, tutup botol berwarna biru"
+    ]
+  },
+  "air mineral le minerale": {
+    "name": "Air Mineral Le Minerale",
+    "emoji": "💧",
+    "calories": 0,
+    "protein": 0.0,
+    "carbs": 0.0,
+    "fat": 0.0,
+    "fiber": 0.0,
+    "sugar": 0.0,
+    "serving": "1 botol (600ml)",
+    "category": "Minuman Kemasan",
+    "brand": "Le Minerale",
+    "aliases": [
+      "le minerale",
+      "air le minerale",
+      "le minerale 600ml",
+      "air mineral le minerale"
+    ],
+    "ingredients": [
+      "100% Air mineral alami berkarakter rasa manis segar"
+    ],
+    "visual_clues": [
+      "botol plastik transparan berulir spiral khas Le Minerale dengan label biru muda putih dan tutup bersegel plastik bening tebal"
+    ]
+  },
+  "air mineral cleo": {
+    "name": "Air Mineral Cleo",
+    "emoji": "💧",
+    "calories": 0,
+    "protein": 0.0,
+    "carbs": 0.0,
+    "fat": 0.0,
+    "fiber": 0.0,
+    "sugar": 0.0,
+    "serving": "1 botol (550ml)",
+    "category": "Minuman Kemasan",
+    "brand": "Cleo",
+    "aliases": [
+      "cleo",
+      "air cleo",
+      "air murni cleo"
+    ],
+    "ingredients": [
+      "Air murni demineral"
+    ],
+    "visual_clues": [
+      "botol plastik transparan berlabel oranye mencolok dengan tutup oranye khas Cleo"
+    ]
+  },
+  "air mineral pristine 8+": {
+    "name": "Air Mineral Pristine 8+",
+    "emoji": "💧",
+    "calories": 0,
+    "protein": 0.0,
+    "carbs": 0.0,
+    "fat": 0.0,
+    "fiber": 0.0,
+    "sugar": 0.0,
+    "serving": "1 botol (600ml)",
+    "category": "Minuman Kemasan",
+    "brand": "Pristine",
+    "aliases": [
+      "pristine",
+      "pristine 8+",
+      "air pristine"
+    ],
+    "ingredients": [
+      "Air mineral alkali pH 8+"
+    ],
+    "visual_clues": [
+      "botol ramping transparan dengan aksen hijau toska dan angka 8+ besar"
+    ]
+  },
+  "bear brand susu steril": {
+    "name": "Bear Brand Susu Steril Murni",
+    "emoji": "🥛",
+    "calories": 120,
+    "protein": 6.0,
+    "carbs": 9.0,
+    "fat": 7.0,
+    "fiber": 0.0,
+    "sugar": 9.0,
+    "serving": "1 kaleng (189ml)",
+    "category": "Minuman Kemasan",
+    "brand": "Nestle Bear Brand",
+    "aliases": [
+      "bear brand",
+      "susu beruang",
+      "susu steril bear brand",
+      "bear brand susu"
+    ],
+    "ingredients": [
+      "100% Susu sapi murni berkualitas tinggi yang disterilkan"
+    ],
+    "visual_clues": [
+      "kaleng kecil berwarna putih perak dengan gambar ilustrasi beruang memegang anak naga khas Bear Brand"
+    ]
+  },
+  "coca cola original": {
+    "name": "Coca-Cola Original Taste (Kaleng/Botol)",
+    "emoji": "🥤",
+    "calories": 140,
+    "protein": 0.0,
+    "carbs": 35.0,
+    "fat": 0.0,
+    "fiber": 0.0,
+    "sugar": 35.0,
+    "serving": "1 kaleng (330ml)",
+    "category": "Minuman Kemasan",
+    "brand": "Coca-Cola",
+    "aliases": [
+      "coca cola",
+      "coke",
+      "coca-cola kaleng",
+      "minuman bersoda cola"
+    ],
+    "ingredients": [
+      "Air berkarbonasi",
+      "Gula",
+      "Konsentrat kola",
+      "Kafein"
+    ],
+    "visual_clues": [
+      "kaleng atau botol berwarna merah cerah ikonik dengan kaligrafi meliuk putih tulisan Coca-Cola"
+    ]
+  },
+  "sprite kaleng": {
+    "name": "Sprite Lemon-Lime (Kaleng/Botol)",
+    "emoji": "🥤",
+    "calories": 130,
+    "protein": 0.0,
+    "carbs": 33.0,
+    "fat": 0.0,
+    "fiber": 0.0,
+    "sugar": 33.0,
+    "serving": "1 kaleng (330ml)",
+    "category": "Minuman Kemasan",
+    "brand": "Sprite",
+    "aliases": [
+      "sprite",
+      "sprite kaleng",
+      "sprite botol"
+    ],
+    "ingredients": [
+      "Air berkarbonasi",
+      "Gula",
+      "Perisa lemon-lime alami"
+    ],
+    "visual_clues": [
+      "kaleng atau botol berwarna hijau cerah segar dengan logo tulisan kuning hijau Sprite"
+    ]
+  },
+  "bolu kukus mekar": {
+    "name": "Bolu Kukus Mekar (Warna-Warni / Pelangi)",
+    "emoji": "🧁",
+    "calories": 140,
+    "protein": 2.5,
+    "carbs": 26.0,
+    "fat": 2.5,
+    "fiber": 0.5,
+    "sugar": 12.0,
+    "serving": "1 buah (50g)",
+    "category": "Kue Tradisional",
+    "brand": "Jajanan Pasar",
+    "aliases": [
+      "bolu kukus mekar",
+      "bolu kukus",
+      "kue mangkok mekar",
+      "bolu kukus mekar pelangi",
+      "bolu mekar"
+    ],
+    "ingredients": [
+      "Tepung terigu",
+      "Telur ayam",
+      "Gula pasir",
+      "Air soda/santan",
+      "Pewarna makanan alami (ungu, hijau, oranye/pink)"
+    ],
+    "visual_clues": [
+      "kue bolu kukus merekah mekar menyerupai bunga berkelopak 3-4 di bagian atas dengan perpaduan warna cerah (seperti ungu, hijau pandan, oranye, atau merah muda) dan beralaskan kertas cup berlipat"
+    ]
+  },
+  "kue dadar gulung": {
+    "name": "Kue Dadar Gulung Isi Unti Kelapa",
+    "emoji": "🥞",
+    "calories": 140,
+    "protein": 2.2,
+    "carbs": 27.0,
+    "fat": 3.2,
+    "fiber": 1.2,
+    "sugar": 14.0,
+    "serving": "1 buah (60g)",
+    "category": "Kue Tradisional",
+    "brand": "Jajanan Pasar",
+    "aliases": [
+      "dadar gulung",
+      "kue dadar gulung",
+      "dadar gulung kelapa"
+    ],
+    "ingredients": [
+      "Kulit crepe pandan hijau berpori",
+      "Unti parutan kelapa muda",
+      "Gula aren manis legit"
+    ],
+    "visual_clues": [
+      "gulungan silinder kulit crepe lembut berwarna hijau daun pandan berpori bintik-bintik berisi parutan kelapa cokelat manis"
+    ]
+  },
+  "kue klepon": {
+    "name": "Kue Klepon Gula Merah",
+    "emoji": "🍡",
+    "calories": 110,
+    "protein": 1.5,
+    "carbs": 22.0,
+    "fat": 2.0,
+    "fiber": 0.8,
+    "sugar": 12.0,
+    "serving": "3 butir (60g)",
+    "category": "Kue Tradisional",
+    "brand": "Jajanan Pasar",
+    "aliases": [
+      "klepon",
+      "kue klepon",
+      "klepon gula merah"
+    ],
+    "ingredients": [
+      "Tepung ketan hijau pandan",
+      "Isian gula kelapa cair",
+      "Taburan parutan kelapa kukus"
+    ],
+    "visual_clues": [
+      "bola-bola bulat kenyal berwarna hijau cerah berlumur parutan kelapa putih bersih yang meletupkan gula merah cair di dalamnya"
+    ]
+  },
+  "kue lemper ayam": {
+    "name": "Kue Lemper Ayam Ketan",
+    "emoji": "🍙",
+    "calories": 170,
+    "protein": 5.2,
+    "carbs": 25.0,
+    "fat": 5.5,
+    "fiber": 0.6,
+    "sugar": 3.0,
+    "serving": "1 buah (75g)",
+    "category": "Kue Tradisional",
+    "brand": "Jajanan Pasar",
+    "aliases": [
+      "lemper ayam",
+      "lemper",
+      "kue lemper"
+    ],
+    "ingredients": [
+      "Beras ketan putih gurih santan",
+      "Daging dada ayam suwir bumbu opor",
+      "Bungkus daun pisang"
+    ],
+    "visual_clues": [
+      "balok silinder ketan putih gurih pulen berisi suwiran ayam gurih kecokelatan yang dibungkus rapi dengan daun pisang hijau"
+    ]
+  },
+  "kue lumpur kentang": {
+    "name": "Kue Lumpur Kentang Kismis",
+    "emoji": "🍮",
+    "calories": 150,
+    "protein": 3.0,
+    "carbs": 24.0,
+    "fat": 5.0,
+    "fiber": 0.8,
+    "sugar": 11.0,
+    "serving": "1 buah (65g)",
+    "category": "Kue Tradisional",
+    "brand": "Jajanan Pasar",
+    "aliases": [
+      "kue lumpur",
+      "lumpur kentang",
+      "kue lumpur kismis"
+    ],
+    "ingredients": [
+      "Kentang kukus halus",
+      "Santan kelapa",
+      "Tepung terigu",
+      "Telur",
+      "Topping kismis"
+    ],
+    "visual_clues": [
+      "kue bundar pipih tebal bertekstur lembut lumer berwarna kuning muda dengan sebutir kismis hitam di tengah permukaannya"
+    ]
+  },
+  "kue putu ayu": {
+    "name": "Kue Putu Ayu Pandan",
+    "emoji": "🧁",
+    "calories": 120,
+    "protein": 2.2,
+    "carbs": 22.0,
+    "fat": 2.6,
+    "fiber": 0.7,
+    "sugar": 10.0,
+    "serving": "1 buah (45g)",
+    "category": "Kue Tradisional",
+    "brand": "Jajanan Pasar",
+    "aliases": [
+      "putu ayu",
+      "kue putu ayu"
+    ],
+    "ingredients": [
+      "Bolu pandan kukus hijau",
+      "Kelapa parut gurih",
+      "Telur dan gula"
+    ],
+    "visual_clues": [
+      "kue bolu kukus berwarna hijau pandan bergelombang seperti mahkota kembang dengan lapisan parutan kelapa putih di bagian atasnya"
+    ]
+  },
+  "risol mayo smoked beef": {
+    "name": "Risoles Mayo Smoked Beef",
+    "emoji": "🌯",
+    "calories": 210,
+    "protein": 6.2,
+    "carbs": 22.0,
+    "fat": 11.0,
+    "fiber": 0.8,
+    "sugar": 3.0,
+    "serving": "1 buah (75g)",
+    "category": "Jajanan Pasar",
+    "brand": "Jajanan Pasar",
+    "aliases": [
+      "risol mayo",
+      "risoles mayo",
+      "risol mayo smoked beef",
+      "risol"
+    ],
+    "ingredients": [
+      "Kulit crepe berbalut tepung panir krispi",
+      "Smoked beef asap",
+      "Telur rebus",
+      "Saus mayones kental"
+    ],
+    "visual_clues": [
+      "gulungan lonjong berbalut tepung roti/panir garing renyah berwarna oranye keemasan dengan isian creamy mayones gurih"
+    ]
+  },
+  "nasi bento ayam katsu telur orak arik": {
+    "name": "Nasi Bento Ayam Katsu & Telur Orak-Arik",
+    "emoji": "🍱",
+    "calories": 580,
+    "protein": 24.5,
+    "carbs": 78.0,
+    "fat": 18.5,
+    "fiber": 2.5,
+    "sugar": 4.0,
+    "serving": "1 porsi bento lengkap (350g)",
+    "category": "Makanan Utama",
+    "brand": "Bento Rice Box",
+    "aliases": [
+      "nasi bento ayam katsu",
+      "bento katsu scrambled egg",
+      "nasi bento",
+      "bento box ayam dan telur",
+      "paket bento"
+    ],
+    "ingredients": [
+      "Nasi putih pulen tabur rumput laut nori",
+      "Chicken katsu ayam krispi goreng panir",
+      "Telur orak-arik (scrambled egg) gurih lembut",
+      "Saus teriyaki/katsu"
+    ],
+    "visual_clues": [
+      "wadah kotak bekal bento kertas atau plastik putih bersekat berisi nasi bertabur bintik hijau nori di satu kompartemen, irisan ayam goreng berbalut tepung panir keemasan di kompartemen lauk, dan gumpalan telur orak-arik kuning cerah di sebelahnya"
+    ]
+  },
+  "mcdonald panas spesial": {
+    "name": "McDonald's PaNas Spesial (Ayam + Nasi + Scrambled Egg)",
+    "emoji": "🍗",
+    "calories": 590,
+    "protein": 32.0,
+    "carbs": 62.0,
+    "fat": 23.0,
+    "fiber": 1.5,
+    "sugar": 2.0,
+    "serving": "1 paket lengkap",
+    "category": "Fast Food",
+    "brand": "McDonald's",
+    "aliases": [
+      "panas spesial mcd",
+      "panas spesial",
+      "paket panas spesial mcdonalds",
+      "panas mcd telur"
+    ],
+    "ingredients": [
+      "Nasi putih bungkus kertas khas McD",
+      "1 potong ayam goreng krispi McD",
+      "Telur orak-arik (scrambled egg) khas McD yang creamy lembut"
+    ],
+    "visual_clues": [
+      "piring atau bungkusan kertas bertuliskan McDonald's berisi nasi putih, sepotong ayam krispi golden brown, dan porsi scrambled egg kuning lembut"
+    ]
+  },
+  "paket nasi ayam goreng crispy": {
+    "name": "Paket Nasi & Ayam Goreng Crispy Tepung",
+    "emoji": "🍗",
+    "calories": 520,
+    "protein": 28.0,
+    "carbs": 64.0,
+    "fat": 16.5,
+    "fiber": 1.5,
+    "sugar": 1.5,
+    "serving": "1 porsi (Nasi + 1 Ayam Crispy)",
+    "category": "Makanan Utama",
+    "brand": "Umum",
+    "aliases": [
+      "nasi ayam crispy",
+      "paket nasi ayam goreng",
+      "nasi ayam kfc",
+      "nasi ayam mcd",
+      "ayam krispi nasi"
+    ],
+    "ingredients": [
+      "Nasi putih hangat",
+      "Ayam berbalut tepung bumbu keriting renyah gurih"
+    ],
+    "visual_clues": [
+      "gundukan nasi putih pulen disandingkan dengan sepotong ayam goreng berbalut tepung krispi bertekstur keriting keemasan di atas kertas nasi atau piring"
+    ]
+  },
+  "paket nasi ayam geprek komplit": {
+    "name": "Paket Nasi Ayam Geprek Sambal Bawang Komplit",
+    "emoji": "🌶️",
+    "calories": 640,
+    "protein": 31.0,
+    "carbs": 72.0,
+    "fat": 24.0,
+    "fiber": 3.0,
+    "sugar": 2.5,
+    "serving": "1 porsi lengkap",
+    "category": "Makanan Utama",
+    "brand": "Ayam Geprek",
+    "aliases": [
+      "ayam geprek komplit",
+      "nasi ayam geprek",
+      "ayam geprek sambal bawang",
+      "paket ayam geprek"
+    ],
+    "ingredients": [
+      "Nasi putih",
+      "Ayam krispi digeprek sambal bawang pedas cabai rawit merah",
+      "Tahu tempe goreng",
+      "Lalapan timun kemangi"
+    ],
+    "visual_clues": [
+      "ayam krispi yang dihancurkan/digeprek berselimut sambal ulek cabai rawit dan bawang putih berminyak disajikan bersama nasi putih, timun, dan tahu/tempe"
+    ]
+  },
+  "hokben bento special 2": {
+    "name": "HokBen Bento Special 2",
+    "emoji": "🍱",
+    "calories": 680,
+    "protein": 28.0,
+    "carbs": 85.0,
+    "fat": 24.0,
+    "fiber": 3.5,
+    "sugar": 6.0,
+    "serving": "1 paket bento HokBen",
+    "category": "Fast Food",
+    "brand": "HokBen",
+    "aliases": [
+      "hokben bento special 2",
+      "bento special 2",
+      "hokben bento special"
+    ],
+    "ingredients": [
+      "Nasi HokBen pulen",
+      "Beef Yakiniku/Teriyaki",
+      "Tori No Teba",
+      "Kani Roll",
+      "Salad kol wortel dengan mayones khas HokBen"
+    ],
+    "visual_clues": [
+      "kotak bento hitam bersekat khas HokBen berisi irisan daging sapi yakiniku, sayap ayam tori no teba, kani roll goreng, dan salad mayones oranye"
+    ]
+  },
+  "hokben hoka hemat 1": {
+    "name": "HokBen Hoka Hemat 1",
+    "emoji": "🍱",
+    "calories": 520,
+    "protein": 20.0,
+    "carbs": 72.0,
+    "fat": 17.0,
+    "fiber": 2.5,
+    "sugar": 3.5,
+    "serving": "1 paket",
+    "category": "Fast Food",
+    "brand": "HokBen",
+    "aliases": [
+      "hoka hemat 1",
+      "hokben hoka hemat",
+      "hoka hemat 1 hokben"
+    ],
+    "ingredients": [
+      "Nasi pulen",
+      "1 Ekkado",
+      "3 Egg Chicken Roll",
+      "Salad mayones"
+    ],
+    "visual_clues": [
+      "wadah bersekat HokBen berisi nasi, buntalan ekkado telur puyuh, irisan egg chicken roll bundar, dan salad mayones"
     ]
   }
 }

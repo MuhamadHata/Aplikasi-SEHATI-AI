@@ -16,11 +16,13 @@
 /// GIF fallback: fetched from exercisedbv2.ascendapi.com
 library;
 
+import 'package:sehati_ai/inti/l10n/app_l10n.dart';
 
 class LocalExercise {
   final String id;
   final String name; // English name for API lookup
   final String nameId; // Indonesian name for display
+  final String? nameEn; // Optional English display override
   final String
       bodyPart; // chest | back | arms | shoulders | abs | legs | glutes | cardio
   final String
@@ -33,6 +35,7 @@ class LocalExercise {
   final int defaultReps; // 0 if duration-based
   final int durationSeconds; // 0 if rep-based
   final List<String> instructions;
+  final List<String> instructionsEn;
   final List<String> secondaryMuscles;
   final String difficulty; // Pemula | Menengah | Lanjutan
 
@@ -40,6 +43,7 @@ class LocalExercise {
     required this.id,
     required this.name,
     required this.nameId,
+    this.nameEn,
     required this.bodyPart,
     required this.equipment,
     required this.target,
@@ -50,6 +54,7 @@ class LocalExercise {
     this.defaultReps = 12,
     this.durationSeconds = 0,
     required this.instructions,
+    this.instructionsEn = const [],
     this.secondaryMuscles = const [],
     this.difficulty = 'Pemula',
   });
@@ -57,6 +62,82 @@ class LocalExercise {
   String get durationOrReps {
     if (durationSeconds > 0) return '${durationSeconds}s';
     return '${defaultSets}x$defaultReps';
+  }
+
+  String get displayName {
+    if (AppL10n.isEnglish) {
+      if (nameEn != null && nameEn!.isNotEmpty) return nameEn!;
+      return _titleCase(name);
+    }
+    return nameId;
+  }
+
+  List<String> get displayInstructions =>
+      AppL10n.isEnglish && instructionsEn.isNotEmpty
+          ? instructionsEn
+          : instructions;
+
+  String get displayBodyPart {
+    switch (bodyPart.toLowerCase().trim()) {
+      case 'chest':
+        return trPair('Dada', 'Chest');
+      case 'back':
+        return trPair('Punggung', 'Back');
+      case 'arms':
+        return trPair('Lengan', 'Arms');
+      case 'shoulders':
+        return trPair('Bahu', 'Shoulders');
+      case 'abs':
+        return trPair('Perut / Core', 'Abs / Core');
+      case 'legs':
+        return trPair('Kaki', 'Legs');
+      case 'glutes':
+        return trPair('Bokong', 'Glutes');
+      case 'cardio':
+        return trPair('Kardio', 'Cardio');
+      default:
+        return _titleCase(bodyPart);
+    }
+  }
+
+  String get displayEquipment {
+    switch (equipment.toLowerCase().trim()) {
+      case 'bodyweight':
+      case 'none':
+        return trPair('Tanpa Alat', 'Bodyweight');
+      case 'dumbbell':
+        return 'Dumbbell';
+      case 'barbell':
+        return trPair('Barbel', 'Barbell');
+      case 'cable':
+        return trPair('Kabel', 'Cable');
+      case 'machine':
+        return trPair('Mesin Gym', 'Machine');
+      default:
+        return _titleCase(equipment);
+    }
+  }
+
+  String get displayDifficulty {
+    switch (difficulty.toLowerCase().trim()) {
+      case 'pemula':
+        return trPair('Pemula', 'Beginner');
+      case 'menengah':
+        return trPair('Menengah', 'Intermediate');
+      case 'lanjutan':
+        return trPair('Lanjutan', 'Advanced');
+      default:
+        return difficulty;
+    }
+  }
+
+  static String _titleCase(String text) {
+    if (text.trim().isEmpty) return text;
+    return text
+        .trim()
+        .split(RegExp(r'\s+'))
+        .map((w) => w.isEmpty ? w : '${w[0].toUpperCase()}${w.substring(1)}')
+        .join(' ');
   }
 }
 
@@ -85,6 +166,13 @@ class LocalExerciseDatabase {
         'Dorong tubuh ke atas dengan kekuatan dada.',
         'Ulangi dengan kontrol penuh.',
       ],
+      instructionsEn: [
+        'Place your hands shoulder-width apart on the floor.',
+        'Keep your body in a straight line from head to heels.',
+        'Lower your chest until it nearly touches the floor.',
+        'Push your body back up using your chest strength.',
+        'Repeat with full control.',
+      ],
     ),
     LocalExercise(
       id: 'chest_002',
@@ -106,6 +194,12 @@ class LocalExerciseDatabase {
         'Jaga tubuh lurus dari kepala ke tumit.',
         'Turunkan dada ke permukaan dengan siku terkontrol.',
         'Dorong tubuh kembali ke posisi semula.',
+      ],
+      instructionsEn: [
+        'Place your hands on an elevated surface (chair or bench).',
+        'Keep your body straight from head to heels.',
+        'Lower your chest toward the surface with controlled elbows.',
+        'Push back up to the starting position.',
       ],
     ),
     LocalExercise(
@@ -129,6 +223,12 @@ class LocalExerciseDatabase {
         'Dorong ke atas sampai lengan hampir lurus.',
         'Jaga inti tubuh tetap stabil selama gerakan.',
       ],
+      instructionsEn: [
+        'Lie on a bench holding dumbbells above your chest.',
+        'Lower the dumbbells slowly to the sides of your chest.',
+        'Press up until your arms are nearly straight.',
+        'Keep your core braced and stable throughout.',
+      ],
     ),
     LocalExercise(
       id: 'chest_004',
@@ -151,9 +251,46 @@ class LocalExerciseDatabase {
         'Rentangkan hingga merasakan regangan di dada.',
         'Kencangkan dada saat membawa dumbbell kembali ke tengah.',
       ],
+      instructionsEn: [
+        'Lie on a bench holding dumbbells above your chest with a slight bend in your elbows.',
+        'Open your arms out to the sides in a wide arc.',
+        'Lower until you feel a comfortable stretch across your chest.',
+        'Squeeze your chest to bring the dumbbells back together.',
+      ],
     ),
 
     // ─── BACK ─────────────────────────────────────────────────────────────────
+    LocalExercise(
+      id: 'back_000',
+      name: 'child pose',
+      nameId: 'Peregangan Punggung & Pinggul',
+      nameEn: 'Child Pose Back & Hip Stretch',
+      bodyPart: 'back',
+      equipment: 'bodyweight',
+      target: 'latissimus dorsi',
+      assetPath: 'assets/exercises/gifs/child_pose.webp',
+      gifUrl: '',
+      emoji: '🧘',
+      defaultSets: 1,
+      defaultReps: 0,
+      durationSeconds: 45,
+      difficulty: 'Pemula',
+      secondaryMuscles: ['glutes', 'spine', 'shoulders'],
+      instructions: [
+        'Berlutut di atas matras dengan jari-jari kaki menyatu dan lutut dibuka lebar.',
+        'Duduk ke belakang di atas tumit Anda secara perlahan.',
+        'Bungkukkan badan ke depan, rentangkan kedua tangan lurus ke depan di lantai.',
+        'Letakkan dahi Anda dengan lembut di atas matras dan rilekskan leher.',
+        'Tarik napas dalam-dalam melalui hidung dan rasakan regangan di punggung.',
+      ],
+      instructionsEn: [
+        'Kneel on a mat with your big toes touching and knees spread wide.',
+        'Slowly sit your hips back onto your heels.',
+        'Fold your torso forward and extend both arms straight out in front.',
+        'Rest your forehead gently on the mat and relax your neck.',
+        'Breathe deeply through your nose and feel the stretch along your back.',
+      ],
+    ),
     LocalExercise(
       id: 'back_001',
       name: 'pull up',
@@ -174,6 +311,12 @@ class LocalExerciseDatabase {
         'Gantung dengan lengan lurus penuh.',
         'Tarik tubuh ke atas hingga dagu melewati bar.',
         'Turunkan perlahan ke posisi awal.',
+      ],
+      instructionsEn: [
+        'Grip the pull-up bar slightly wider than shoulder-width.',
+        'Hang with your arms fully extended.',
+        'Pull your body upward until your chin clears the bar.',
+        'Lower yourself slowly back to the starting position.',
       ],
     ),
     LocalExercise(
@@ -196,6 +339,12 @@ class LocalExerciseDatabase {
         'Letakkan lutut dan tangan yang lain di bangku.',
         'Tarik dumbbell ke pinggul dengan menarik siku ke belakang.',
         'Turunkan dumbbell secara terkontrol.',
+      ],
+      instructionsEn: [
+        'Hinge your torso to 45° while holding a dumbbell in one hand.',
+        'Support yourself with the opposite knee and hand on a bench.',
+        'Pull the dumbbell toward your hip by driving your elbow back.',
+        'Lower the dumbbell slowly with control.',
       ],
     ),
     LocalExercise(
@@ -220,6 +369,12 @@ class LocalExerciseDatabase {
         'Tahan posisi ini selama beberapa detik.',
         'Turunkan perlahan ke posisi awal.',
       ],
+      instructionsEn: [
+        'Lie face down with arms extended straight in front of you.',
+        'Lift your head, chest, arms, and legs simultaneously off the floor.',
+        'Hold the top position for a couple of seconds.',
+        'Lower slowly back to the floor.',
+      ],
     ),
     LocalExercise(
       id: 'back_004',
@@ -243,9 +398,47 @@ class LocalExerciseDatabase {
         'Berdiri tegak, hips dan lutut lurus bersamaan.',
         'Turunkan barbell dengan pergerakan terkontrol.',
       ],
+      instructionsEn: [
+        'Stand with feet hip-width apart and the barbell over mid-foot.',
+        'Hinge at the hips and grip the barbell while keeping your back flat.',
+        'Drive through your feet to lift the barbell.',
+        'Stand tall by extending your hips and knees together.',
+        'Lower the barbell back down with control.',
+      ],
     ),
 
     // ─── SHOULDERS ────────────────────────────────────────────────────────────
+    LocalExercise(
+      id: 'shoulder_000',
+      name: 'arm circles',
+      nameId: 'Putaran Lengan Dinamis',
+      nameEn: 'Dynamic Arm Circles',
+      bodyPart: 'shoulders',
+      equipment: 'bodyweight',
+      target: 'deltoids',
+      assetPath: 'assets/exercises/gifs/arm_circles.webp',
+      gifUrl: '',
+      emoji: '🔄',
+      defaultSets: 1,
+      defaultReps: 0,
+      durationSeconds: 30,
+      difficulty: 'Pemula',
+      secondaryMuscles: ['rotator cuff', 'upper back'],
+      instructions: [
+        'Berdiri tegak dengan kaki dibuka selebar bahu.',
+        'Rentangkan kedua lengan lurus ke samping setinggi bahu.',
+        'Putar kedua lengan membentuk lingkaran kecil ke arah depan.',
+        'Pertahankan postur dada terbuka dan otot inti tetap stabil.',
+        'Setelah 15 detik, balikkan arah putaran ke belakang.',
+      ],
+      instructionsEn: [
+        'Stand tall with your feet shoulder-width apart.',
+        'Extend both arms straight out to the sides at shoulder height.',
+        'Rotate both arms in small forward circles.',
+        'Keep your chest open and your core engaged.',
+        'After 15 seconds, reverse the direction of the circles.',
+      ],
+    ),
     LocalExercise(
       id: 'shoulder_001',
       name: 'shoulder press',
@@ -266,6 +459,12 @@ class LocalExerciseDatabase {
         'Dorong dumbbell lurus ke atas hingga lengan hampir lurus.',
         'Turunkan perlahan kembali ke posisi bahu.',
         'Jaga punggung tetap lurus dan inti aktif.',
+      ],
+      instructionsEn: [
+        'Sit upright holding dumbbells at shoulder height.',
+        'Press the dumbbells straight overhead until your arms are nearly straight.',
+        'Lower them slowly back to shoulder level.',
+        'Keep your back straight and core braced.',
       ],
     ),
     LocalExercise(
@@ -289,6 +488,12 @@ class LocalExerciseDatabase {
         'Siku sedikit ditekuk, jangan mengayun tubuh.',
         'Turunkan perlahan dan ulangi.',
       ],
+      instructionsEn: [
+        'Stand upright holding dumbbells at your sides.',
+        'Raise your arms out to the sides until parallel with your shoulders.',
+        'Keep a slight bend in your elbows and avoid swinging your torso.',
+        'Lower slowly and repeat.',
+      ],
     ),
     LocalExercise(
       id: 'shoulder_003',
@@ -310,6 +515,12 @@ class LocalExerciseDatabase {
         'Angkat satu lengan lurus ke depan setinggi bahu.',
         'Turunkan perlahan dan ganti sisi.',
         'Jaga gerakan tetap terkontrol.',
+      ],
+      instructionsEn: [
+        'Stand with dumbbells held in front of your thighs.',
+        'Raise one arm straight out in front to shoulder height.',
+        'Lower slowly and alternate sides.',
+        'Keep every rep smooth and controlled.',
       ],
     ),
 
@@ -335,6 +546,12 @@ class LocalExerciseDatabase {
         'Putar telapak tangan ke atas saat mengangkat.',
         'Turunkan perlahan ke posisi awal.',
       ],
+      instructionsEn: [
+        'Stand tall holding dumbbells at your sides.',
+        'Bend your elbows and curl the dumbbells toward your shoulders.',
+        'Rotate your palms upward as you lift.',
+        'Lower slowly back to the starting position.',
+      ],
     ),
     LocalExercise(
       id: 'arms_002',
@@ -356,6 +573,12 @@ class LocalExerciseDatabase {
         'Tekuk siku dan angkat dumbbell ke bahu.',
         'Jaga siku tetap di samping tubuh.',
         'Turunkan perlahan ke posisi awal.',
+      ],
+      instructionsEn: [
+        'Hold dumbbells with thumbs pointing up (neutral hammer grip).',
+        'Bend your elbows and curl the dumbbells toward your shoulders.',
+        'Keep your elbows tucked close to your sides.',
+        'Lower slowly to the starting position.',
       ],
     ),
     LocalExercise(
@@ -379,6 +602,12 @@ class LocalExerciseDatabase {
         'Tekuk siku dan turunkan tubuh ke bawah.',
         'Dorong kembali ke atas dengan tricep.',
       ],
+      instructionsEn: [
+        'Place your hands behind you on a sturdy bench or chair.',
+        'Extend your legs out in front of you.',
+        'Bend your elbows to lower your body downward.',
+        'Press back up through your triceps.',
+      ],
     ),
     LocalExercise(
       id: 'arms_004',
@@ -400,6 +629,12 @@ class LocalExerciseDatabase {
         'Tekuk siku 90°, siku rapat di samping tubuh.',
         'Dorong handle ke bawah sampai lengan lurus.',
         'Kembali ke posisi awal dengan kontrol.',
+      ],
+      instructionsEn: [
+        'Stand in front of a cable machine and grip the top handle.',
+        'Bend your elbows to 90° and keep them pinned to your sides.',
+        'Push the handle down until your arms are fully extended.',
+        'Return to the starting position with control.',
       ],
     ),
 
@@ -426,6 +661,13 @@ class LocalExerciseDatabase {
         'Kencangkan otot perut di puncak gerakan.',
         'Turunkan perlahan ke posisi semula.',
       ],
+      instructionsEn: [
+        'Lie on your back with knees bent and feet flat on the floor.',
+        'Place your hands lightly behind your head.',
+        'Lift your shoulders and upper back off the floor.',
+        'Squeeze your abs at the top of the movement.',
+        'Lower slowly back to the floor.',
+      ],
     ),
     LocalExercise(
       id: 'abs_002',
@@ -450,6 +692,13 @@ class LocalExerciseDatabase {
         'Tahan posisi selama waktu yang ditentukan.',
         'Jangan biarkan pinggul naik atau turun.',
       ],
+      instructionsEn: [
+        'Set up in a push-up position resting on your forearms.',
+        'Keep your body in a straight line from head to heels.',
+        'Brace your core and squeeze your glutes.',
+        'Hold the position for the prescribed duration.',
+        'Do not let your hips sag or pike upward.',
+      ],
     ),
     LocalExercise(
       id: 'abs_003',
@@ -471,6 +720,12 @@ class LocalExerciseDatabase {
         'Angkat bahu dan lutut dari lantai.',
         'Bawa siku kiri ke lutut kanan sambil meluruskan kaki kiri.',
         'Bergantian sisi dengan gerakan mengayuh sepeda.',
+      ],
+      instructionsEn: [
+        'Lie on your back with your hands behind your head.',
+        'Lift your shoulders and knees off the floor.',
+        'Bring your left elbow toward your right knee while extending your left leg.',
+        'Alternate sides in a smooth pedaling motion.',
       ],
     ),
     LocalExercise(
@@ -494,6 +749,12 @@ class LocalExerciseDatabase {
         'Angkat kedua kaki lurus ke atas dengan otot inti.',
         'Turunkan kaki perlahan tanpa menyentuh lantai.',
       ],
+      instructionsEn: [
+        'Lie flat on your back with your legs straight.',
+        'Place your hands under your hips for support.',
+        'Lift both straight legs upward using your core.',
+        'Lower your legs slowly without touching the floor.',
+      ],
     ),
     LocalExercise(
       id: 'abs_005',
@@ -516,6 +777,12 @@ class LocalExerciseDatabase {
         'Bawa lutut kanan ke dada secepat mungkin.',
         'Kembali dan segera bawa lutut kiri ke dada.',
         'Lanjutkan bergantian seperti gerakan lari.',
+      ],
+      instructionsEn: [
+        'Start in a high plank (push-up) position.',
+        'Drive your right knee toward your chest quickly.',
+        'Return and immediately drive your left knee toward your chest.',
+        'Continue alternating in a running motion.',
       ],
     ),
 
@@ -542,6 +809,13 @@ class LocalExerciseDatabase {
         'Turunkan hingga paha sejajar lantai.',
         'Dorong kembali ke posisi berdiri.',
       ],
+      instructionsEn: [
+        'Stand with your feet shoulder-width apart.',
+        'Push your hips back and lower down.',
+        'Keep your knees aligned with your toes.',
+        'Lower until your thighs are parallel to the floor.',
+        'Drive back up to the standing position.',
+      ],
     ),
     LocalExercise(
       id: 'legs_002',
@@ -563,6 +837,12 @@ class LocalExerciseDatabase {
         'Turunkan lutut belakang hampir ke lantai.',
         'Pastikan lutut depan tidak melebihi jari kaki.',
         'Dorong kembali ke posisi berdiri dan ganti sisi.',
+      ],
+      instructionsEn: [
+        'Stand tall and take a big step forward.',
+        'Lower your back knee until it nearly touches the floor.',
+        'Ensure your front knee does not travel far past your toes.',
+        'Push back up to standing and alternate sides.',
       ],
     ),
     LocalExercise(
@@ -586,6 +866,12 @@ class LocalExerciseDatabase {
         'Dorong platform ke atas tanpa mengunci lutut sepenuhnya.',
         'Turunkan perlahan dan ulangi.',
       ],
+      instructionsEn: [
+        'Sit in the leg press machine with feet shoulder-width apart on the platform.',
+        'Release the safety locks and lower the platform toward your chest.',
+        'Press the platform back up without locking out your knees.',
+        'Lower slowly and repeat.',
+      ],
     ),
     LocalExercise(
       id: 'legs_004',
@@ -607,6 +893,12 @@ class LocalExerciseDatabase {
         'Angkat tumit setinggi mungkin dengan jari kaki.',
         'Tahan sejenak di puncak gerakan.',
         'Turunkan perlahan ke posisi semula.',
+      ],
+      instructionsEn: [
+        'Stand near a wall or hold onto a support for balance.',
+        'Raise your heels as high as possible onto the balls of your feet.',
+        'Pause briefly at the top of the movement.',
+        'Lower slowly back to the starting position.',
       ],
     ),
     LocalExercise(
@@ -631,6 +923,12 @@ class LocalExerciseDatabase {
         'Pastikan punggung tetap lurus menempel dinding.',
         'Tahan posisi selama waktu yang ditentukan.',
       ],
+      instructionsEn: [
+        'Stand with your back flat against a wall.',
+        'Slide down until your knees form a 90° angle.',
+        'Keep your back pressed firmly against the wall.',
+        'Hold the position for the prescribed duration.',
+      ],
     ),
     LocalExercise(
       id: 'legs_006',
@@ -652,6 +950,12 @@ class LocalExerciseDatabase {
         'Dorong pinggul ke atas dengan kekuatan glutes.',
         'Kencangkan glutes di puncak gerakan.',
         'Turunkan pinggul perlahan ke lantai.',
+      ],
+      instructionsEn: [
+        'Lie on your back with knees bent and feet flat on the floor.',
+        'Drive your hips upward using your glutes.',
+        'Squeeze your glutes firmly at the top.',
+        'Lower your hips slowly back to the floor.',
       ],
     ),
 
@@ -677,6 +981,12 @@ class LocalExerciseDatabase {
         'Dorong pinggul ke atas sampai tubuh lurus.',
         'Kencangkan glutes, tahan sebentar, turunkan.',
       ],
+      instructionsEn: [
+        'Rest your upper back against a bench.',
+        'Bend your knees with feet planted flat on the floor.',
+        'Drive your hips upward until your torso is parallel to the floor.',
+        'Squeeze your glutes, pause briefly, and lower back down.',
+      ],
     ),
     LocalExercise(
       id: 'glutes_002',
@@ -699,6 +1009,13 @@ class LocalExerciseDatabase {
         'Tendang kaki kanan ke belakang dan ke atas.',
         'Kencangkan glutes di puncak, turunkan, ulangi.',
         'Ganti kaki setelah selesai satu set.',
+      ],
+      instructionsEn: [
+        'Start on all fours with hands under shoulders and knees under hips.',
+        'Keep your back flat and core engaged.',
+        'Kick your right heel backward and upward while keeping the knee bent.',
+        'Squeeze your glutes at the top, lower, and repeat.',
+        'Switch legs after completing the set.',
       ],
     ),
 
@@ -725,6 +1042,12 @@ class LocalExerciseDatabase {
         'Lompat kembali ke posisi awal.',
         'Ulangi dengan ritme yang konsisten.',
       ],
+      instructionsEn: [
+        'Stand tall with feet together and arms at your sides.',
+        'Jump your feet out wide while raising both arms overhead.',
+        'Jump back to the starting position.',
+        'Repeat at a steady, consistent rhythm.',
+      ],
     ),
     LocalExercise(
       id: 'cardio_002',
@@ -749,6 +1072,14 @@ class LocalExerciseDatabase {
         'Loncat kaki kembali ke dekat tangan.',
         'Loncat ke atas dengan tangan di atas kepala.',
       ],
+      instructionsEn: [
+        'Stand upright with feet shoulder-width apart.',
+        'Squat down and place your hands on the floor.',
+        'Jump your feet back into a push-up plank position.',
+        'Perform a push-up (optional).',
+        'Jump your feet back toward your hands.',
+        'Explode upward into a jump with arms overhead.',
+      ],
     ),
     LocalExercise(
       id: 'cardio_003',
@@ -771,6 +1102,12 @@ class LocalExerciseDatabase {
         'Lari di tempat sambil mengangkat lutut setinggi pinggul.',
         'Ayunkan lengan berlawanan dengan lutut.',
         'Pertahankan kecepatan tinggi selama durasi latihan.',
+      ],
+      instructionsEn: [
+        'Stand tall with feet hip-width apart.',
+        'Run in place while driving your knees up to hip height.',
+        'Pump your opposite arms in sync with your knees.',
+        'Maintain a brisk pace for the entire duration.',
       ],
     ),
     LocalExercise(
@@ -795,6 +1132,12 @@ class LocalExerciseDatabase {
         'Lompat saat tali melewati kaki.',
         'Lakukan lompatan kecil dengan ritme konsisten.',
       ],
+      instructionsEn: [
+        'Hold a handle in each hand with the rope behind your heels.',
+        'Swing the rope forward over your head.',
+        'Jump lightly as the rope passes under your feet.',
+        'Keep small, rhythmic hops on the balls of your feet.',
+      ],
     ),
     LocalExercise(
       id: 'cardio_005',
@@ -816,6 +1159,12 @@ class LocalExerciseDatabase {
         'Tekukan lutut sedikit dan ayunkan lengan.',
         'Lompat dan mendarat di atas kotak dengan lutut sedikit ditekuk.',
         'Berdiri tegak, lompat turun dan ulangi.',
+      ],
+      instructionsEn: [
+        'Stand facing a sturdy knee-high box or platform.',
+        'Bend your knees slightly and swing your arms back.',
+        'Jump onto the box, landing softly with knees slightly bent.',
+        'Stand tall at the top, step or hop down, and repeat.',
       ],
     ),
 
@@ -841,6 +1190,12 @@ class LocalExerciseDatabase {
         'Mendarat lembut kembali ke posisi squat.',
         'Langsung ulangi tanpa jeda panjang.',
       ],
+      instructionsEn: [
+        'Start by lowering into a squat position.',
+        'Explode upward into a jump as high as possible.',
+        'Land softly back into the squat position.',
+        'Transition smoothly into the next rep.',
+      ],
     ),
     LocalExercise(
       id: 'full_002',
@@ -862,11 +1217,17 @@ class LocalExerciseDatabase {
         'Turunkan ke squat sambil menjaga punggung lurus.',
         'Dorong kembali ke atas melalui tumit.',
       ],
+      instructionsEn: [
+        'Stand with feet shoulder-width apart holding dumbbells at your sides.',
+        'Lower into a squat while keeping your back straight.',
+        'Drive back up through your heels.',
+      ],
     ),
     LocalExercise(
       id: 'full_003',
       name: 'walk',
       nameId: 'Jalan di Tempat',
+      nameEn: 'Marching in Place',
       bodyPart: 'cardio',
       equipment: 'bodyweight',
       target: 'cardio',
@@ -885,11 +1246,18 @@ class LocalExerciseDatabase {
         'Ayunkan lengan berlawanan dengan kaki.',
         'Pertahankan ritme sedang.',
       ],
+      instructionsEn: [
+        'Stand tall with an upright posture.',
+        'Lift your knees alternately as if walking in place.',
+        'Swing your opposite arms naturally with your steps.',
+        'Maintain a comfortable, moderate pace.',
+      ],
     ),
     LocalExercise(
       id: 'full_004',
       name: 'stretch',
       nameId: 'Peregangan',
+      nameEn: 'Full Body Stretch',
       bodyPart: 'cardio',
       equipment: 'bodyweight',
       target: 'flexibility',
@@ -907,6 +1275,12 @@ class LocalExerciseDatabase {
         'Rentangkan lengan ke atas sejauh mungkin.',
         'Tekuk ke samping, rasakan regangan.',
         'Putar leher dan bahu untuk merilekskan otot.',
+      ],
+      instructionsEn: [
+        'Begin by taking deep, calming breaths.',
+        'Reach both arms overhead as high as comfortable.',
+        'Gently lean side to side to feel a stretch.',
+        'Roll your neck and shoulders slowly to release tension.',
       ],
     ),
   ];
@@ -940,16 +1314,24 @@ class LocalExerciseDatabase {
         .toList();
   }
 
-  /// Find exercise by English name (for AI matching)
+  /// Find exercise by name (English or Indonesian, exact or substring)
   static LocalExercise? findByName(String name) {
     final lower = name.toLowerCase().trim();
+    final clean = lower.replaceAll(RegExp(r'[^a-zA-Z0-9\s]'), ' ').trim();
     try {
       return all.firstWhere(
-        (e) =>
-            e.name.toLowerCase() == lower ||
-            e.nameId.toLowerCase() == lower ||
-            e.name.toLowerCase().contains(lower) ||
-            lower.contains(e.name.toLowerCase()),
+        (e) {
+          final eName = e.name.toLowerCase();
+          final eNameId = e.nameId.toLowerCase();
+          return eName == lower ||
+              eNameId == lower ||
+              eName.contains(lower) ||
+              lower.contains(eName) ||
+              eNameId.contains(lower) ||
+              lower.contains(eNameId) ||
+              eName.contains(clean) ||
+              clean.contains(eName);
+        },
       );
     } catch (_) {
       return null;

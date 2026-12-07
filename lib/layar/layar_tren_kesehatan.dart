@@ -17,6 +17,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../inti/l10n/app_l10n.dart';
 import '../../inti/tema/design_tokens.dart';
 import 'dart:math' as math;
 import '../inti/ml/gait_quality_index.dart';
@@ -45,7 +46,7 @@ class _HealthTrajectoryScreenState extends State<HealthTrajectoryScreen> {
 
   void _loadData() {
     final ap = context.read<ActivityProvider>();
-    final pts = (ap as dynamic).healthTrajectoryPoints ?? [];
+    final pts = ap.healthTrajectoryPoints;
     _analyzer.clear();
     for (final p in pts) {
       _analyzer.addPoint(p);
@@ -63,8 +64,29 @@ class _HealthTrajectoryScreenState extends State<HealthTrajectoryScreen> {
     final ap = context.watch<ActivityProvider>();
     final userName = ap.userName;
     final trend = _analyzer.trend;
-    final insight = _analyzer.generateInsight(userName: userName);
     final hasPrediction = _analyzer.hasEnoughData;
+    final String insight;
+    if (context.isEn) {
+      final name = userName.isEmpty ? 'you' : userName;
+      if (!hasPrediction) {
+        insight =
+            'Record at least 7 days of data to view health trend analysis for $name.';
+      } else {
+        final current = _analyzer.dataPoints.last.compositeScore;
+        insight = switch (trend) {
+          TrajectoryTrend.improving =>
+            '📈 $name\'s health trend is improving! Current composite score is ${current.toStringAsFixed(0)}/100. Keep up these good habits.',
+          TrajectoryTrend.declining =>
+            '📉 Attention: $name\'s health trend declined over the last 7 days. Check sleep patterns, step count, and stress today.',
+          TrajectoryTrend.stable =>
+            '📊 $name\'s health is steady at ${current.toStringAsFixed(0)}/100. Aim for ≥10,000 steps/day and 7–9 hours of sleep to boost it.',
+          TrajectoryTrend.insufficient =>
+            'Not enough data yet. Use the app consistently to view health trends.',
+        };
+      }
+    } else {
+      insight = _analyzer.generateInsight(userName: userName);
+    }
     final in7Days = hasPrediction
         ? _analyzer.predictAt(DateTime.now().add(const Duration(days: 7)))
         : null;
@@ -73,20 +95,23 @@ class _HealthTrajectoryScreenState extends State<HealthTrajectoryScreen> {
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: theme.scaffoldBackgroundColor,
-        title: const Text(
-          'Tren Kesehatan',
-          style: TextStyle(fontWeight: FontWeight.w800),
+        title: Text(
+          context.trPair('Tren Kesehatan', 'Health Trends'),
+          style: const TextStyle(fontWeight: FontWeight.w800),
         ),
         actions: [
           IconButton(
-            tooltip: 'Referensi',
+            tooltip: context.trPair('Referensi', 'References'),
             icon: const Icon(Icons.menu_book_rounded),
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => const ReferencesScreen(
-                  title: 'Referensi: Tren Kesehatan',
-                  tags: ['sleep', 'activity', 'aging', 'gait'],
+                builder: (_) => ReferencesScreen(
+                  title: trPair(
+                    'Referensi: Tren Kesehatan',
+                    'References: Health Trends',
+                  ),
+                  tags: const ['sleep', 'activity', 'aging', 'gait'],
                 ),
               ),
             ),
@@ -96,7 +121,15 @@ class _HealthTrajectoryScreenState extends State<HealthTrajectoryScreen> {
       body: !_loaded
           ? const Center(child: CircularProgressIndicator())
           : ListView(
-              padding: const EdgeInsets.all(16),
+              physics: const BouncingScrollPhysics(
+                parent: AlwaysScrollableScrollPhysics(),
+              ),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                16,
+                16,
+                28 + MediaQuery.paddingOf(context).bottom,
+              ),
               children: [
                 // ── Trend Indicator ──────────────────────────────────────
                 _TrendBanner(trend: trend, insight: insight, theme: theme),
@@ -134,12 +167,24 @@ class _HealthTrajectoryScreenState extends State<HealthTrajectoryScreen> {
                         ),
                         child: Text(
                           trend == TrajectoryTrend.improving
-                              ? 'Yey! Tren kesehatanmu secara keseluruhan meningkat pesat! Pertahankan konsistensi ini ya! 🎉'
+                              ? context.trPair(
+                                  'Yey! Tren kesehatanmu secara keseluruhan meningkat pesat! Pertahankan konsistensi ini ya! 🎉',
+                                  'Yay! Your overall health trend is rising fast! Keep up this consistency! 🎉',
+                                )
                               : trend == TrajectoryTrend.declining
-                                  ? 'Oh tidak! Tren kesehatan kompositmu sedang menurun. Jaga pola tidur dan kurangi stres ya. ⚠️'
+                                  ? context.trPair(
+                                      'Oh tidak! Tren kesehatan kompositmu sedang menurun. Jaga pola tidur dan kurangi stres ya. ⚠️',
+                                      'Oh no! Your composite health trend is declining. Watch your sleep and manage stress. ⚠️',
+                                    )
                                   : trend == TrajectoryTrend.stable
-                                      ? 'Kondisimu stabil dan terjaga baik. Yuk tingkatkan langkah dan kualitas tidurmu agar lebih prima! 📊'
-                                      : 'Halo! Nubi sedang menganalisis datamu. Gunakan aplikasi minimal 7 hari untuk melihat prediksimu! ⏳',
+                                      ? context.trPair(
+                                          'Kondisimu stabil dan terjaga baik. Yuk tingkatkan langkah dan kualitas tidurmu agar lebih prima! 📊',
+                                          'Your condition is steady and well-maintained. Boost your steps and sleep quality to feel even better! 📊',
+                                        )
+                                      : context.trPair(
+                                          'Halo! Nubi sedang menganalisis datamu. Gunakan aplikasi minimal 7 hari untuk melihat prediksimu! ⏳',
+                                          'Hi! Nubi is analyzing your data. Use the app for at least 7 days to unlock your predictions! ⏳',
+                                        ),
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
@@ -189,7 +234,7 @@ class _HealthTrajectoryScreenState extends State<HealthTrajectoryScreen> {
                     'WHO PA Guidelines, 2020',
                   ],
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 16),
               ],
             ),
     );
@@ -236,16 +281,16 @@ class _TrendBanner extends StatelessWidget {
     }
   }
 
-  String _trendTitle() {
+  String _trendTitle(BuildContext context) {
     switch (trend) {
       case TrajectoryTrend.improving:
-        return 'Tren Membaik';
+        return context.trPair('Tren Membaik', 'Improving Trend');
       case TrajectoryTrend.declining:
-        return 'Perlu Perhatian';
+        return context.trPair('Perlu Perhatian', 'Needs Attention');
       case TrajectoryTrend.stable:
-        return 'Tren Stabil';
+        return context.trPair('Tren Stabil', 'Stable Trend');
       case TrajectoryTrend.insufficient:
-        return 'Data Terbatas';
+        return context.trPair('Data Terbatas', 'Limited Data');
     }
   }
 
@@ -278,7 +323,7 @@ class _TrendBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  _trendTitle(),
+                  _trendTitle(context),
                   style: TextStyle(
                     fontWeight: FontWeight.w900,
                     fontSize: 15,
@@ -327,7 +372,10 @@ class _TrajectoryChart extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '📈 Skor Kesehatan Komposit (${points.length} hari)',
+            context.trPair(
+              '📈 Skor Kesehatan Komposit (${points.length} hari)',
+              '📈 Composite Health Score (${points.length} days)',
+            ),
             style: TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: 14,
@@ -336,7 +384,10 @@ class _TrajectoryChart extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Gabungan langkah, tidur, aging score, & stres',
+            context.trPair(
+              'Gabungan langkah, tidur, aging score, & stres',
+              'Combined steps, sleep, aging score, & stress',
+            ),
             style: TextStyle(
               fontSize: 11,
               color: theme.colorScheme.onSurface.withValues(alpha: 0.50),
@@ -372,7 +423,7 @@ class _TrajectoryChart extends StatelessWidget {
                       decoration: const BoxDecoration(
                           color: AppColors.primary, shape: BoxShape.circle)),
                   const SizedBox(width: 4),
-                  Text('Komposit',
+                  Text(context.trPair('Komposit', 'Composite'),
                       style: TextStyle(
                           fontSize: 9,
                           color: theme.colorScheme.onSurface
@@ -380,7 +431,7 @@ class _TrajectoryChart extends StatelessWidget {
                 ],
               ),
               Text(
-                'Hari Ini',
+                context.trPair('Hari Ini', 'Today'),
                 style: TextStyle(
                     fontSize: 9,
                     color: theme.colorScheme.onSurface.withValues(alpha: 0.4)),
@@ -412,6 +463,13 @@ class _TrajectoryChartPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (points.length < 2) return;
 
+    const double leftPad = 34;
+    const double rightPad = 12;
+    const double topPad = 14;
+    const double bottomPad = 10;
+    final chartW = (size.width - leftPad - rightPad).clamp(20.0, size.width);
+    final chartH = (size.height - topPad - bottomPad).clamp(20.0, size.height);
+
     final values = points.map((p) => p.compositeScore).toList();
     final maxVal = values.reduce(math.max).clamp(1.0, 100.0);
     final minVal = (values.reduce(math.min) - 10).clamp(0.0, 90.0);
@@ -423,8 +481,9 @@ class _TrajectoryChartPainter extends CustomPainter {
       ..strokeWidth = 1;
 
     for (int i = 0; i <= 4; i++) {
-      final y = size.height * i / 4;
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+      final y = topPad + chartH * i / 4;
+      canvas.drawLine(
+          Offset(leftPad, y), Offset(leftPad + chartW, y), gridPaint);
     }
 
     // Fill gradient
@@ -436,7 +495,7 @@ class _TrajectoryChartPainter extends CustomPainter {
           primaryColor.withValues(alpha: 0.30),
           primaryColor.withValues(alpha: 0.0),
         ],
-      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
+      ).createShader(Rect.fromLTWH(leftPad, topPad, chartW, chartH))
       ..style = PaintingStyle.fill;
 
     // Line paint
@@ -451,60 +510,65 @@ class _TrajectoryChartPainter extends CustomPainter {
     final fillPath = Path();
 
     for (int i = 0; i < points.length; i++) {
-      final x = size.width * i / (points.length - 1);
-      final y = size.height - (size.height * (values[i] - minVal) / range);
+      final x = leftPad + chartW * i / (points.length - 1);
+      final y = topPad + chartH - (chartH * (values[i] - minVal) / range);
 
       if (i == 0) {
         path.moveTo(x, y);
-        fillPath.moveTo(x, size.height);
+        fillPath.moveTo(x, topPad + chartH);
         fillPath.lineTo(x, y);
       } else {
         // Smooth bezier
-        final prevX = size.width * (i - 1) / (points.length - 1);
+        final prevX = leftPad + chartW * (i - 1) / (points.length - 1);
         final prevY =
-            size.height - (size.height * (values[i - 1] - minVal) / range);
+            topPad + chartH - (chartH * (values[i - 1] - minVal) / range);
         final cpX1 = prevX + (x - prevX) / 2;
         path.cubicTo(cpX1, prevY, cpX1, y, x, y);
         fillPath.cubicTo(cpX1, prevY, cpX1, y, x, y);
       }
     }
 
-    fillPath.lineTo(size.width, size.height);
+    fillPath.lineTo(leftPad + chartW, topPad + chartH);
     fillPath.close();
 
     canvas.drawPath(fillPath, fillPaint);
     canvas.drawPath(path, linePaint);
 
-    // Last point dot
+    // Last point dot (di dalam margin aman sehingga tidak terpotong)
     if (points.isNotEmpty) {
-      final lastX = size.width;
+      final lastX = leftPad + chartW;
       final lastY =
-          size.height - (size.height * (values.last - minVal) / range);
+          topPad + chartH - (chartH * (values.last - minVal) / range);
       canvas.drawCircle(
         Offset(lastX, lastY),
-        6,
+        5.5,
         Paint()..color = primaryColor,
       );
       canvas.drawCircle(
         Offset(lastX, lastY),
-        3,
+        2.8,
         Paint()..color = Colors.white,
       );
     }
 
-    // Y axis labels (0, 50, 100)
+    // Y axis labels di gutter kiri (0, 50, 100) agar tidak menabrak grafik atau garis tepi
     final textStyle = TextStyle(
-      color: (isDark ? Colors.white : Colors.black).withValues(alpha: 0.35),
-      fontSize: 9,
+      color: (isDark ? Colors.white : Colors.black).withValues(alpha: 0.45),
+      fontSize: 9.5,
+      fontWeight: FontWeight.w600,
     );
-    for (final val in [100.0, 50.0, 0.0]) {
-      final y = size.height - (size.height * (val - minVal) / range);
-      if (y < 0 || y > size.height) continue;
+    final labelValues = [maxVal, (maxVal + minVal) / 2, minVal];
+    double? lastPaintedY;
+    for (final val in labelValues) {
+      final y = (topPad + chartH - (chartH * (val - minVal) / range))
+          .clamp(topPad, topPad + chartH);
+      if (lastPaintedY != null && (y - lastPaintedY).abs() < 14) continue;
+      lastPaintedY = y;
       final tp = TextPainter(
-        text: TextSpan(text: '${val.toInt()}', style: textStyle),
+        text: TextSpan(text: '${val.round()}', style: textStyle),
         textDirection: TextDirection.ltr,
       )..layout();
-      tp.paint(canvas, Offset(2, y - 6));
+      tp.paint(canvas, Offset(math.max(0, leftPad - tp.width - 6), y - tp.height / 2));
     }
   }
 
@@ -553,7 +617,10 @@ class _PredictionCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '🔮 Prediksi 7 Hari ke Depan',
+                  context.trPair(
+                    '🔮 Prediksi 7 Hari ke Depan',
+                    '🔮 7-Day Forecast',
+                  ),
                   style: TextStyle(
                     fontWeight: FontWeight.w900,
                     fontSize: 14,
@@ -562,7 +629,10 @@ class _PredictionCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Berdasarkan regresi linier dari data ${isPositive ? 7 : 7} hari terakhir',
+                  context.trPair(
+                    'Berdasarkan regresi linier dari data 7 hari terakhir',
+                    'Based on linear regression of the last 7 days',
+                  ),
                   style: TextStyle(
                     fontSize: 11,
                     color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
@@ -571,8 +641,14 @@ class _PredictionCard extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(
                   isPositive
-                      ? 'Jika tren berlanjut, skor Anda akan ${slope > 0 ? 'naik' : 'stabil'}.'
-                      : '⚠️ Tren menurun. Tingkatkan aktivitas, tidur, & kurangi stres.',
+                      ? context.trPair(
+                          'Jika tren berlanjut, skor Anda akan ${slope > 0 ? 'naik' : 'stabil'}.',
+                          'If this trend continues, your score will ${slope > 0 ? 'rise' : 'stay steady'}.',
+                        )
+                      : context.trPair(
+                          '⚠️ Tren menurun. Tingkatkan aktivitas, tidur, & kurangi stres.',
+                          '⚠️ Declining trend. Increase activity, sleep, & reduce stress.',
+                        ),
                   style: TextStyle(
                     fontSize: 12,
                     height: 1.4,
@@ -603,7 +679,9 @@ class _PredictionCard extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                isPositive ? '▲ Naik' : '▼ Turun',
+                isPositive
+                    ? context.trPair('▲ Naik', '▲ Up')
+                    : context.trPair('▼ Turun', '▼ Down'),
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
@@ -646,29 +724,32 @@ class _StatisticsGrid extends StatelessWidget {
 
     final stats = [
       _StatItem(
-          label: 'Rata-rata Langkah',
+          label: context.trPair('Rata-rata Langkah', 'Avg. Steps'),
           value: '$avgSteps',
-          unit: 'spm',
+          unit: context.trPair('spm', 'steps'),
           icon: Icons.health_and_safety_rounded),
       _StatItem(
-          label: 'Rata-rata Tidur',
+          label: context.trPair('Rata-rata Tidur', 'Avg. Sleep'),
           value: avgSleep.toStringAsFixed(1),
-          unit: 'jam',
+          unit: context.trPair('jam', 'hrs'),
           icon: Icons.health_and_safety_rounded),
       _StatItem(
-          label: 'Skor Komposit',
+          label: context.trPair('Skor Komposit', 'Composite Score'),
           value: avgComposite.toStringAsFixed(0),
           unit: '/100',
           icon: Icons.health_and_safety_rounded),
       _StatItem(
-          label: 'Hari Aktif', value: '$daysActive', unit: 'hari', icon: Icons.health_and_safety_rounded),
+          label: context.trPair('Hari Aktif', 'Active Days'),
+          value: '$daysActive',
+          unit: context.trPair('hari', 'days'),
+          icon: Icons.health_and_safety_rounded),
     ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '📋 Statistik 30 Hari',
+          context.trPair('📋 Statistik 30 Hari', '📋 30-Day Statistics'),
           style: TextStyle(
             fontWeight: FontWeight.w900,
             fontSize: 16,
@@ -676,14 +757,20 @@ class _StatisticsGrid extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-        GridView.count(
-          crossAxisCount: 2,
-          crossAxisSpacing: 10,
-          mainAxisSpacing: 10,
-          shrinkWrap: true,
-          childAspectRatio: 1.7,
-          physics: const NeverScrollableScrollPhysics(),
-          children: stats.map((s) => _StatCard(item: s, theme: theme)).toList(),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final aspectRatio = constraints.maxWidth < 340 ? 1.32 : 1.48;
+            return GridView.count(
+              crossAxisCount: 2,
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+              shrinkWrap: true,
+              childAspectRatio: aspectRatio,
+              physics: const NeverScrollableScrollPhysics(),
+              children:
+                  stats.map((s) => _StatCard(item: s, theme: theme)).toList(),
+            );
+          },
         ),
       ],
     );
@@ -800,35 +887,48 @@ class _ComponentBreakdown extends StatelessWidget {
 
     final components = [
       _CompItem(
-          label: 'Aktivitas Fisik',
+          label: context.trPair('Aktivitas Fisik', 'Physical Activity'),
           score: avgStepScore,
-          desc: 'Target ≥10.000 langkah/hari (WHO 2020) — bobot 30%',
+          desc: context.trPair(
+            'Target ≥10.000 langkah/hari (WHO 2020) — bobot 30%',
+            'Target ≥10,000 steps/day (WHO 2020) — 30% weight',
+          ),
           color: AppColors.primary,
           icon: Icons.health_and_safety_rounded),
       _CompItem(
-          label: 'Kualitas Tidur',
+          label: context.trPair('Kualitas Tidur', 'Sleep Quality'),
           score: avgSleepScore,
-          desc:
-              '≤6 jam tidur meningkatkan risiko DM 37% (Shan 2015) — bobot 15%',
-          color: const Color(0xFF8B5CF6),
+          desc: context.trPair(
+            '≤6 jam tidur meningkatkan risiko DM 37% (Shan 2015) — bobot 15%',
+            '≤6h sleep increases T2D risk by 37% (Shan 2015) — 15% weight',
+          ),
+          color: AppColors.primary,
           icon: Icons.health_and_safety_rounded),
       _CompItem(
-          label: 'Hidrasi (Air Minum)',
+          label: context.trPair('Hidrasi (Air Minum)', 'Hydration (Water)'),
           score: avgHydration,
-          desc:
-              'Target 8 gelas/hari — EFSA Water Intake Guidelines — bobot 10%',
-          color: const Color(0xFF29B6F6),
+          desc: context.trPair(
+            'Target 8 gelas/hari — EFSA Water Intake Guidelines — bobot 10%',
+            'Target 8 glasses/day — EFSA Water Intake Guidelines — 10% weight',
+          ),
+          color: AppColors.success,
           icon: Icons.health_and_safety_rounded),
       _CompItem(
-          label: 'Skor Gaya Hidup',
+          label: context.trPair('Skor Gaya Hidup', 'Lifestyle Score'),
           score: avgAging,
-          desc: 'CERDIK: Cek BMI, aktivitas, pola makan, tidur — bobot 15%',
+          desc: context.trPair(
+            'CERDIK: Cek BMI, aktivitas, pola makan, tidur — bobot 15%',
+            'CERDIK: Check BMI, activity, diet, sleep — 15% weight',
+          ),
           color: const Color(0xFF4CAF50),
           icon: Icons.health_and_safety_rounded),
       _CompItem(
-          label: 'Manajemen Stres',
+          label: context.trPair('Manajemen Stres', 'Stress Management'),
           score: stressScore,
-          desc: 'Stres kronik +23% risiko jantung (Lancet 2012) — bobot 5%',
+          desc: context.trPair(
+            'Stres kronik +23% risiko jantung (Lancet 2012) — bobot 5%',
+            'Chronic stress +23% heart risk (Lancet 2012) — 5% weight',
+          ),
           color: const Color(0xFFF59E0B),
           icon: Icons.health_and_safety_rounded),
     ];
@@ -844,7 +944,10 @@ class _ComponentBreakdown extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '⚖️ Komponen Kesehatan Komposit',
+            context.trPair(
+              '⚖️ Komponen Kesehatan Komposit',
+              '⚖️ Composite Health Components',
+            ),
             style: TextStyle(
               fontWeight: FontWeight.w900,
               fontSize: 14,
@@ -853,7 +956,10 @@ class _ComponentBreakdown extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Rata-rata 30 hari — berdasarkan bukti ilmiah',
+            context.trPair(
+              'Rata-rata 30 hari — berdasarkan bukti ilmiah',
+              '30-day average — evidence-based',
+            ),
             style: TextStyle(
               fontSize: 11,
               color: theme.colorScheme.onSurface.withValues(alpha: 0.50),
@@ -894,12 +1000,12 @@ class _CompBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final score = item.score.clamp(0.0, 100.0);
     final scoreLabel = score >= 80
-        ? 'Baik'
+        ? context.trPair('Baik', 'Good')
         : score >= 60
-            ? 'Cukup'
+            ? context.trPair('Cukup', 'Fair')
             : score >= 40
-                ? 'Perlu Ditingkatkan'
-                : 'Rendah';
+                ? context.trPair('Perlu Ditingkatkan', 'Needs Work')
+                : context.trPair('Rendah', 'Low');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -983,8 +1089,12 @@ class _InsufficientDataCard extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Data terbatas ($daysRecorded dari 7 hari minimum). '
-              'Gunakan aplikasi setiap hari untuk mengaktifkan analisis prediksi tren dan regresi linier.',
+              context.trPair(
+                'Data terbatas ($daysRecorded dari 7 hari minimum). '
+                    'Gunakan aplikasi setiap hari untuk mengaktifkan analisis prediksi tren dan regresi linier.',
+                'Limited data ($daysRecorded of 7 minimum days). '
+                    'Use the app daily to enable trend prediction and linear regression analysis.',
+              ),
               style: TextStyle(
                 fontSize: 12,
                 height: 1.4,

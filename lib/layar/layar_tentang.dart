@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../inti/l10n/app_l10n.dart';
 
 class LayarTentang extends StatelessWidget {
   const LayarTentang({super.key});
@@ -21,7 +22,7 @@ class LayarTentang extends StatelessWidget {
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          'About',
+          context.tr('About'),
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
@@ -66,14 +67,9 @@ class LayarTentang extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Image.asset(
-                            'assets/images/logo_brin.png',
+                            'assets/images/logo_brin.webp',
                             height: 64,
                             fit: BoxFit.contain,
-                            errorBuilder: (_, __, ___) => Image.asset(
-                              'assets/images/logo BRIN.png',
-                              height: 64,
-                              fit: BoxFit.contain,
-                            ),
                           ),
                           const SizedBox(height: 8),
                           Text(
@@ -99,14 +95,9 @@ class LayarTentang extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Image.asset(
-                            'assets/images/logo_upi.png',
+                            'assets/images/logo_upi.webp',
                             height: 64,
                             fit: BoxFit.contain,
-                            errorBuilder: (_, __, ___) => Image.asset(
-                              'assets/images/logo UPI.png',
-                              height: 64,
-                              fit: BoxFit.contain,
-                            ),
                           ),
                           const SizedBox(height: 8),
                           Text(
@@ -168,7 +159,9 @@ class LayarTentang extends StatelessWidget {
 
                     // Copyright & Patent Statement (exact user wording)
                     Text(
-                      'Aplikasi SEHATI-AI ini dilindungi dengan Hak Cipta No. EC002026070020 dan Paten No. P00202604896',
+                      context.tr(
+                        'Aplikasi SEHATI-AI ini dilindungi dengan Hak Cipta No. EC002026070020 dan Paten No. P00202604896',
+                      ),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 14,
@@ -227,7 +220,7 @@ class LayarTentang extends StatelessWidget {
                     const SizedBox(width: 10),
                     Flexible(
                       child: Text(
-                        'Kolaborasi Riset BRIN & Universitas Pendidikan Indonesia',
+                        context.tr('Kolaborasi Riset BRIN & Universitas Pendidikan Indonesia'),
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 12,

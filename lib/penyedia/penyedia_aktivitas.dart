@@ -12,11 +12,15 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:flutter_background_service/flutter_background_service.dart';
+import 'package:sehati_step_notif/sehati_step_notif.dart';
 import '../inti/layanan/layanan_pedometer_latar.dart';
 import '../inti/model/catatan_aktivitas.dart';
 import '../inti/layanan/layanan_notifikasi.dart';
 import '../inti/layanan/konfigurasi_layanan_latar.dart';
 import '../inti/ml/gait_quality_index.dart';
+import '../inti/l10n/app_l10n.dart';
+import '../inti/model/streak_kesehatan.dart';
+import '../inti/model/mode_puasa.dart';
 
 class ActivityProvider extends ChangeNotifier {
   static const String smokingStatusNone = 'tidak_merokok';
@@ -36,10 +40,10 @@ class ActivityProvider extends ChangeNotifier {
 
   double _runningDistance = 0.0; // in km
   double _walkingDistance = 0.0; // in km
-  int _waterGlasses = 5; // Default mock start
+  int _waterGlasses = 0;
   double _weight = 70.0;
   double _heightCm = 173.0;
-  double _bmi = 22.4; // Default mock start
+  double _bmi = 22.0;
   int _age = 25; // Default age
   String _gender = 'Pria'; // Default gender
   String _userName = 'User';
@@ -49,6 +53,7 @@ class ActivityProvider extends ChangeNotifier {
   // Status merokok
   String _smokingStatus = smokingStatusNone;
   bool _isSmoker = false;
+  DateTime? _smokeFreeSince;
   bool _stressManaged = true;
   bool _sleepAdequateHabit = true;
   int _moderateActivityMinutesPerWeek = 150;
@@ -64,25 +69,47 @@ class ActivityProvider extends ChangeNotifier {
   int? _workoutFrequency;
   String? _activeDietProgram; // Tracks the name of the active diet
   int? _activeDietCalories; // Tracks the target calories of the active diet
-  String _fastingMode = 'none'; // none | ramadan | if
-  int _ramadanIftarMinute = 18 * 60; // default 18:00
-  int _ramadanSuhoorEndMinute = 4 * 60 + 30; // default 04:30
+  String _fastingMode = FastingModes.none; // none | ramadan | qadha | kafarat | senin_kamis | ayyamul_bidh | syawal | arafah | tasua_asyura | daud | syaban_haram | if
+  int _ramadanIftarMinute = 18 * 60; // default 18:00 (Maghrib)
+  int _ramadanSuhoorEndMinute = 4 * 60 + 30; // default 04:30 (Imsak/Subuh)
   int _ifEatStartMinute = 12 * 60; // default 12:00
   int _ifEatEndMinute = 20 * 60; // default 20:00
+  int _fastingTargetDays = 0; // Target hari (Ramadan=30, Qadha, Kafarat, Syawal=6, dll)
+  Set<String> _fastingCompletedDates = {}; // Tanggal selesai puasa (yyyy-MM-dd)
+  DateTime? _fastingDaudStartDate; // Tanggal mulai acuan Puasa Daud
+  int _hijriDayOffset = 0; // Koreksi hilal / Sidang Isbat (-2..+2)
+  String? _fastingTodayOverrideDate; // Tanggal override manual (yyyy-MM-dd)
+  bool? _fastingTodayOverrideActive; // true=puasa hari ini, false=udzur/tidak puasa hari ini
 
   int _waterTarget = 8;
   int _stepTarget = 10000;
   final int _baseCalorieTarget = 2100;
 
-  int get waterTarget => _waterTarget;
-  int get stepTarget => _stepTarget;
+  int get waterTarget => _waterTarget > 0 ? _waterTarget : 8;
+  int get stepTarget => _stepTarget > 0 ? _stepTarget : 10000;
 
-  int get calorieTarget => _activeDietCalories ?? _baseCalorieTarget;
+  int get calorieTarget =>
+      (_activeDietCalories != null && _activeDietCalories! > 0)
+          ? _activeDietCalories!
+          : _baseCalorieTarget;
   int _calorieConsumed = 0; // Dynamic now
 
   List<ActivityRecord> _history = [];
   List<DailySummary> _dailySummaries = [];
   List<FoodLog> _foodLogs = [];
+  String? _latestDailyBriefing;
+  Set<String> _qualifiedStreakDates = {};
+  Set<String> _celebratedStreakDates = {};
+  int _longestStreak = 0;
+  StreakCelebrationEvent? _pendingStreakCelebration;
+
+  String? get latestDailyBriefing => _latestDailyBriefing;
+
+  void setLatestDailyBriefing(String text) {
+    if (_latestDailyBriefing == text) return;
+    _latestDailyBriefing = text;
+    notifyListeners();
+  }
 
   StreamSubscription<List<Map<String, dynamic>>>? _sleepLogsSubscription;
 
@@ -92,6 +119,7 @@ class ActivityProvider extends ChangeNotifier {
   int _lastKnownTotalSteps = -1;
   StreamSubscription<StepCount>? _stepSubscription;
   StreamSubscription? _bgServiceSubscription;
+  StreamSubscription<NativeStepSnapshot>? _nativeStepSubscription;
 
   StreamSubscription<AuthState>? _authSubscription;
   StreamSubscription<List<Map<String, dynamic>>>? _todayStatsSubscription;
@@ -117,6 +145,8 @@ class ActivityProvider extends ChangeNotifier {
             _init(); // Reload data with correct prefix
             loadProfile();
           }
+        } else if (event == AuthChangeEvent.signedOut) {
+          _resetInMemoryStateOnSignOut();
         }
       }, onError: (e) => debugPrint('Auth subscription error: $e'));
     } catch (e) {
@@ -124,20 +154,81 @@ class ActivityProvider extends ChangeNotifier {
     }
   }
 
+  /// Bersihkan seluruh state in-memory & stream saat user sign out agar data tidak bocor antar akun
+  void _resetInMemoryStateOnSignOut() {
+    _cancelFirestoreStreams();
+    _syncDebounceTimer?.cancel();
+    _runningDistance = 0.0;
+    _walkingDistance = 0.0;
+    _waterGlasses = 0;
+    _calorieConsumed = 0;
+    _passiveSteps = 0;
+    _userName = 'User';
+    _userEmail = '';
+    _photoUrl = null;
+    _history = [];
+    _dailySummaries = [];
+    _foodLogs = [];
+    _sleepLogs = [];
+    _qualifiedStreakDates = {};
+    _celebratedStreakDates = {};
+    _longestStreak = 0;
+    _latestDailyBriefing = null;
+    _activeDietProgram = null;
+    _activeDietCalories = null;
+    _fastingMode = FastingModes.none;
+    _fastingTargetDays = 0;
+    _fastingCompletedDates = {};
+    _fastingDaudStartDate = null;
+    _fastingTodayOverrideDate = null;
+    _fastingTodayOverrideActive = null;
+    _mbti = null;
+    _pregnancyLmpDate = null;
+    _isPregnancyConfigured = false;
+    notifyListeners();
+  }
+
+  User? get _currentUserSafe {
+    try {
+      return Supabase.instance.client.auth.currentUser;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Public getter for user prefix (for background service)
   String get userPrefix {
-    final user = Supabase.instance.client.auth.currentUser;
+    final user = _currentUserSafe;
     return user != null ? '${user.id}_' : 'guest_';
   }
 
   String get _prefix {
-    final user = Supabase.instance.client.auth.currentUser;
+    final user = _currentUserSafe;
     return user != null ? '${user.id}_' : 'guest_';
+  }
+
+  void _syncDailyStepNotification() {
+    try {
+      final totalSteps = steps;
+      final distKm = (_runningDistance + _walkingDistance + (_passiveSteps * 0.0007));
+      NotificationService().updateDailyStepNotification(
+        steps: totalSteps,
+        targetSteps: _stepTarget,
+        calories: caloriesBurned,
+        distanceKm: distKm,
+      );
+    } catch (e) {
+      debugPrint('[ActivityProvider] Error updating step notification: $e');
+    }
   }
 
   Future<void> _init() async {
     await initializeDateFormatting('id_ID', null);
+    await initializeDateFormatting('en_US', null);
+    if (_isDisposed) return;
     await _loadData();
+    if (_isDisposed) return;
+    _syncDailyStepNotification();
     _initPedometer();
     _cancelFirestoreStreams();
     _setupFirestoreStreams();
@@ -145,6 +236,58 @@ class ActivityProvider extends ChangeNotifier {
   }
 
   int _stepsAtLastSave = 0;
+
+  void _applyNativeSnapshot(
+    NativeStepSnapshot snapshot, {
+    bool saveIfChanged = true,
+  }) {
+    final todayStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    if (snapshot.date.isNotEmpty && snapshot.date != todayStr) return;
+
+    final candidatePassive = math.max(0, snapshot.steps - activeSteps);
+    bool changed = false;
+
+    if (candidatePassive > _passiveSteps) {
+      _passiveSteps = candidatePassive;
+      changed = true;
+    }
+
+    if (snapshot.lastSensorTotal >= 0 &&
+        snapshot.lastSensorTotal > _lastKnownTotalSteps) {
+      _lastKnownTotalSteps = snapshot.lastSensorTotal;
+      if (_initialStepCount != -1 &&
+          snapshot.lastSensorTotal > _initialStepCount) {
+        _initialStepCount = snapshot.lastSensorTotal;
+      }
+      changed = true;
+    }
+
+    if (changed) {
+      if (saveIfChanged && (_passiveSteps - _stepsAtLastSave).abs() >= 3) {
+        _stepsAtLastSave = _passiveSteps;
+        _saveData();
+      }
+      notifyListeners();
+    }
+  }
+
+  /// Segarkan langkah terbaru langsung dari layanan sensor native Android (tanpa tunggu buka ulang).
+  Future<void> refreshFromNativeSteps() async {
+    try {
+      await SehatiStepNotif.flushSensor();
+      final snapshot = await SehatiStepNotif.getSnapshot();
+      if (snapshot != null) {
+        _applyNativeSnapshot(snapshot, saveIfChanged: false);
+        await _saveData();
+      }
+      final status = await Permission.activityRecognition.status;
+      if (status.isGranted) {
+        await SehatiStepNotif.startStepService();
+      }
+    } catch (e) {
+      debugPrint('[ActivityProvider] refreshFromNativeSteps warning: $e');
+    }
+  }
 
   Future<void> _initPedometer() async {
     // Cancel existing if any
@@ -156,10 +299,35 @@ class ActivityProvider extends ChangeNotifier {
 
     final status = await Permission.activityRecognition.status;
     if (status.isGranted) {
-      // Auto-start background continuous tracking if not already running
+      // 1. Subscribe langsung ke stream sensor native Android (maxReportLatency=0 + flush berkala)
+      await _nativeStepSubscription?.cancel();
+      _nativeStepSubscription = SehatiStepNotif.stepEventsStream.listen(
+        (snapshot) {
+          _applyNativeSnapshot(snapshot);
+        },
+        onError: (e) => debugPrint('[ActivityProvider] Native step stream error: $e'),
+      );
+
+      // 2. Pastikan layanan foreground native bertipe 'health' aktif (tidak butuh izin lokasi)
+      bool nativeStarted = false;
+      try {
+        nativeStarted = await SehatiStepNotif.startStepService();
+        if (nativeStarted) {
+          await SehatiStepNotif.flushSensor();
+          final snap = await SehatiStepNotif.getSnapshot();
+          if (snap != null) {
+            _applyNativeSnapshot(snap, saveIfChanged: false);
+          }
+        }
+      } catch (e) {
+        debugPrint('[ActivityProvider] Native step service start warning: $e');
+      }
+
+      // 3. Auto-start background service terpadu jika izin lokasi juga tersedia (GPS/workout)
       try {
         await PedometerBackgroundService.startContinuousTracking(
           userPrefix: _prefix,
+          stepTarget: _stepTarget,
         );
       } catch (e) {
         debugPrint('[ActivityProvider] Auto-start continuous tracking warning: $e');
@@ -174,11 +342,26 @@ class ActivityProvider extends ChangeNotifier {
             final bgSteps = data['passiveSteps'] as int;
             if (bgSteps > _passiveSteps) {
               _passiveSteps = bgSteps;
+              if (!nativeStarted) {
+                _syncDailyStepNotification();
+              }
               notifyListeners();
+            }
+            // Karena background service aktif mengalirkan data langkah,
+            // batalkan listener lokal untuk menghindari duplikasi perhitungan
+            if (_stepSubscription != null) {
+              _stepSubscription?.cancel();
+              _stepSubscription = null;
             }
           }
         });
       } catch (_) {}
+
+      if (nativeStarted) {
+        await _stepSubscription?.cancel();
+        _stepSubscription = null;
+        return;
+      }
 
       _stepSubscription = Pedometer.stepCountStream.listen(
         (StepCount event) {
@@ -191,10 +374,12 @@ class ActivityProvider extends ChangeNotifier {
               final delta = event.steps - _lastKnownTotalSteps;
               _passiveSteps += delta;
               debugPrint('Recovered $delta steps from background');
+              _syncDailyStepNotification();
             }
             _initialStepCount = event.steps;
             _lastKnownTotalSteps = event.steps;
             _saveData();
+            _syncDailyStepNotification();
             notifyListeners();
           } else {
             final delta = event.steps - _initialStepCount;
@@ -203,8 +388,10 @@ class ActivityProvider extends ChangeNotifier {
               _initialStepCount = event.steps;
               _lastKnownTotalSteps = event.steps;
 
-              // Save if at least 10 steps since last save
-              if ((_passiveSteps - _stepsAtLastSave).abs() >= 10) {
+              _syncDailyStepNotification();
+
+              // Save every 3 steps so data persists reliably across updates/restarts
+              if ((_passiveSteps - _stepsAtLastSave).abs() >= 3) {
                 _saveData();
                 _stepsAtLastSave = _passiveSteps;
               }
@@ -215,6 +402,7 @@ class ActivityProvider extends ChangeNotifier {
               _initialStepCount = event.steps;
               _lastKnownTotalSteps = event.steps;
               _saveData();
+              _syncDailyStepNotification();
             }
           }
         },
@@ -229,7 +417,9 @@ class ActivityProvider extends ChangeNotifier {
       Permission.activityRecognition,
       Permission.location,
       Permission.sensors,
+      Permission.notification,
     ].request();
+    await NotificationService().requestPermission();
 
     final isGranted =
         statuses[Permission.activityRecognition]?.isGranted ?? false;
@@ -238,6 +428,7 @@ class ActivityProvider extends ChangeNotifier {
       try {
         await PedometerBackgroundService.startContinuousTracking(
           userPrefix: _prefix,
+          stepTarget: _stepTarget,
         );
       } catch (_) {}
     }
@@ -245,12 +436,16 @@ class ActivityProvider extends ChangeNotifier {
     return isGranted;
   }
 
+  bool _isDisposed = false;
+
   @override
   void dispose() {
+    _isDisposed = true;
     _midnightCheckTimer?.cancel();
     _authSubscription?.cancel();
     _stepSubscription?.cancel();
     _bgServiceSubscription?.cancel();
+    _nativeStepSubscription?.cancel();
     _syncDebounceTimer?.cancel();
     _cancelFirestoreStreams();
     super.dispose();
@@ -272,7 +467,7 @@ class ActivityProvider extends ChangeNotifier {
   }
 
   void _setupFirestoreStreams() {
-    final user = Supabase.instance.client.auth.currentUser;
+    final user = _currentUserSafe;
     if (user == null) return;
 
     final todayStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
@@ -343,9 +538,15 @@ class ActivityProvider extends ChangeNotifier {
           .limit(30)
           .listen((docs) {
             if (docs.isEmpty) return;
-            final fetched = docs.map((d) => DailySummary.fromJson(d)).toList();
-            _mergeDailySummaries(fetched);
-            notifyListeners();
+            try {
+              final fetched = docs
+                  .map((d) => DailySummary.fromJson(Map<String, dynamic>.from(d)))
+                  .toList();
+              _mergeDailySummaries(fetched);
+              notifyListeners();
+            } catch (e) {
+              debugPrint('DailySummaries parse error: $e');
+            }
           }, onError: (e) => debugPrint('DailySummaries stream error: $e'));
     } catch (e) {
       debugPrint('DailySummaries stream setup error: $e');
@@ -358,33 +559,38 @@ class ActivityProvider extends ChangeNotifier {
           .stream(primaryKey: ['user_id', 'date'])
           .eq('user_id', user.id)
           .listen((docs) {
-            final todayDocs = docs.where((d) => d['date'] == todayStr).toList();
-            if (todayDocs.isEmpty) {
-              // BUG FIX: Jika tidak ada data hari ini di server (hari baru / belum ada),
-              // jangan langsung return — tetap notify agar UI konsisten dengan state lokal.
-              // Jangan reset _foodLogs di sini karena lokal sudah benar (addFoodLog
-              // sudah update lokal sebelum sync ke server).
-              return;
-            }
-            final data = todayDocs.first;
-            final items = data['items'] as List<dynamic>?;
-            if (items == null) return;
-            final fetched = items
-                .map((e) => FoodLog.fromJson(e as Map<String, dynamic>))
-                .toList();
-            // Hanya update jika data dari server lebih banyak/baru dari lokal
-            // (mencegah overwrite data lokal yang belum tersync)
-            if (fetched.length >= _foodLogs.length) {
-              _foodLogs = fetched;
-              // BUGFIX: Recalculate _calorieConsumed dari food logs setelah sync.
-              // Ini memastikan kalori yang tampil di beranda selalu konsisten
-              // dengan daftar makanan, meskipun daily_stats belum ter-sync.
-              final totalCalFromLogs =
-                  fetched.fold<int>(0, (sum, f) => sum + f.calories);
-              if (totalCalFromLogs > _calorieConsumed) {
-                _calorieConsumed = totalCalFromLogs;
+            try {
+              final todayDocs = docs.where((d) => d['date'] == todayStr).toList();
+              if (todayDocs.isEmpty) {
+                // BUG FIX: Jika tidak ada data hari ini di server (hari baru / belum ada),
+                // jangan langsung return — tetap notify agar UI konsisten dengan state lokal.
+                // Jangan reset _foodLogs di sini karena lokal sudah benar (addFoodLog
+                // sudah update lokal sebelum sync ke server).
+                return;
               }
-              notifyListeners();
+              final data = todayDocs.first;
+              final items = data['items'] as List<dynamic>?;
+              if (items == null) return;
+              final fetched = items
+                  .whereType<Map>()
+                  .map((e) => FoodLog.fromJson(Map<String, dynamic>.from(e)))
+                  .toList();
+              // Hanya update jika data dari server lebih banyak/baru dari lokal
+              // (mencegah overwrite data lokal yang belum tersync)
+              if (fetched.length >= _foodLogs.length) {
+                _foodLogs = fetched;
+                // BUGFIX: Recalculate _calorieConsumed dari food logs setelah sync.
+                // Ini memastikan kalori yang tampil di beranda selalu konsisten
+                // dengan daftar makanan, meskipun daily_stats belum ter-sync.
+                final totalCalFromLogs =
+                    fetched.fold<int>(0, (sum, f) => sum + f.calories);
+                if (totalCalFromLogs > _calorieConsumed) {
+                  _calorieConsumed = totalCalFromLogs;
+                }
+                notifyListeners();
+              }
+            } catch (e) {
+              debugPrint('FoodLogs parse error: $e');
             }
           }, onError: (e) => debugPrint('FoodLogs stream error: $e'));
     } catch (e) {
@@ -401,10 +607,16 @@ class ActivityProvider extends ChangeNotifier {
           .limit(100)
           .listen((docs) {
             if (docs.isEmpty) return;
-            final fetched =
-                docs.map((d) => ActivityRecord.fromJson(d)).toList();
-            _history = fetched;
-            notifyListeners();
+            try {
+              final fetched = docs
+                  .map((d) =>
+                      ActivityRecord.fromJson(Map<String, dynamic>.from(d)))
+                  .toList();
+              _history = fetched;
+              notifyListeners();
+            } catch (e) {
+              debugPrint('History parse error: $e');
+            }
           }, onError: (e) => debugPrint('History stream error: $e'));
     } catch (e) {
       debugPrint('History stream setup error: $e');
@@ -420,9 +632,15 @@ class ActivityProvider extends ChangeNotifier {
           .limit(60)
           .listen((docs) {
             if (docs.isEmpty) return;
-            final fetched = docs.map((d) => SleepRecord.fromJson(d)).toList();
-            _sleepLogs = fetched;
-            notifyListeners();
+            try {
+              final fetched = docs
+                  .map((d) => SleepRecord.fromJson(Map<String, dynamic>.from(d)))
+                  .toList();
+              _sleepLogs = fetched;
+              notifyListeners();
+            } catch (e) {
+              debugPrint('SleepLogs parse error: $e');
+            }
           }, onError: (e) => debugPrint('SleepLogs stream error: $e'));
     } catch (e) {
       debugPrint('SleepLogs stream setup error: $e');
@@ -430,7 +648,7 @@ class ActivityProvider extends ChangeNotifier {
   }
 
   Future<void> _syncDailySummaryToFirestore(DailySummary summary) async {
-    final user = Supabase.instance.client.auth.currentUser;
+    final user = _currentUserSafe;
     if (user == null) return;
     try {
       final summaryJson = summary.toSupabaseJson(user.id);
@@ -496,7 +714,7 @@ class ActivityProvider extends ChangeNotifier {
   }
 
   Future<void> _backfillGapSummaries(DateTime fromDate, DateTime toDate) async {
-    final user = Supabase.instance.client.auth.currentUser;
+    final user = _currentUserSafe;
     final fromStr = DateFormat('yyyy-MM-dd').format(fromDate);
     final toStr = DateFormat('yyyy-MM-dd').format(toDate);
 
@@ -600,8 +818,13 @@ class ActivityProvider extends ChangeNotifier {
   Timer? _midnightCheckTimer;
 
   void _startMidnightCheckTimer() {
+    if (_isDisposed) return;
     _midnightCheckTimer?.cancel();
     _midnightCheckTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (_isDisposed) {
+        _midnightCheckTimer?.cancel();
+        return;
+      }
       checkDateRollover();
     });
   }
@@ -620,7 +843,7 @@ class ActivityProvider extends ChangeNotifier {
   }
 
   Future<void> _syncFoodLogsToFirestore() async {
-    final user = Supabase.instance.client.auth.currentUser;
+    final user = _currentUserSafe;
     if (user == null) return;
     final todayStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
     try {
@@ -645,9 +868,21 @@ class ActivityProvider extends ChangeNotifier {
 
   Future<void> _loadData() async {
     final prefs = await SharedPreferences.getInstance();
+    try {
+      await prefs.reload();
+    } catch (_) {}
 
     // ── Persistent User Profile & Targets (NEVER reset on date rollover) ──
-    _stepTarget = prefs.getInt('${_prefix}stepTarget') ??
+    final savedName = prefs.getString('${_prefix}userName') ??
+        prefs.getString('global_user_name');
+    if (savedName != null &&
+        savedName.trim().isNotEmpty &&
+        savedName.trim().toLowerCase() != 'user') {
+      _userName = savedName.trim();
+    }
+
+    _stepTarget = prefs.getInt('bg_step_target') ??
+        prefs.getInt('${_prefix}stepTarget') ??
         prefs.getInt('global_step_target') ??
         10000;
     _waterTarget = prefs.getInt('${_prefix}waterTarget') ?? 8;
@@ -680,7 +915,11 @@ class ActivityProvider extends ChangeNotifier {
     _workoutFrequency = prefs.getInt('${_prefix}workoutFrequency');
     _activeDietProgram = prefs.getString('${_prefix}activeDietProgram');
     _activeDietCalories = prefs.getInt('${_prefix}activeDietCalories');
-    _fastingMode = prefs.getString('${_prefix}fastingMode') ?? 'none';
+    final savedFastingMode =
+        prefs.getString('${_prefix}fastingMode') ?? FastingModes.none;
+    _fastingMode = FastingModes.isValid(savedFastingMode)
+        ? savedFastingMode.trim().toLowerCase()
+        : FastingModes.none;
     _ramadanIftarMinute =
         prefs.getInt('${_prefix}ramadanIftarMinute') ?? _ramadanIftarMinute;
     _ramadanSuhoorEndMinute =
@@ -690,6 +929,24 @@ class ActivityProvider extends ChangeNotifier {
         prefs.getInt('${_prefix}ifEatStartMinute') ?? _ifEatStartMinute;
     _ifEatEndMinute =
         prefs.getInt('${_prefix}ifEatEndMinute') ?? _ifEatEndMinute;
+    _fastingTargetDays = prefs.getInt('${_prefix}fastingTargetDays') ??
+        FastingModes.getInfo(_fastingMode).defaultTargetDays;
+    final completedRaw =
+        prefs.getStringList('${_prefix}fastingCompletedDates') ?? const [];
+    _fastingCompletedDates = completedRaw.toSet();
+    final daudIso = prefs.getString('${_prefix}fastingDaudStartDate');
+    _fastingDaudStartDate =
+        daudIso != null ? DateTime.tryParse(daudIso) : null;
+    _hijriDayOffset =
+        (prefs.getInt('${_prefix}hijriDayOffset') ?? 0).clamp(-2, 2);
+    _fastingTodayOverrideDate =
+        prefs.getString('${_prefix}fastingTodayOverrideDate');
+    _fastingTodayOverrideActive =
+        prefs.containsKey('${_prefix}fastingTodayOverrideActive')
+            ? prefs.getBool('${_prefix}fastingTodayOverrideActive')
+            : null;
+
+    _latestDailyBriefing = prefs.getString('nubi_latest_daily_briefing');
 
     final historyListJson = prefs.getString('${_prefix}dailySummaries');
     if (historyListJson != null) {
@@ -706,6 +963,46 @@ class ActivityProvider extends ChangeNotifier {
         final List<dynamic> sl = jsonDecode(sleepLogsJson);
         _sleepLogs = sl.map((e) => SleepRecord.fromJson(e)).toList();
       } catch (_) {}
+    }
+
+    // Load & reconstruct qualified streak dates (dipertahankan >30 hari)
+    final savedStreakDates = prefs.getStringList('${_prefix}streakDates') ?? [];
+    final savedCelebrated =
+        prefs.getStringList('${_prefix}celebratedStreakDates') ?? [];
+    _qualifiedStreakDates = savedStreakDates.toSet();
+    _celebratedStreakDates = savedCelebrated.toSet();
+    _longestStreak = prefs.getInt('${_prefix}longestStreak') ?? 0;
+
+    final savedSmokeFreeSince = prefs.getString('${_prefix}smokeFreeSince');
+    if (savedSmokeFreeSince != null) {
+      _smokeFreeSince = DateTime.tryParse(savedSmokeFreeSince);
+    }
+    if (_smokingStatus == smokingStatusNone && _smokeFreeSince == null) {
+      DateTime earliest = DateTime.now();
+      for (final s in _dailySummaries) {
+        final dt = DateTime.tryParse(s.date);
+        if (dt != null && dt.isBefore(earliest)) earliest = dt;
+      }
+      for (final slp in _sleepLogs) {
+        final dt = DateTime.tryParse(slp.date);
+        if (dt != null && dt.isBefore(earliest)) earliest = dt;
+      }
+      _smokeFreeSince = earliest;
+      prefs.setString('${_prefix}smokeFreeSince', earliest.toIso8601String());
+    }
+
+    final sleepByDate = <String, double>{
+      for (final slp in _sleepLogs) slp.date: slp.durationHours,
+    };
+    for (final s in _dailySummaries) {
+      if (HealthStreakCalculator.isSummaryQualified(
+        s,
+        stepTarget: _stepTarget,
+        waterTarget: _waterTarget,
+        sleepHoursOverride: sleepByDate[s.date] ?? 0.0,
+      )) {
+        _qualifiedStreakDates.add(s.date);
+      }
     }
 
     // Reset daily Check
@@ -745,6 +1042,28 @@ class ActivityProvider extends ChangeNotifier {
       _initialStepCount = -1; // reset for new day
       prefs.setString('${_prefix}lastDate', todayStr);
       prefs.remove('${_prefix}foodLogs'); // Clear prefs too
+
+      try {
+        final nativeSnap = await SehatiStepNotif.getSnapshot();
+        if (nativeSnap != null &&
+            nativeSnap.date == todayStr &&
+            nativeSnap.steps > 0) {
+          _passiveSteps = nativeSnap.steps;
+          if (nativeSnap.lastSensorTotal >= 0) {
+            _lastKnownTotalSteps = nativeSnap.lastSensorTotal;
+          }
+        } else {
+          await SehatiStepNotif.syncFromFlutter(
+            steps: 0,
+            lastSensorTotal: _lastKnownTotalSteps,
+            target: _stepTarget,
+            calories: 0,
+            isEnglish: AppL10n.isEnglish,
+            forceReset: true,
+          );
+        }
+      } catch (_) {}
+
       _saveData();
 
       // Check for multi-day gap (e.g. 28 Aug -> 6 Sep)
@@ -770,18 +1089,56 @@ class ActivityProvider extends ChangeNotifier {
       _lastKnownTotalSteps =
           prefs.getInt('${_prefix}lastKnownTotalSteps') ?? -1;
 
+      // Pulihkan langkah hari ini dari background service jika belum sempat tersalin
+      final bgDate = prefs.getString('bg_pedo_date') ?? '';
+      final bgPrefix = prefs.getString('bg_user_prefix');
+      final bgPassive = prefs.getInt('bg_pedo_passive') ?? 0;
+      if (bgDate == todayStr &&
+          bgPassive > _passiveSteps &&
+          (bgPrefix == null || bgPrefix == _prefix || bgPrefix == 'guest_')) {
+        _passiveSteps = bgPassive;
+        prefs.setInt('${_prefix}passiveSteps', _passiveSteps);
+      }
+
+      // Sinkronkan juga dengan snapshot layanan sensor native (menangani progres saat app ditutup tanpa izin lokasi)
+      try {
+        final nativeSnap = await SehatiStepNotif.syncFromFlutter(
+          steps: steps,
+          lastSensorTotal: _lastKnownTotalSteps,
+          target: _stepTarget,
+          calories: caloriesBurned,
+          isEnglish: AppL10n.isEnglish,
+        );
+        if (nativeSnap != null) {
+          _applyNativeSnapshot(nativeSnap, saveIfChanged: false);
+          if (nativeSnap.steps > 0) {
+            prefs.setInt('${_prefix}passiveSteps', _passiveSteps);
+            if (_lastKnownTotalSteps >= 0) {
+              prefs.setInt('${_prefix}lastKnownTotalSteps', _lastKnownTotalSteps);
+            }
+          }
+        }
+      } catch (_) {}
+
       // Load food logs
       final foodLogsJson = prefs.getString('${_prefix}foodLogs');
       if (foodLogsJson != null) {
-        final List<dynamic> fl = jsonDecode(foodLogsJson);
-        _foodLogs = fl.map((e) => FoodLog.fromJson(e)).toList();
-        // BUGFIX: Pastikan _calorieConsumed konsisten dengan food logs yang tersimpan.
-        // Ini menangani kasus di mana calorieConsumed di prefs = 0 (misal karena crash
-        // atau race condition saat sync) tapi food_logs masih punya data.
-        final totalCalFromLogs =
-            _foodLogs.fold<int>(0, (sum, f) => sum + f.calories);
-        if (totalCalFromLogs > _calorieConsumed) {
-          _calorieConsumed = totalCalFromLogs;
+        try {
+          final List<dynamic> fl = jsonDecode(foodLogsJson);
+          _foodLogs = fl
+              .whereType<Map>()
+              .map((e) => FoodLog.fromJson(Map<String, dynamic>.from(e)))
+              .toList();
+          // BUGFIX: Pastikan _calorieConsumed konsisten dengan food logs yang tersimpan.
+          // Ini menangani kasus di mana calorieConsumed di prefs = 0 (misal karena crash
+          // atau race condition saat sync) tapi food_logs masih punya data.
+          final totalCalFromLogs =
+              _foodLogs.fold<int>(0, (sum, f) => sum + f.calories);
+          if (totalCalFromLogs > _calorieConsumed) {
+            _calorieConsumed = totalCalFromLogs;
+          }
+        } catch (e) {
+          debugPrint('Error loading foodLogs: $e');
         }
       }
     }
@@ -828,8 +1185,9 @@ class ActivityProvider extends ChangeNotifier {
       _isPregnancyConfigured = false;
     }
 
-    // Try Firestore fallback if local data is empty (likely after reinstall)
-    if (_runningDistance == 0 && _walkingDistance == 0 && _history.isEmpty) {
+    // Try Supabase fallback if local data or passive steps are empty (e.g. after update/reinstall)
+    if ((_runningDistance == 0 && _walkingDistance == 0 && _history.isEmpty) ||
+        _passiveSteps == 0) {
       await _tryFirestoreFallback();
     }
 
@@ -840,16 +1198,49 @@ class ActivityProvider extends ChangeNotifier {
       _calorieConsumed = totalCalFromLogsAfterFallback;
     }
 
-    // After loading everything, evaluate notifications
+    // Re-evaluasi status streak hari ini dari semua data yang berhasil dimuat
+    _refreshStreakState(prefs: prefs, now: now, suppressCelebration: true);
+    prefs.setString('bg_data_date', todayStr);
+    prefs.setInt('bg_calorie_consumed', _calorieConsumed);
+    prefs.setInt('bg_calorie_target', calorieTarget);
+    prefs.setInt('bg_calories_burned', caloriesBurned);
+    prefs.setInt('bg_water_glasses', _waterGlasses);
+    prefs.setInt('bg_water_target', _waterTarget);
+    prefs.setBool('bg_sleep_logged_today', todaySleepRecord != null);
+    prefs.setInt('bg_streak_days', healthStreak.currentStreak);
+    prefs.setBool('bg_is_english', AppL10n.isEnglish);
+    prefs.setString('bg_fasting_mode', _fastingMode);
+    prefs.setBool('bg_fasting_is_day_today', isFastingDayToday);
+
+    // After loading everything, evaluate notifications & fire timely missing-data reminders
     try {
       final notifService = NotificationService();
       await notifService.evaluateAndSchedule(
           _waterGlasses, waterTarget, caloriesBurned,
+          caloriesConsumed: _calorieConsumed,
+          steps: steps,
+          stepTarget: _stepTarget,
+          sleepLoggedToday: todaySleepRecord != null,
+          streakDays: healthStreak.currentStreak,
           fastingMode: _fastingMode,
+          isFastingDayToday: isFastingDayToday,
           ramadanIftarMinute: _ramadanIftarMinute,
           ramadanSuhoorEndMinute: _ramadanSuhoorEndMinute,
           ifEatStartMinute: _ifEatStartMinute,
           ifEatEndMinute: _ifEatEndMinute);
+      await notifService.checkAndFireMissingDataNudges(
+        caloriesConsumed: _calorieConsumed,
+        steps: steps,
+        stepTarget: _stepTarget,
+        caloriesBurned: caloriesBurned,
+        waterGlasses: _waterGlasses,
+        waterTarget: _waterTarget,
+        sleepLoggedToday: todaySleepRecord != null,
+        streakDays: healthStreak.currentStreak,
+        fastingMode: _fastingMode,
+        isFastingDayToday: isFastingDayToday,
+      );
+      _syncDailyStepNotification();
     } catch (e) {
       debugPrint("Notification Error: $e");
     }
@@ -858,7 +1249,7 @@ class ActivityProvider extends ChangeNotifier {
   }
 
   Future<void> _tryFirestoreFallback() async {
-    final user = Supabase.instance.client.auth.currentUser;
+    final user = _currentUserSafe;
     if (user == null) return;
 
     try {
@@ -915,7 +1306,7 @@ class ActivityProvider extends ChangeNotifier {
   }
 
   Future<void> _syncToFirestore() async {
-    final user = Supabase.instance.client.auth.currentUser;
+    final user = _currentUserSafe;
     if (user == null) return;
     if (_isSyncing) return; // Hindari concurrent sync
 
@@ -963,6 +1354,10 @@ class ActivityProvider extends ChangeNotifier {
         'ramadanSuhoorEndMinute': _ramadanSuhoorEndMinute,
         'ifEatStartMinute': _ifEatStartMinute,
         'ifEatEndMinute': _ifEatEndMinute,
+        'fastingTargetDays': _fastingTargetDays,
+        'fastingCompletedDates': _fastingCompletedDates.toList(),
+        'fastingDaudStartDate': _fastingDaudStartDate?.toIso8601String(),
+        'hijriDayOffset': _hijriDayOffset,
       }));
 
       _isOnline = true;
@@ -991,13 +1386,33 @@ class ActivityProvider extends ChangeNotifier {
     prefs.setInt('${_prefix}waterTarget', _waterTarget);
     prefs.setInt('${_prefix}stepTarget', _stepTarget);
     prefs.setInt('global_step_target', _stepTarget);
+    prefs.setInt('bg_step_target', _stepTarget);
+    if (_userName.isNotEmpty && _userName.toLowerCase() != 'user') {
+      prefs.setString('${_prefix}userName', _userName);
+      prefs.setString('global_user_name', _userName);
+    }
     prefs.setDouble('${_prefix}bmi', _bmi);
     prefs.setInt('${_prefix}age', _age);
     prefs.setString('${_prefix}gender', _gender);
     prefs.setInt('${_prefix}passiveSteps', _passiveSteps);
     prefs.setInt('${_prefix}lastKnownTotalSteps', _lastKnownTotalSteps);
+    if (_lastKnownTotalSteps >= 0) {
+      prefs.setInt('bg_pedo_last_total', _lastKnownTotalSteps);
+    }
+    final todayStrSave = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    final bgPassiveExisting = prefs.getInt('bg_pedo_passive') ?? 0;
+    if ((prefs.getString('bg_pedo_date') ?? '') != todayStrSave ||
+        _passiveSteps >= bgPassiveExisting) {
+      prefs.setString('bg_pedo_date', todayStrSave);
+      prefs.setInt('bg_pedo_passive', _passiveSteps);
+    }
     prefs.setString('${_prefix}smokingStatus', _smokingStatus);
     prefs.setBool('${_prefix}isSmoker', isSmoker);
+    if (_smokeFreeSince != null) {
+      prefs.setString('${_prefix}smokeFreeSince', _smokeFreeSince!.toIso8601String());
+    } else {
+      prefs.remove('${_prefix}smokeFreeSince');
+    }
     prefs.setBool('${_prefix}lifestyleStressManaged', _stressManaged);
     prefs.setBool('${_prefix}lifestyleSleepAdequate', _sleepAdequateHabit);
     prefs.setInt('${_prefix}lifestyleActivityMinutesPerWeek',
@@ -1013,6 +1428,26 @@ class ActivityProvider extends ChangeNotifier {
     prefs.setInt('${_prefix}ramadanSuhoorEndMinute', _ramadanSuhoorEndMinute);
     prefs.setInt('${_prefix}ifEatStartMinute', _ifEatStartMinute);
     prefs.setInt('${_prefix}ifEatEndMinute', _ifEatEndMinute);
+    prefs.setInt('${_prefix}fastingTargetDays', _fastingTargetDays);
+    prefs.setStringList(
+        '${_prefix}fastingCompletedDates', _fastingCompletedDates.toList());
+    if (_fastingDaudStartDate != null) {
+      prefs.setString('${_prefix}fastingDaudStartDate',
+          _fastingDaudStartDate!.toIso8601String());
+    } else {
+      prefs.remove('${_prefix}fastingDaudStartDate');
+    }
+    prefs.setInt('${_prefix}hijriDayOffset', _hijriDayOffset);
+    if (_fastingTodayOverrideDate != null &&
+        _fastingTodayOverrideActive != null) {
+      prefs.setString(
+          '${_prefix}fastingTodayOverrideDate', _fastingTodayOverrideDate!);
+      prefs.setBool(
+          '${_prefix}fastingTodayOverrideActive', _fastingTodayOverrideActive!);
+    } else {
+      prefs.remove('${_prefix}fastingTodayOverrideDate');
+      prefs.remove('${_prefix}fastingTodayOverrideActive');
+    }
     if (_workoutGoal != null) {
       prefs.setString('${_prefix}workoutGoal', _workoutGoal!);
     }
@@ -1058,13 +1493,33 @@ class ActivityProvider extends ChangeNotifier {
       prefs.setString('${_prefix}lastDate', todayStr);
     }
 
+    // Perbarui streak & simpan state ringkas latar untuk Workmanager/notifikasi tepat waktu
+    _refreshStreakState(prefs: prefs, now: now);
+    prefs.setString('bg_data_date', todayStr);
+    prefs.setInt('bg_calorie_consumed', _calorieConsumed);
+    prefs.setInt('bg_calorie_target', calorieTarget);
+    prefs.setInt('bg_calories_burned', caloriesBurned);
+    prefs.setInt('bg_water_glasses', _waterGlasses);
+    prefs.setInt('bg_water_target', _waterTarget);
+    prefs.setBool('bg_sleep_logged_today', todaySleepRecord != null);
+    prefs.setInt('bg_streak_days', healthStreak.currentStreak);
+    prefs.setBool('bg_is_english', AppL10n.isEnglish);
+    prefs.setString('bg_fasting_mode', _fastingMode);
+    prefs.setBool('bg_fasting_is_day_today', isFastingDayToday);
+
     _scheduleDebouncedSync(); // Debounced — tidak langsung sync tiap perubahan kecil
 
     try {
       final notifService = NotificationService();
       await notifService.evaluateAndSchedule(
           _waterGlasses, waterTarget, caloriesBurned,
+          caloriesConsumed: _calorieConsumed,
+          steps: steps,
+          stepTarget: _stepTarget,
+          sleepLoggedToday: todaySleepRecord != null,
+          streakDays: healthStreak.currentStreak,
           fastingMode: _fastingMode,
+          isFastingDayToday: isFastingDayToday,
           ramadanIftarMinute: _ramadanIftarMinute,
           ramadanSuhoorEndMinute: _ramadanSuhoorEndMinute,
           ifEatStartMinute: _ifEatStartMinute,
@@ -1154,11 +1609,146 @@ class ActivityProvider extends ChangeNotifier {
   /// Label kualitas Health Score
   String get healthScoreLabel {
     final s = healthScore;
-    if (s >= 80) return 'Luar Biasa! 🌟';
-    if (s >= 65) return 'Baik 👍';
-    if (s >= 50) return 'Cukup ✅';
-    if (s >= 30) return 'Perlu Perbaikan ⚠️';
-    return 'Kritis 🚨';
+    if (s >= 80) return trPair('Luar Biasa! 🌟', 'Excellent! 🌟');
+    if (s >= 65) return trPair('Baik 👍', 'Good 👍');
+    if (s >= 50) return trPair('Cukup ✅', 'Fair ✅');
+    if (s >= 30) return trPair('Perlu Perbaikan ⚠️', 'Needs Improvement ⚠️');
+    return trPair('Kritis 🚨', 'Critical 🚨');
+  }
+
+  /// Status Streak Konsistensi Target Harian (7 hari menyala, 30, 60, 90, 180, 365+ hari)
+  PillarStreakHighlights get pillarHighlights {
+    final sleepByDate = <String, double>{
+      for (final slp in _sleepLogs) slp.date: slp.durationHours,
+    };
+    return HealthStreakCalculator.computePillarHighlights(
+      now: DateTime.now(),
+      dailySummaries: _dailySummaries,
+      sleepByDate: sleepByDate,
+      todayWaterGlasses: _waterGlasses,
+      todaySleepHours: todaySleepRecord?.durationHours ?? 0.0,
+      smokingPoints: smokingHealthPoints,
+      smokeFreeSince: _smokeFreeSince,
+      qualifiedDates: _qualifiedStreakDates,
+    );
+  }
+
+  HealthStreakState get healthStreak => HealthStreakCalculator.compute(
+        now: DateTime.now(),
+        storedQualifiedDates: _qualifiedStreakDates,
+        storedLongestStreak: _longestStreak,
+        caloriesConsumed: _calorieConsumed,
+        calorieTarget: calorieTarget,
+        steps: steps,
+        stepTarget: _stepTarget,
+        waterGlasses: _waterGlasses,
+        waterTarget: _waterTarget,
+        caloriesBurned: caloriesBurned,
+        sleepHours: todaySleepRecord?.durationHours ?? 0.0,
+        healthScore: healthScore,
+        healthScoreLabel: healthScoreLabel,
+        smokingPoints: smokingHealthPoints,
+      );
+
+  bool get hasPendingStreakCelebration => _pendingStreakCelebration != null;
+
+  StreakCelebrationEvent? consumePendingStreakCelebration() {
+    final ev = _pendingStreakCelebration;
+    _pendingStreakCelebration = null;
+    return ev;
+  }
+
+  void _refreshStreakState({
+    SharedPreferences? prefs,
+    DateTime? now,
+    bool suppressCelebration = false,
+  }) {
+    final currentNow = now ?? DateTime.now();
+    final todayKey = HealthStreakCalculator.formatDateKey(currentNow);
+    final wasTodayQualified = _qualifiedStreakDates.contains(todayKey);
+
+    final prevStreak = HealthStreakCalculator.compute(
+      now: currentNow,
+      storedQualifiedDates: _qualifiedStreakDates,
+      storedLongestStreak: _longestStreak,
+      caloriesConsumed: 0,
+      calorieTarget: calorieTarget,
+      steps: 0,
+      stepTarget: _stepTarget,
+      waterGlasses: 0,
+      waterTarget: _waterTarget,
+      caloriesBurned: 0,
+      sleepHours: 0.0,
+      healthScore: healthScore,
+      healthScoreLabel: healthScoreLabel,
+      smokingPoints: smokingHealthPoints,
+    ).currentStreak;
+
+    final nextState = HealthStreakCalculator.compute(
+      now: currentNow,
+      storedQualifiedDates: _qualifiedStreakDates,
+      storedLongestStreak: _longestStreak,
+      caloriesConsumed: _calorieConsumed,
+      calorieTarget: calorieTarget,
+      steps: steps,
+      stepTarget: _stepTarget,
+      waterGlasses: _waterGlasses,
+      waterTarget: _waterTarget,
+      caloriesBurned: caloriesBurned,
+      sleepHours: todaySleepRecord?.durationHours ?? 0.0,
+      healthScore: healthScore,
+      healthScoreLabel: healthScoreLabel,
+      smokingPoints: smokingHealthPoints,
+    );
+
+    if (nextState.isTodayQualified) {
+      _qualifiedStreakDates.add(todayKey);
+    } else {
+      _qualifiedStreakDates.remove(todayKey);
+    }
+    if (nextState.longestStreak > _longestStreak) {
+      _longestStreak = nextState.longestStreak;
+    }
+
+    // Pertahankan hingga 400 tanggal terurut terbaru agar streak 365+ hari aman tersimpan
+    if (_qualifiedStreakDates.length > 400) {
+      final sorted = _qualifiedStreakDates.toList()..sort((a, b) => b.compareTo(a));
+      _qualifiedStreakDates = sorted.take(400).toSet();
+    }
+
+    final newlyQualifiedToday =
+        !wasTodayQualified && nextState.isTodayQualified;
+    final hitMilestone = HealthStreakCalculator.tiers
+        .map((t) => t.days)
+        .contains(nextState.currentStreak);
+
+    if (!suppressCelebration &&
+        nextState.isTodayQualified &&
+        (newlyQualifiedToday || hitMilestone) &&
+        !_celebratedStreakDates.contains(todayKey)) {
+      _celebratedStreakDates.add(todayKey);
+      _pendingStreakCelebration = StreakCelebrationEvent(
+        date: todayKey,
+        newStreak: nextState.currentStreak,
+        previousStreak: prevStreak,
+        ignitedSevenDayFlame:
+            prevStreak < 7 && nextState.currentStreak >= 7,
+        hitMilestoneDays: hitMilestone ? nextState.currentStreak : null,
+        milestone: nextState.currentTier,
+      );
+      prefs?.setStringList(
+        '${_prefix}celebratedStreakDates',
+        _celebratedStreakDates.toList(),
+      );
+    }
+
+    if (prefs != null) {
+      prefs.setStringList(
+        '${_prefix}streakDates',
+        _qualifiedStreakDates.toList(),
+      );
+      prefs.setInt('${_prefix}longestStreak', _longestStreak);
+    }
   }
 
   // ── Smoking Status ──────────────────────────────────────────────────────────
@@ -1177,11 +1767,14 @@ class ActivityProvider extends ChangeNotifier {
   static String smokingStatusLabelOf(String status) {
     switch (status) {
       case smokingStatusActive:
-        return 'Merokok';
+        return trPair('Merokok', 'Active smoker');
       case smokingStatusPassive:
-        return 'Sering terpapar asap rokok dari orang lain';
+        return trPair(
+          'Sering terpapar asap rokok dari orang lain',
+          'Frequently exposed to secondhand smoke',
+        );
       default:
-        return 'Tidak merokok';
+        return trPair('Tidak merokok', 'Non-smoker');
     }
   }
 
@@ -1203,10 +1796,12 @@ class ActivityProvider extends ChangeNotifier {
     if (_smokingStatus == normalized) return;
     _smokingStatus = normalized;
     _isSmoker = normalized == smokingStatusActive;
+    _smokeFreeSince =
+        normalized == smokingStatusNone ? DateTime.now() : null;
     notifyListeners();
     await _saveData();
     // Sync ke Supabase
-    final user = Supabase.instance.client.auth.currentUser;
+    final user = _currentUserSafe;
     if (user != null) {
       try {
         await Supabase.instance.client
@@ -1286,7 +1881,7 @@ class ActivityProvider extends ChangeNotifier {
     await _saveData();
 
     // Sync ke Supabase
-    final user = Supabase.instance.client.auth.currentUser;
+    final user = _currentUserSafe;
     if (user != null) {
       try {
         await Supabase.instance.client.from('sleep_logs').upsert({
@@ -1323,10 +1918,33 @@ class ActivityProvider extends ChangeNotifier {
   String? get workoutEquipment => _workoutEquipment;
   int? get workoutFrequency => _workoutFrequency;
   String get fastingMode => _fastingMode;
+  FastingTypeInfo get fastingInfo => FastingModes.getInfo(_fastingMode);
+  bool get isIslamicFasting => fastingInfo.isIslamic;
+  String get fastingModeDisplayName => fastingInfo.name;
   int get ramadanIftarMinute => _ramadanIftarMinute;
   int get ramadanSuhoorEndMinute => _ramadanSuhoorEndMinute;
   int get ifEatStartMinute => _ifEatStartMinute;
   int get ifEatEndMinute => _ifEatEndMinute;
+  int get fastingTargetDays => _fastingTargetDays > 0
+      ? _fastingTargetDays
+      : fastingInfo.defaultTargetDays;
+  Set<String> get fastingCompletedDates =>
+      Set.unmodifiable(_fastingCompletedDates);
+  int get fastingCompletedCount => _fastingCompletedDates.length;
+  bool get isTodayFastingCompleted => _fastingCompletedDates
+      .contains(DateFormat('yyyy-MM-dd').format(DateTime.now()));
+  DateTime? get fastingDaudStartDate => _fastingDaudStartDate;
+  int get hijriDayOffset => _hijriDayOffset;
+  HijriDate get todayHijriDate =>
+      HijriDate.fromGregorian(DateTime.now(), dayOffset: _hijriDayOffset);
+  bool get isForbiddenFastingToday =>
+      isIslamicFasting && todayHijriDate.isForbiddenFastingDay;
+  bool get hasTodayFastingOverride =>
+      _fastingTodayOverrideDate ==
+          DateFormat('yyyy-MM-dd').format(DateTime.now()) &&
+      _fastingTodayOverrideActive != null;
+  bool? get todayFastingOverrideActive =>
+      hasTodayFastingOverride ? _fastingTodayOverrideActive : null;
 
   // Tracking Getters
   bool get isTracking => _isTracking;
@@ -1352,6 +1970,7 @@ class ActivityProvider extends ChangeNotifier {
       _calcCaloriesForSession(_activeType, _activeSeconds, _activeDistanceKm);
   bool get hasWorkoutPreferences => _workoutGoal != null;
   String? get activeDietProgram => _activeDietProgram;
+  int? get activeDietCalories => _activeDietCalories;
   int get calories => calorieConsumed;
   List<FoodLog> get foodLogs => _foodLogs;
 
@@ -1462,30 +2081,176 @@ class ActivityProvider extends ChangeNotifier {
   String? get dietActivityRecommendation {
     if (_activeDietProgram == null) return null;
     final prog = _activeDietProgram!.toLowerCase();
-    if (prog.contains('keto')) {
-      return 'Lari ringan 30 menit, hindari karbohidrat';
+    if (prog.contains('mediterania') || prog.contains('mediterranean')) {
+      return trPair(
+        'Jalan cepat 30–40 menit atau bersepeda santai untuk optimalkan kesehatan jantung & kolesterol.',
+        '30–40 min brisk walk or light cycling to boost heart and lipid health.',
+      );
+    } else if (prog.contains('keto')) {
+      return trPair(
+        'Jalan kaki 30 menit + latihan kekuatan ringan (hindari kardio intensitas tinggi saat adaptasi).',
+        '30-min walk + light strength training (avoid heavy HIIT during adaptation).',
+      );
+    } else if (prog.contains('intermittent') || prog.contains('fasting')) {
+      return trPair(
+        'Jalan santai atau yoga 20–30 menit saat puasa, lalu latihan kekuatan saat jendela makan.',
+        '20–30 min light walk or yoga while fasting, then strength work in your eating window.',
+      );
+    } else if (prog.contains('whole food') || prog.contains('plant')) {
+      return trPair(
+        'Lari ringan 25 menit + peregangan penuh atau latihan mobilitas 15 menit.',
+        '25-min light jog + 15-min full-body mobility & stretching.',
+      );
     } else if (prog.contains('defisit') || prog.contains('diet')) {
-      return 'Jalan cepat 45 menit untuk membakar kalori';
+      return trPair(
+        'Jalan cepat 45 menit untuk membakar kalori secara stabil',
+        '45-min brisk walk to steadily burn calories',
+      );
     } else if (prog.contains('bulking') || prog.contains('massa')) {
-      return 'Workout beban, target 2500+ kkal hari ini';
+      return trPair(
+        'Workout beban, target 2500+ kkal hari ini',
+        'Strength workout, target 2500+ kcal today',
+      );
     } else if (prog.contains('sehat') || prog.contains('balanced')) {
-      return 'Lari 20 menit + jalan 20 menit';
+      return trPair(
+        'Lari 20 menit + jalan 20 menit',
+        '20-min run + 20-min walk',
+      );
     }
-    return 'Aktif bergerak sesuai program: $_activeDietProgram';
+    return trPair(
+      'Aktif bergerak 30 menit sesuai program: $_activeDietProgram',
+      'Stay active 30 min with your program: $_activeDietProgram',
+    );
+  }
+
+  /// Returns curated food recommendations matching the active diet program
+  String? get dietFoodRecommendation {
+    if (_activeDietProgram == null) return null;
+    final prog = _activeDietProgram!.toLowerCase();
+    if (prog.contains('mediterania') || prog.contains('mediterranean')) {
+      return trPair(
+        'Ikan panggang (salmon/kembung), tumis sayur minyak zaitun, nasi merah secukupnya, tahu/tempe, dan buah utuh.',
+        'Grilled fish (salmon/mackerel), olive-oil sautéed greens, modest brown rice, tofu/tempeh & whole fruit.',
+      );
+    } else if (prog.contains('keto')) {
+      return trPair(
+        'Telur rebus/dadar, ayam panggang, ikan berlemak, alpukat, bayam/brokoli; hindari nasi, mie, & minuman manis.',
+        'Eggs, grilled chicken, fatty fish, avocado, spinach/broccoli; avoid rice, noodles & sugary drinks.',
+      );
+    } else if (prog.contains('intermittent') || prog.contains('fasting')) {
+      return trPair(
+        'Utamakan protein tanpa lemak, sayur tinggi serat, dan karbo kompleks saat jendela makan; minum air putih/teh tawar.',
+        'Prioritize lean protein, high-fiber veggies & complex carbs in your eating window; hydrate with water/unsweetened tea.',
+      );
+    } else if (prog.contains('whole food') || prog.contains('plant')) {
+      return trPair(
+        'Tempe, tahu, edamame, gado-gado/pecel sayur, oat/umbi rebus, serta buah segar tinggi serat.',
+        'Tempeh, tofu, edamame, vegetable dishes, oats/steamed tubers & fiber-rich whole fruits.',
+      );
+    } else if (prog.contains('bulking') || prog.contains('massa')) {
+      return trPair(
+        'Dada ayam, telur, ikan, nasi/kentang porsi cukup, dan kacang-kacangan untuk pemulihan otot.',
+        'Chicken breast, eggs, fish, balanced rice/potatoes & nuts for muscle recovery.',
+      );
+    }
+    return trPair(
+      'Kombinasikan 1 porsi protein, 1 porsi sayur-buah berserat, dan batasi gula tambahan.',
+      'Combine lean protein, high-fiber vegetables & whole fruits while limiting added sugar.',
+    );
+  }
+
+  /// Evaluates a scanned/logged meal against the user's active diet program
+  String? evaluateFoodForActiveDiet({
+    required String foodName,
+    required int calories,
+    required double carbs,
+    required double protein,
+    required double fat,
+    required double fiber,
+    required double sugar,
+  }) {
+    if (_activeDietProgram == null) return null;
+    final prog = _activeDietProgram!.toLowerCase();
+    final nLow = foodName.toLowerCase();
+
+    if (prog.contains('keto')) {
+      if (carbs > 25 || sugar > 10 || nLow.contains('nasi') || nLow.contains('mie') || nLow.contains('roti')) {
+        return trPair(
+          'Kurang sesuai untuk Keto: karbohidrat (${carbs.toStringAsFixed(0)}g) cukup tinggi. Ganti nasi/mie dengan alpukat, telur, atau sayuran hijau.',
+          'Not ideal for Keto: carbs (${carbs.toStringAsFixed(0)}g) are relatively high. Swap rice/noodles for avocado, eggs, or leafy greens.',
+        );
+      }
+      return trPair(
+        'Cocok untuk Keto! Rendah karbo (${carbs.toStringAsFixed(0)}g) dengan protein ${protein.toStringAsFixed(0)}g & lemak ${fat.toStringAsFixed(0)}g.',
+        'Great for Keto! Low carbs (${carbs.toStringAsFixed(0)}g) with ${protein.toStringAsFixed(0)}g protein & ${fat.toStringAsFixed(0)}g fat.',
+      );
+    }
+
+    if (prog.contains('whole food') || prog.contains('plant')) {
+      if (nLow.contains('daging') || nLow.contains('sapi') || nLow.contains('ayam') || nLow.contains('bebek')) {
+        return trPair(
+          'Catatan Whole Food Plant: menu ini mengandung protein hewani. Di menu berikutnya, padukan tempe, tahu, edamame, sayur & buah.',
+          'Whole Food Plant note: includes animal meat. For your next meal, prioritize tempeh, tofu, edamame, vegetables & whole fruits.',
+        );
+      }
+      if (fiber >= 3.0) {
+        return trPair(
+          'Selaras dengan Whole Food Plant! Kaya serat nabati (${fiber.toStringAsFixed(1)}g).',
+          'Great Whole Food Plant fit! Rich in plant fiber (${fiber.toStringAsFixed(1)}g).',
+        );
+      }
+    }
+
+    if (prog.contains('mediterania') || prog.contains('mediterranean')) {
+      if (sugar > 18) {
+        return trPair(
+          'Saran Diet Mediterania: gula cukup tinggi (${sugar.toStringAsFixed(0)}g). Seimbangkan dengan air putih, sayur hijau, dan buah segar.',
+          'Mediterranean tip: sugar is a bit high (${sugar.toStringAsFixed(0)}g). Balance with water, greens & whole fruit.',
+        );
+      }
+      return trPair(
+        'Selaras dengan Diet Mediterania: lengkapi dengan sayur hijau, ikan/protein bersih, dan minyak sehat.',
+        'Fits Mediterranean principles: pair with fresh greens, lean fish/protein & healthy oils.',
+      );
+    }
+
+    if (calories > (calorieTarget * 0.45)) {
+      return trPair(
+        'Porsi cukup padat untuk $_activeDietProgram ($calories kkal). Imbangi dengan jalan cepat 30–40 menit dan makan malam lebih ringan.',
+        'Calorie-dense for $_activeDietProgram ($calories kcal). Balance with a 30–40 min brisk walk & a lighter next meal.',
+      );
+    }
+    return trPair(
+      'Menu ini seimbang untuk $_activeDietProgram ($calories kkal). Pastikan hidrasi tercukupi & tambah sayur/buah bila perlu.',
+      'Well-balanced for $_activeDietProgram ($calories kcal). Stay hydrated & add veggies/fruit if needed.',
+    );
   }
 
   /// Monthly summaries (last 30 days)
   List<DailySummary> get monthlySummaries => _dailySummaries;
 
   String get waterIntakeExplanation {
-    return "Konsumsi air putih yang cukup sangat penting untuk metabolisme. "
-        "8 gelas per hari (sekitar 2 liter) adalah rekomendasi rata-rata untuk menjaga hidrasi sel, "
-        "konsentrasi, dan membantu ginjal membuang racun. Target 8 gelas Anda hari ini "
-        "membantu menjaga keseimbangan cairan tubuh optimal.";
+    return trPair(
+      'Konsumsi air putih yang cukup sangat penting untuk metabolisme. '
+          '8 gelas per hari (sekitar 2 liter) adalah rekomendasi rata-rata untuk menjaga hidrasi sel, '
+          'konsentrasi, dan membantu ginjal membuang racun. Target 8 gelas Anda hari ini '
+          'membantu menjaga keseimbangan cairan tubuh optimal.',
+      'Adequate water intake is essential for metabolism. '
+          '8 glasses per day (around 2 liters) is the average recommendation to maintain cellular hydration, '
+          'focus, and help your kidneys flush out toxins. Your 8-glass target today '
+          'helps maintain optimal body fluid balance.',
+    );
   }
 
   String get currentDateFormatted {
-    return DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(DateTime.now());
+    final now = DateTime.now();
+    try {
+      return DateFormat(
+              'EEEE, d MMMM yyyy', AppL10n.isEnglish ? 'en_US' : 'id_ID')
+          .format(now);
+    } catch (_) {
+      return DateFormat('yyyy-MM-dd').format(now);
+    }
   }
 
   int get activeSteps {
@@ -1532,10 +2297,11 @@ class ActivityProvider extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt('${_prefix}stepTarget', newTarget);
     await prefs.setInt('global_step_target', newTarget);
+    await prefs.setInt('bg_step_target', newTarget);
     await _saveData();
     notifyListeners();
     // Sync to Supabase
-    final user = Supabase.instance.client.auth.currentUser;
+    final user = _currentUserSafe;
     if (user != null) {
       try {
         await Supabase.instance.client.from('users').update({
@@ -1550,6 +2316,7 @@ class ActivityProvider extends ChangeNotifier {
       final service = FlutterBackgroundService();
       service.invoke('updateTarget', {'target': newTarget});
     } catch (_) {}
+    _syncDailyStepNotification();
   }
 
   /// Update target konsumsi air harian
@@ -1559,7 +2326,7 @@ class ActivityProvider extends ChangeNotifier {
     await _saveData();
     notifyListeners();
     // Sync to Supabase
-    final user = Supabase.instance.client.auth.currentUser;
+    final user = _currentUserSafe;
     if (user != null) {
       try {
         await Supabase.instance.client.from('users').update({
@@ -1614,8 +2381,8 @@ class ActivityProvider extends ChangeNotifier {
     String mealType = 'camilan',
   }) {
     if (calories <= 0) return false;
-    if (_fastingMode == 'ramadan' && !isEatingWindowNow) {
-      // Block food logging during Ramadan fasting hours.
+    if (!canLogFoodNow) {
+      // Block food logging during active Islamic fasting hours.
       return false;
     }
     final now = DateTime.now();
@@ -1722,6 +2489,8 @@ class ActivityProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  void cancelDietProgram() => stopDietProgram();
+
   // Tracking State
   bool _isTracking = false;
   bool _isPaused = false;
@@ -1764,7 +2533,7 @@ class ActivityProvider extends ChangeNotifier {
   }
 
   Future<void> _syncHistoryToFirestore(ActivityRecord session) async {
-    final user = Supabase.instance.client.auth.currentUser;
+    final user = _currentUserSafe;
     if (user == null) return;
     try {
       final docData = session.toSupabaseJson(user.id);
@@ -1772,6 +2541,84 @@ class ActivityProvider extends ChangeNotifier {
     } catch (e) {
       debugPrint('History Supabase sync error: $e');
     }
+  }
+
+  /// Daftar rute favorit yang pernah disimpan oleh pengguna
+  List<ActivityRecord> get favoriteRoutes =>
+      _history.where((a) => a.isFavorite && a.route.length >= 2).toList();
+
+  /// Mengubah status favorit sebuah rekaman rute aktivitas
+  Future<void> toggleFavoriteRoute(String activityId, {String? customName}) async {
+    final idx = _history.indexWhere((a) => a.id == activityId);
+    if (idx == -1) return;
+
+    final current = _history[idx];
+    final updated = current.copyWith(
+      isFavorite: !current.isFavorite,
+      customName: customName ?? current.customName,
+    );
+    _history[idx] = updated;
+
+    final prefs = await SharedPreferences.getInstance();
+    final List<Map<String, dynamic>> jsonList =
+        _history.map((e) => e.toJson()).toList();
+    await prefs.setString('${_prefix}activityHistory', jsonEncode(jsonList));
+    await prefs.setString('${_prefix}activityHistoryRaw', jsonEncode(jsonList));
+
+    final user = _currentUserSafe;
+    if (user != null) {
+      try {
+        await Supabase.instance.client
+            .from('activity_history')
+            .update({
+              'is_favorite': updated.isFavorite,
+              'custom_name': updated.customName,
+            })
+            .eq('id', activityId)
+            .eq('user_id', user.id);
+      } catch (e) {
+        debugPrint('Supabase toggle favorite route error: $e');
+      }
+    }
+
+    notifyListeners();
+  }
+
+  /// Memperbarui nama kustom rute favorit
+  Future<void> renameFavoriteRoute(String activityId, String newName) async {
+    final idx = _history.indexWhere((a) => a.id == activityId);
+    if (idx == -1) return;
+
+    final current = _history[idx];
+    final updated = current.copyWith(
+      isFavorite: true,
+      customName: newName,
+    );
+    _history[idx] = updated;
+
+    final prefs = await SharedPreferences.getInstance();
+    final List<Map<String, dynamic>> jsonList =
+        _history.map((e) => e.toJson()).toList();
+    await prefs.setString('${_prefix}activityHistory', jsonEncode(jsonList));
+    await prefs.setString('${_prefix}activityHistoryRaw', jsonEncode(jsonList));
+
+    final user = _currentUserSafe;
+    if (user != null) {
+      try {
+        await Supabase.instance.client
+            .from('activity_history')
+            .update({
+              'is_favorite': true,
+              'custom_name': newName,
+            })
+            .eq('id', activityId)
+            .eq('user_id', user.id);
+      } catch (e) {
+        debugPrint('Supabase rename favorite route error: $e');
+      }
+    }
+
+    notifyListeners();
   }
 
   // Tracking Methods
@@ -1958,11 +2805,11 @@ class ActivityProvider extends ChangeNotifier {
     _trackingTimer?.cancel();
     _posSubscription?.cancel();
 
-    // Hentikan background service
+    // Hentikan sesi tracking di background service tanpa mematikan pedometer harian
     try {
-      await BackgroundServiceConfig.stopService();
+      await BackgroundServiceConfig.stopTracking();
     } catch (e) {
-      debugPrint('Background service stop warning: $e');
+      debugPrint('Background service stop tracking warning: $e');
     }
 
     // Hapus tracking notification
@@ -2054,7 +2901,12 @@ class ActivityProvider extends ChangeNotifier {
 
   // Profile Methods
   Future<void> loadProfile() async {
-    final user = Supabase.instance.client.auth.currentUser;
+    User? user;
+    try {
+      user = Supabase.instance.client.auth.currentUser;
+    } catch (_) {
+      return;
+    }
     if (user != null) {
       _userEmail = user.email ?? '';
       try {
@@ -2069,20 +2921,49 @@ class ActivityProvider extends ChangeNotifier {
             user.userMetadata?['name'] ??
             'User';
 
+        final rawName = data?['name']?.toString().trim();
+        final rawMeta = (metaName != 'User' && metaName.trim().isNotEmpty)
+            ? metaName.trim()
+            : null;
+
+        if (rawName != null &&
+            rawName.isNotEmpty &&
+            rawName.toLowerCase() != 'user') {
+          _userName = rawName;
+        } else if (rawMeta != null) {
+          _userName = rawMeta;
+        }
+
+        if (_userName.isNotEmpty && _userName.toLowerCase() != 'user') {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString('${_prefix}userName', _userName);
+          await prefs.setString('global_user_name', _userName);
+        }
+
         if (data != null) {
-          _userName = data['name'] ?? metaName;
-          _weight = (data['weight'] ?? 70.0).toDouble();
-          _heightCm = (data['height'] ?? 173.0).toDouble();
-          _age = data['age'] ?? 25;
-          _gender = data['gender'] ?? 'Pria';
-          _photoUrl = data['photo_url'];
-          _waterTarget = (data['water_target'] as int?) ?? _waterTarget;
-          final cloudStepTarget = data['step_target'] as int?;
+          _weight = (data['weight'] as num?)?.toDouble() ?? 70.0;
+          _heightCm = (data['height'] as num?)?.toDouble() ?? 173.0;
+          _age = (data['age'] as num?)?.round() ?? 25;
+          _gender = data['gender']?.toString() ?? 'Pria';
+          _photoUrl = data['photo_url']?.toString();
+          final cloudWaterTarget = (data['water_target'] as num?)?.round();
+          if (cloudWaterTarget != null && cloudWaterTarget > 0) {
+            _waterTarget = cloudWaterTarget;
+          }
+          final cloudStepTarget = (data['step_target'] as num?)?.round();
           if (cloudStepTarget != null && cloudStepTarget > 0) {
-            _stepTarget = cloudStepTarget;
-            final prefs = await SharedPreferences.getInstance();
-            await prefs.setInt('${_prefix}stepTarget', _stepTarget);
-            await prefs.setInt('global_step_target', _stepTarget);
+            if (_stepTarget != cloudStepTarget) {
+              _stepTarget = cloudStepTarget;
+              final prefs = await SharedPreferences.getInstance();
+              await prefs.setInt('${_prefix}stepTarget', _stepTarget);
+              await prefs.setInt('global_step_target', _stepTarget);
+              await prefs.setInt('bg_step_target', _stepTarget);
+              try {
+                FlutterBackgroundService()
+                    .invoke('updateTarget', {'target': _stepTarget});
+              } catch (_) {}
+              _syncDailyStepNotification();
+            }
           }
           _smokingStatus = _normalizeSmokingStatus(
             data['smoking_status']?.toString(),
@@ -2137,25 +3018,58 @@ class ActivityProvider extends ChangeNotifier {
           _workoutFrequency = metaData['workoutFrequency'];
         }
         if (metaData.containsKey('activeDietProgram')) {
-          _activeDietProgram = metaData['activeDietProgram'];
+          _activeDietProgram = metaData['activeDietProgram']?.toString();
         }
         if (metaData.containsKey('activeDietCalories')) {
-          _activeDietCalories = metaData['activeDietCalories'];
+          final parsedDietCal =
+              (metaData['activeDietCalories'] as num?)?.round();
+          if (parsedDietCal != null && parsedDietCal > 0) {
+            _activeDietCalories = parsedDietCal;
+          }
         }
         if (metaData.containsKey('fastingMode')) {
-          _fastingMode = metaData['fastingMode'];
+          final remoteMode = metaData['fastingMode']?.toString() ?? '';
+          if (FastingModes.isValid(remoteMode)) {
+            _fastingMode = remoteMode.trim().toLowerCase();
+          }
         }
         if (metaData.containsKey('ramadanIftarMinute')) {
-          _ramadanIftarMinute = metaData['ramadanIftarMinute'];
+          _ramadanIftarMinute =
+              (metaData['ramadanIftarMinute'] as num?)?.toInt() ??
+                  _ramadanIftarMinute;
         }
         if (metaData.containsKey('ramadanSuhoorEndMinute')) {
-          _ramadanSuhoorEndMinute = metaData['ramadanSuhoorEndMinute'];
+          _ramadanSuhoorEndMinute =
+              (metaData['ramadanSuhoorEndMinute'] as num?)?.toInt() ??
+                  _ramadanSuhoorEndMinute;
         }
         if (metaData.containsKey('ifEatStartMinute')) {
-          _ifEatStartMinute = metaData['ifEatStartMinute'];
+          _ifEatStartMinute =
+              (metaData['ifEatStartMinute'] as num?)?.toInt() ??
+                  _ifEatStartMinute;
         }
         if (metaData.containsKey('ifEatEndMinute')) {
-          _ifEatEndMinute = metaData['ifEatEndMinute'];
+          _ifEatEndMinute =
+              (metaData['ifEatEndMinute'] as num?)?.toInt() ?? _ifEatEndMinute;
+        }
+        if (metaData.containsKey('fastingTargetDays')) {
+          _fastingTargetDays =
+              (metaData['fastingTargetDays'] as num?)?.toInt() ??
+                  _fastingTargetDays;
+        }
+        if (metaData['fastingCompletedDates'] is List) {
+          _fastingCompletedDates = (metaData['fastingCompletedDates'] as List)
+              .map((e) => e.toString())
+              .where((e) => e.isNotEmpty)
+              .toSet();
+        }
+        if (metaData['fastingDaudStartDate'] != null) {
+          _fastingDaudStartDate =
+              DateTime.tryParse(metaData['fastingDaudStartDate'].toString());
+        }
+        if (metaData.containsKey('hijriDayOffset')) {
+          _hijriDayOffset =
+              ((metaData['hijriDayOffset'] as num?)?.toInt() ?? 0).clamp(-2, 2);
         }
       } catch (e) {
         debugPrint("Error loading profile: $e");
@@ -2173,13 +3087,16 @@ class ActivityProvider extends ChangeNotifier {
     String? smokingStatus,
     String? photoUrl,
   }) async {
-    final user = Supabase.instance.client.auth.currentUser;
-    if (user == null) return;
+    final user = _currentUserSafe;
 
     final updates = <String, dynamic>{};
-    if (name != null) {
-      updates['name'] = name;
-      _userName = name;
+    if (name != null && name.trim().isNotEmpty) {
+      final trimmedName = name.trim();
+      updates['name'] = trimmedName;
+      _userName = trimmedName;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('${_prefix}userName', _userName);
+      await prefs.setString('global_user_name', _userName);
     }
     if (weight != null) {
       updates['weight'] = weight;
@@ -2207,14 +3124,19 @@ class ActivityProvider extends ChangeNotifier {
       _photoUrl = photoUrl;
     }
 
-    if (updates.isNotEmpty) {
-      await Supabase.instance.client
-          .from('users')
-          .update(updates)
-          .eq('id', user.id);
-      _saveData();
-      notifyListeners();
+    if (user != null && updates.isNotEmpty) {
+      try {
+        await Supabase.instance.client
+            .from('users')
+            .update(updates)
+            .eq('id', user.id);
+      } catch (e) {
+        debugPrint('Supabase profile update warning: $e');
+      }
     }
+
+    await _saveData();
+    notifyListeners();
   }
 
   Future<void> refresh() async {
@@ -2224,8 +3146,75 @@ class ActivityProvider extends ChangeNotifier {
 
   Future<void> setFastingMode(String mode) async {
     final m = mode.trim().toLowerCase();
-    if (m != 'none' && m != 'ramadan' && m != 'if') return;
+    if (!FastingModes.isValid(m)) return;
+    final previousMode = _fastingMode;
     _fastingMode = m;
+    final info = FastingModes.getInfo(m);
+    if (previousMode != m) {
+      // Reset override harian & atur target hari bawaan jenis puasa baru
+      _fastingTodayOverrideDate = null;
+      _fastingTodayOverrideActive = null;
+      _fastingCompletedDates = {};
+      _fastingTargetDays = info.defaultTargetDays;
+      if (m == FastingModes.daud && _fastingDaudStartDate == null) {
+        final now = DateTime.now();
+        _fastingDaudStartDate = DateTime(now.year, now.month, now.day);
+      }
+    }
+    await _saveData();
+    notifyListeners();
+  }
+
+  Future<void> setFastingTargetDays(int days) async {
+    _fastingTargetDays = days.clamp(1, 90);
+    await _saveData();
+    notifyListeners();
+  }
+
+  Future<void> setFastingDaudStartDate(DateTime date) async {
+    _fastingDaudStartDate = DateTime(date.year, date.month, date.day);
+    // Hapus override hari ini agar mengikuti anchor baru
+    _fastingTodayOverrideDate = null;
+    _fastingTodayOverrideActive = null;
+    await _saveData();
+    notifyListeners();
+  }
+
+  Future<void> setHijriDayOffset(int offset) async {
+    _hijriDayOffset = offset.clamp(-2, 2);
+    await _saveData();
+    notifyListeners();
+  }
+
+  /// Override status puasa khusus hari ini (misal: sedang udzur syar'i / haid / sakit,
+  /// atau ingin tetap berpuasa sunnah hari ini). Kirim `null` untuk kembali ke jadwal otomatis.
+  Future<void> setFastingTodayOverride(bool? isFastingToday) async {
+    if (isFastingToday == null) {
+      _fastingTodayOverrideDate = null;
+      _fastingTodayOverrideActive = null;
+    } else {
+      _fastingTodayOverrideDate =
+          DateFormat('yyyy-MM-dd').format(DateTime.now());
+      _fastingTodayOverrideActive = isFastingToday;
+    }
+    await _saveData();
+    notifyListeners();
+  }
+
+  /// Tandai atau batalkan pencapaian puasa hari ini (untuk tracker Qadha, Kafarat, Syawal, Ramadan, dll)
+  Future<void> toggleTodayFastingCompleted() async {
+    final todayStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    if (_fastingCompletedDates.contains(todayStr)) {
+      _fastingCompletedDates.remove(todayStr);
+    } else {
+      _fastingCompletedDates.add(todayStr);
+    }
+    await _saveData();
+    notifyListeners();
+  }
+
+  Future<void> resetFastingProgress() async {
+    _fastingCompletedDates.clear();
     await _saveData();
     notifyListeners();
   }
@@ -2239,47 +3228,111 @@ class ActivityProvider extends ChangeNotifier {
     return minute >= start || minute < end;
   }
 
-  bool get isEatingWindowNow {
-    final minute = _minuteOfDay(DateTime.now());
-    switch (_fastingMode) {
-      case 'ramadan':
-        // Eating allowed from iftar until suhoor end (wraps midnight).
-        return _inWindow(minute, _ramadanIftarMinute, _ramadanSuhoorEndMinute);
-      case 'if':
-        return _inWindow(minute, _ifEatStartMinute, _ifEatEndMinute);
-      default:
-        return true;
+  /// Apakah hari ini dijadwalkan / aktif berpuasa?
+  /// Mempertimbangkan hari raya/tasyrik, override manual hari ini, dan jadwal kalender
+  /// (Senin-Kamis, Ayyamul Bidh, Daud, Arafah, Tasu'a/Asyura, Syawal, Sya'ban/Bulan Haram).
+  bool get isFastingDayToday {
+    final info = fastingInfo;
+    if (info.isNone) return false;
+    if (info.isIntermittent) return true;
+
+    // Hari Raya & Hari Tasyrik diharamkan berpuasa
+    if (todayHijriDate.isForbiddenFastingDay) return false;
+
+    final todayStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    if (_fastingTodayOverrideDate == todayStr &&
+        _fastingTodayOverrideActive != null) {
+      return _fastingTodayOverrideActive!;
     }
+
+    return FastingModes.isScheduledFastingDate(
+      _fastingMode,
+      DateTime.now(),
+      daudStartDate: _fastingDaudStartDate,
+      hijriDayOffset: _hijriDayOffset,
+    );
+  }
+
+  /// True jika sedang menjalankan puasa syar'i (Wajib/Sunnah) pada hari ini
+  bool get isStrictFastingToday => isIslamicFasting && isFastingDayToday;
+
+  DateTime? get nextFastingDate => FastingModes.findNextScheduledDate(
+        _fastingMode,
+        DateTime.now(),
+        daudStartDate: _fastingDaudStartDate,
+        hijriDayOffset: _hijriDayOffset,
+        includeToday: false,
+      );
+
+  bool get isEatingWindowNow {
+    final info = fastingInfo;
+    if (info.isNone) return true;
+    if (!isFastingDayToday) return true;
+
+    final minute = _minuteOfDay(DateTime.now());
+    if (info.isIntermittent) {
+      return _inWindow(minute, _ifEatStartMinute, _ifEatEndMinute);
+    }
+    // Seluruh jenis Puasa Wajib & Sunnah: jendela makan dari Maghrib/berbuka sampai Imsak/Subuh (melintasi tengah malam).
+    return _inWindow(minute, _ramadanIftarMinute, _ramadanSuhoorEndMinute);
   }
 
   bool get isFastingNow {
-    if (_fastingMode == 'none') return false;
-    // For IF, fasting = outside eating window. For Ramadan, fasting = outside eating window.
+    if (_fastingMode == FastingModes.none) return false;
+    if (!isFastingDayToday) return false;
     return !isEatingWindowNow;
   }
 
   bool get canDrinkWaterNow {
-    // IF generally allows water; Ramadan only during eating window in this app.
-    if (_fastingMode == 'ramadan') return isEatingWindowNow;
+    // IF mengizinkan air putih; Puasa Wajib & Sunnah hanya mengizinkan minum saat jendela berbuka–sahur pada hari puasa.
+    if (isStrictFastingToday) return isEatingWindowNow;
+    return true;
+  }
+
+  bool get canLogFoodNow {
+    if (isStrictFastingToday) return isEatingWindowNow;
     return true;
   }
 
   String get fastingPhaseLabel {
-    if (_fastingMode == 'none') return 'Tidak puasa';
-    if (_fastingMode == 'if') {
-      return isEatingWindowNow ? 'Jendela makan (IF)' : 'Jendela puasa (IF)';
+    final info = fastingInfo;
+    if (info.isNone) return trPair('Tidak puasa', 'Not fasting');
+    if (info.isIntermittent) {
+      return isEatingWindowNow
+          ? trPair('Jendela makan (IF)', 'Eating window (IF)')
+          : trPair('Jendela puasa (IF)', 'Fasting window (IF)');
     }
-    // Ramadan
+    if (todayHijriDate.isForbiddenFastingDay) {
+      return todayHijriDate.forbiddenReason ??
+          trPair('Hari tidak diperbolehkan puasa', 'Fasting prohibited today');
+    }
+    if (!isFastingDayToday) {
+      if (hasTodayFastingOverride && _fastingTodayOverrideActive == false) {
+        return trPair('Udzur / Tidak puasa hari ini', 'Exempt / Not fasting today');
+      }
+      return trPair('Hari berbuka (tidak jadwal puasa)', 'Non-fasting day');
+    }
+
     final minute = _minuteOfDay(DateTime.now());
     if (_inWindow(
         minute, _ramadanIftarMinute, (_ramadanIftarMinute + 120) % 1440)) {
-      return 'Waktu berbuka';
+      return trPair('Waktu berbuka', 'Iftar time');
     }
     if (_inWindow(minute, (_ramadanSuhoorEndMinute + 1440 - 120) % 1440,
         _ramadanSuhoorEndMinute)) {
-      return 'Waktu sahur';
+      return trPair('Waktu sahur', 'Suhoor time');
     }
-    return isEatingWindowNow ? 'Waktu makan (malam)' : 'Waktu puasa';
+    return isEatingWindowNow
+        ? trPair('Waktu makan (malam)', 'Eating window (night)')
+        : trPair('Sedang berpuasa (${info.nameId})', 'Fasting (${info.nameEn})');
+  }
+
+  Future<void> setIslamicFastingWindowMinutes(
+      {required int iftarMinute, required int suhoorEndMinute}) async {
+    await setRamadanWindowMinutes(
+      iftarMinute: iftarMinute,
+      suhoorEndMinute: suhoorEndMinute,
+    );
   }
 
   Future<void> setRamadanWindowMinutes(

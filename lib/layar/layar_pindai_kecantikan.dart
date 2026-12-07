@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import '../../inti/l10n/app_l10n.dart';
 import '../../inti/tema/design_tokens.dart';
 import '../../inti/model/model.dart';
 import '../../penyedia/penyedia_aktivitas.dart';
@@ -104,10 +105,10 @@ class _BeautyScanScreenState extends State<BeautyScanScreen>
   String _normalizeAcneRisk(String raw,
       {required int redness, required int oiliness}) {
     final text = raw.toLowerCase();
-    if (text.contains('sangat rendah')) return 'Sangat Rendah';
-    if (text.contains('rendah')) return 'Rendah';
-    if (text.contains('tinggi')) return 'Tinggi';
-    if (text.contains('sedang')) return 'Sedang';
+    if (text.contains('sangat rendah') || text.contains('very low')) return 'Sangat Rendah';
+    if (text.contains('rendah') || text.contains('low')) return 'Rendah';
+    if (text.contains('tinggi') || text.contains('high')) return 'Tinggi';
+    if (text.contains('sedang') || text.contains('moderate') || text.contains('medium')) return 'Sedang';
 
     if (redness >= 70 || oiliness >= 75) return 'Tinggi';
     if (redness >= 45 || oiliness >= 50) return 'Sedang';
@@ -117,10 +118,10 @@ class _BeautyScanScreenState extends State<BeautyScanScreen>
   String _normalizeSeverity(String raw,
       {required int primarySignal, int secondarySignal = 0}) {
     final text = raw.toLowerCase();
-    if (text.contains('tidak')) return 'Tidak Tampak';
-    if (text.contains('berat')) return 'Berat';
-    if (text.contains('sedang')) return 'Sedang';
-    if (text.contains('ringan')) return 'Ringan';
+    if (text.contains('tidak') || text.contains('none') || text.contains('not visible')) return 'Tidak Tampak';
+    if (text.contains('berat') || text.contains('severe') || text.contains('heavy')) return 'Berat';
+    if (text.contains('sedang') || text.contains('moderate') || text.contains('medium')) return 'Sedang';
+    if (text.contains('ringan') || text.contains('mild') || text.contains('light')) return 'Ringan';
 
     final score = (primarySignal * 0.7 + secondarySignal * 0.3).round();
     if (score >= 72) return 'Berat';
@@ -144,16 +145,80 @@ class _BeautyScanScreenState extends State<BeautyScanScreen>
 
   String _normalizeScarType(String raw, {required int texture}) {
     final text = raw.toLowerCase();
-    if (text.contains('campur')) return 'Campuran';
-    if (text.contains('bopeng')) return 'Bopeng dangkal';
-    if (text.contains('kehitaman') || text.contains('hiperpigment')) {
+    if (text.contains('campur') || text.contains('mix')) return 'Campuran';
+    if (text.contains('bopeng') || text.contains('shallow') || text.contains('pitted') || text.contains('atrophic')) return 'Bopeng dangkal';
+    if (text.contains('kehitaman') || text.contains('hiperpigment') || text.contains('dark') || text.contains('hyperpigment')) {
       return 'Noda kehitaman';
     }
-    if (text.contains('kemerahan') || text.contains('merah')) {
+    if (text.contains('kemerahan') || text.contains('merah') || text.contains('red') || text.contains('erythema')) {
       return 'Noda kemerahan';
     }
-    if (text.contains('tidak')) return 'Tidak tampak';
+    if (text.contains('tidak') || text.contains('none') || text.contains('not visible')) return 'Tidak tampak';
     return texture >= 55 ? 'Bopeng dangkal' : 'Noda samar';
+  }
+
+  String _displaySkinTone(BuildContext context, String tone) {
+    switch (tone) {
+      case 'Cerah':
+        return context.trPair('Cerah', 'Fair / Light');
+      case 'Kuning Langsat':
+        return context.trPair('Kuning Langsat', 'Light-Medium');
+      case 'Sawo Matang':
+        return context.trPair('Sawo Matang', 'Medium / Tan');
+      case 'Gelap':
+        return context.trPair('Gelap', 'Deep / Dark');
+      default:
+        return tone;
+    }
+  }
+
+  String _displaySeverity(BuildContext context, String severity) {
+    switch (severity) {
+      case 'Tidak Tampak':
+        return context.trPair('Tidak Tampak', 'None Visible');
+      case 'Ringan':
+        return context.trPair('Ringan', 'Mild');
+      case 'Sedang':
+        return context.trPair('Sedang', 'Moderate');
+      case 'Berat':
+        return context.trPair('Berat', 'Severe');
+      default:
+        return severity;
+    }
+  }
+
+  String _displayAcneRisk(BuildContext context, String risk) {
+    switch (risk) {
+      case 'Sangat Rendah':
+        return context.trPair('Sangat Rendah', 'Very Low');
+      case 'Rendah':
+        return context.trPair('Rendah', 'Low');
+      case 'Sedang':
+        return context.trPair('Sedang', 'Moderate');
+      case 'Tinggi':
+        return context.trPair('Tinggi', 'High');
+      default:
+        return risk;
+    }
+  }
+
+  String _displayScarType(BuildContext context, String scar) {
+    switch (scar) {
+      case 'Tidak tampak':
+        return context.trPair('Tidak tampak', 'None visible');
+      case 'Noda kemerahan':
+        return context.trPair('Noda kemerahan', 'Red marks (PIE)');
+      case 'Noda kehitaman':
+        return context.trPair('Noda kehitaman', 'Dark spots (PIH)');
+      case 'Bopeng dangkal':
+        return context.trPair('Bopeng dangkal', 'Shallow pitted scars');
+      case 'Campuran':
+        return context.trPair('Campuran', 'Mixed');
+      case 'Noda samar':
+        return context.trPair('Noda samar', 'Faint marks');
+      default:
+        return scar;
+    }
   }
 
   List<String> _normalizeZones(dynamic value) {
@@ -179,49 +244,58 @@ class _BeautyScanScreenState extends State<BeautyScanScreen>
     ];
 
     if (_severityWeight(activeAcneLevel) >= 2) {
-      recommendations.add(
+      recommendations.add(trPair(
         'Prioritaskan facial wash lembut 2x sehari, hindari scrub kasar, dan jangan memencet jerawat aktif agar peradangan tidak bertambah.',
-      );
-      recommendations.add(
+        'Prioritize a gentle facial wash twice daily, avoid harsh scrubs, and do not pop active pimples to prevent further inflammation.',
+      ));
+      recommendations.add(trPair(
         'Pilih pelembap serta sunscreen non-comedogenic agar jerawat aktif tidak makin mudah teriritasi (WHO, 2022).',
-      );
+        'Choose non-comedogenic moisturizer and sunscreen so active acne is less prone to irritation (WHO, 2022).',
+      ));
     } else if (_severityWeight(activeAcneLevel) == 1) {
-      recommendations.add(
+      recommendations.add(trPair(
         'Jaga rutinitas basic skincare yang sederhana: pembersih lembut, pelembap ringan, dan sunscreen harian.',
-      );
+        'Maintain a simple basic skincare routine: gentle cleanser, lightweight moisturizer, and daily sunscreen.',
+      ));
     }
 
     if (_severityWeight(acneScarLevel) >= 1) {
-      recommendations.add(
+      recommendations.add(trPair(
         'Bekas jerawat biasanya lebih terbantu dengan sunscreen rutin, bahan pencerah lembut, dan konsistensi skincare; hasilnya tidak instan.',
-      );
+        'Acne scars typically respond best to regular sunscreen, gentle brightening ingredients, and consistent skincare; results take time.',
+      ));
       if (scarType == 'Bopeng dangkal' || scarType == 'Campuran') {
-        recommendations.add(
+        recommendations.add(trPair(
           'Jika bekas jerawat tampak cekung atau teksturnya menetap, pertimbangkan konsultasi dokter kulit karena perawatan klinis biasanya lebih efektif.',
-        );
+          'If acne scars appear indented or textured persistently, consider consulting a dermatologist as clinical treatments are usually more effective.',
+        ));
       }
     }
 
     if (hydration < 55) {
-      recommendations.add(
+      recommendations.add(trPair(
         'Barrier kulit tampak perlu dukungan hidrasi; gunakan pelembap yang menenangkan dan cukupkan cairan harian, terutama bila sedang puasa.',
-      );
+        'Your skin barrier appears to need hydration support; use a soothing moisturizer and drink enough fluids daily, especially while fasting.',
+      ));
     }
 
     if (fatigue >= 55 || isFastingNow) {
-      recommendations.add(
+      recommendations.add(trPair(
         'Usahakan tidur cukup dan kurangi begadang karena wajah yang lelah sering membuat kemerahan, kulit kusam, dan tekstur tampak lebih jelas.',
-      );
+        'Aim for adequate sleep and reduce late nights, as a tired face often makes redness, dullness, and texture more noticeable.',
+      ));
     }
 
     if (smokingStatus == ActivityProvider.smokingStatusActive) {
-      recommendations.add(
+      recommendations.add(trPair(
         'Bila Anda merokok, usahakan menguranginya karena paparan rokok dapat memperlambat pemulihan kulit, memperkuat inflamasi, dan membuat bekas jerawat lebih lama memudar.',
-      );
+        'If you smoke, try reducing it because smoke exposure can slow skin recovery, increase inflammation, and delay acne scar fading.',
+      ));
     } else if (smokingStatus == ActivityProvider.smokingStatusPassive) {
-      recommendations.add(
+      recommendations.add(trPair(
         'Bila Anda sering terpapar asap rokok dari lingkungan, usahakan mengurangi paparannya karena kulit sensitif dan bekas jerawat dapat lebih mudah terlihat kusam atau iritatif.',
-      );
+        'If you are frequently exposed to secondhand smoke, try limiting exposure as sensitive skin and acne scars can easily look dull or irritated.',
+      ));
     }
 
     final unique = <String>[];
@@ -386,34 +460,106 @@ class _BeautyScanScreenState extends State<BeautyScanScreen>
         _readStringList(data['visibleFindings']).take(4).toList();
     if (visibleFindings.isEmpty) {
       if (_severityWeight(activeAcneLevel) >= 1) {
-        visibleFindings.add(
-            'Tampak jerawat aktif tingkat $activeAcneLevel pada area wajah tertentu.');
+        final sevText = switch (activeAcneLevel) {
+          'Ringan' => trPair('ringan', 'mild'),
+          'Sedang' => trPair('sedang', 'moderate'),
+          'Berat' => trPair('berat', 'severe'),
+          _ => activeAcneLevel.toLowerCase(),
+        };
+        visibleFindings.add(trPair(
+          'Tampak jerawat aktif tingkat $sevText pada area wajah tertentu.',
+          'Visible $sevText active acne on specific facial areas.',
+        ));
       }
       if (_severityWeight(acneScarLevel) >= 1) {
-        visibleFindings.add(
-            'Terlihat bekas jerawat tingkat $acneScarLevel dengan pola $scarType.');
+        final scarSevText = switch (acneScarLevel) {
+          'Ringan' => trPair('ringan', 'mild'),
+          'Sedang' => trPair('sedang', 'moderate'),
+          'Berat' => trPair('berat', 'severe'),
+          _ => acneScarLevel.toLowerCase(),
+        };
+        final scarTypeText = switch (scarType) {
+          'Noda kemerahan' => trPair('noda kemerahan', 'red marks'),
+          'Noda kehitaman' => trPair('noda kehitaman', 'dark spots'),
+          'Bopeng dangkal' => trPair('bopeng dangkal', 'shallow pitted scars'),
+          'Campuran' => trPair('campuran', 'mixed scars'),
+          _ => scarType.toLowerCase(),
+        };
+        visibleFindings.add(trPair(
+          'Terlihat bekas jerawat tingkat $scarSevText dengan pola $scarTypeText.',
+          'Visible $scarSevText acne scars with $scarTypeText pattern.',
+        ));
       }
       if (hydration < 45) {
-        visibleFindings.add('Kulit terlihat agak kering/dehidrasi.');
+        visibleFindings.add(trPair(
+          'Kulit terlihat agak kering/dehidrasi.',
+          'Skin appears slightly dry or dehydrated.',
+        ));
       }
-      if (fatigue > 55) visibleFindings.add('Area bawah mata tampak lelah.');
+      if (fatigue > 55) {
+        visibleFindings.add(trPair(
+          'Area bawah mata tampak lelah.',
+          'Under-eye area looks fatigued.',
+        ));
+      }
       if (redness > 55) {
-        visibleFindings.add('Terdapat kemerahan ringan pada wajah.');
+        visibleFindings.add(trPair(
+          'Terdapat kemerahan ringan pada wajah.',
+          'Mild facial redness is visible.',
+        ));
       }
       if (oiliness > 60) {
-        visibleFindings.add('Produksi minyak terlihat cukup tinggi.');
+        visibleFindings.add(trPair(
+          'Produksi minyak terlihat cukup tinggi.',
+          'Oil production appears relatively high.',
+        ));
       }
       if (texture > 55) {
-        visibleFindings.add('Tekstur kulit tampak kurang rata.');
+        visibleFindings.add(trPair(
+          'Tekstur kulit tampak kurang rata.',
+          'Skin texture appears slightly uneven.',
+        ));
       }
     }
 
+    final hydDesc = hydration >= 70
+        ? trPair('baik', 'good')
+        : hydration >= 50
+            ? trPair('cukup', 'moderate')
+            : trPair('rendah', 'low');
+    final fatDesc = fatigue >= 60
+        ? trPair('cukup tinggi', 'fairly high')
+        : fatigue >= 35
+            ? trPair('ringan', 'mild')
+            : trPair('rendah', 'low');
+    final activeText = switch (activeAcneLevel) {
+      'Tidak Tampak' => trPair('Tidak Tampak', 'None Visible'),
+      'Ringan' => trPair('Ringan', 'Mild'),
+      'Sedang' => trPair('Sedang', 'Moderate'),
+      'Berat' => trPair('Berat', 'Severe'),
+      _ => activeAcneLevel,
+    };
+    final scarText = switch (acneScarLevel) {
+      'Tidak Tampak' => trPair('Tidak Tampak', 'None Visible'),
+      'Ringan' => trPair('Ringan', 'Mild'),
+      'Sedang' => trPair('Sedang', 'Moderate'),
+      'Berat' => trPair('Berat', 'Severe'),
+      _ => acneScarLevel,
+    };
+    final riskText = switch (acneRisk) {
+      'Sangat Rendah' => trPair('Sangat Rendah', 'Very Low'),
+      'Rendah' => trPair('Rendah', 'Low'),
+      'Sedang' => trPair('Sedang', 'Moderate'),
+      'Tinggi' => trPair('Tinggi', 'High'),
+      _ => acneRisk,
+    };
+
     final summary = _readText(
       data['summary'],
-      fallback:
-          'Hidrasi ${hydration >= 70 ? 'baik' : hydration >= 50 ? 'cukup' : 'rendah'}, '
-          'kelelahan ${fatigue >= 60 ? 'cukup tinggi' : fatigue >= 35 ? 'ringan' : 'rendah'}, '
-          'jerawat aktif $activeAcneLevel, bekas jerawat $acneScarLevel, dan risiko jerawat $acneRisk.',
+      fallback: trPair(
+        'Hidrasi $hydDesc, kelelahan $fatDesc, jerawat aktif $activeText, bekas jerawat $scarText, dan risiko jerawat $riskText.',
+        'Hydration is $hydDesc, fatigue is $fatDesc, active acne is $activeText, acne scars are $scarText, and acne risk is $riskText.',
+      ),
     );
 
     final recommendations = _buildBeautyRecommendations(
@@ -426,24 +572,60 @@ class _BeautyScanScreenState extends State<BeautyScanScreen>
       isFastingNow: isFastingNow,
       smokingStatus: smokingStatus,
     );
-    const formula =
-        'Aging Score = 100 - penalti hidrasi - penalti kelelahan - penalti jerawat '
-        '- penalti tekstur - penalti kemerahan - penalti selisih usia - penalti paparan rokok + bonus pemulihan';
+    final formula = trPair(
+      'Aging Score = 100 - penalti hidrasi - penalti kelelahan - penalti jerawat '
+          '- penalti tekstur - penalti kemerahan - penalti selisih usia - penalti paparan rokok + bonus pemulihan',
+      'Aging Score = 100 - hydration penalty - fatigue penalty - acne penalty '
+          '- texture penalty - redness penalty - age gap penalty - smoking exposure penalty + recovery bonus',
+    );
+    final smokingLabel = switch (smokingStatus) {
+      ActivityProvider.smokingStatusActive => trPair('perokok aktif', 'active smoker'),
+      ActivityProvider.smokingStatusPassive => trPair('perokok pasif', 'secondhand smoke exposure'),
+      _ => trPair('tidak merokok', 'non-smoker'),
+    };
     final breakdown = <String>[
-      'Penalti hidrasi: $hydrationPenalty poin dari skor hidrasi $hydration/100.',
-      'Penalti kelelahan: $fatiguePenalty poin dari fatigue $fatigue/100.',
-      'Penalti jerawat: $acnePenalty poin dari risiko jerawat $acneRisk.',
-      'Penalti tekstur: $texturePenalty poin dari tekstur $texture/100.',
-      'Penalti kemerahan: $rednessPenalty poin dari redness $redness/100.',
+      trPair(
+        'Penalti hidrasi: $hydrationPenalty poin dari skor hidrasi $hydration/100.',
+        'Hydration penalty: $hydrationPenalty pts from hydration score $hydration/100.',
+      ),
+      trPair(
+        'Penalti kelelahan: $fatiguePenalty poin dari fatigue $fatigue/100.',
+        'Fatigue penalty: $fatiguePenalty pts from fatigue score $fatigue/100.',
+      ),
+      trPair(
+        'Penalti jerawat: $acnePenalty poin dari risiko jerawat $riskText.',
+        'Acne penalty: $acnePenalty pts from $riskText acne risk.',
+      ),
+      trPair(
+        'Penalti tekstur: $texturePenalty poin dari tekstur $texture/100.',
+        'Texture penalty: $texturePenalty pts from texture score $texture/100.',
+      ),
+      trPair(
+        'Penalti kemerahan: $rednessPenalty poin dari redness $redness/100.',
+        'Redness penalty: $rednessPenalty pts from redness score $redness/100.',
+      ),
       if (userAge > 0)
-        'Selisih usia wajah: ${ageGap >= 0 ? '+' : ''}$ageGap tahun '
-            '(${ageGapPenalty > 0 ? '-$ageGapPenalty poin' : '+$recoveryBonus poin bonus'}).',
+        trPair(
+          'Selisih usia wajah: ${ageGap >= 0 ? '+' : ''}$ageGap tahun '
+              '(${ageGapPenalty > 0 ? '-$ageGapPenalty poin' : '+$recoveryBonus poin bonus'}).',
+          'Facial age gap: ${ageGap >= 0 ? '+' : ''}$ageGap years '
+              '(${ageGapPenalty > 0 ? '-$ageGapPenalty pts' : '+$recoveryBonus bonus pts'}).',
+        ),
       if (fastingPenalty > 0)
-        'Penalti puasa aktif: -$fastingPenalty poin karena hidrasi rendah dan fatigue tinggi.',
+        trPair(
+          'Penalti puasa aktif: -$fastingPenalty poin karena hidrasi rendah dan fatigue tinggi.',
+          'Active fasting penalty: -$fastingPenalty pts due to low hydration and high fatigue.',
+        ),
       if (smokingPenalty > 0)
-        'Penalti paparan rokok: -$smokingPenalty poin dari status ${ActivityProvider.smokingStatusLabelOf(smokingStatus).toLowerCase()}.',
+        trPair(
+          'Penalti paparan rokok: -$smokingPenalty poin dari status $smokingLabel.',
+          'Smoking exposure penalty: -$smokingPenalty pts from $smokingLabel status.',
+        ),
       if (confidence < 45)
-        'Confidence rendah ($confidence/100), skor dibuat lebih konservatif.',
+        trPair(
+          'Confidence rendah ($confidence/100), skor dibuat lebih konservatif.',
+          'Low confidence ($confidence/100), score adjusted conservatively.',
+        ),
     ];
 
     return BeautyResult(
@@ -490,7 +672,9 @@ class _BeautyScanScreenState extends State<BeautyScanScreen>
 
     final activityProvider = context.read<ActivityProvider>();
     final userAge = activityProvider.age;
-    final fastingMode = activityProvider.fastingMode;
+    final fastingMode = activityProvider.fastingInfo.isNone
+        ? 'none'
+        : '${activityProvider.fastingInfo.name} (${activityProvider.fastingInfo.categoryLabel})';
     final fastingPhase = activityProvider.fastingPhaseLabel;
     final isFastingNow = activityProvider.isFastingNow;
     final smokingStatus = activityProvider.smokingStatus;
@@ -516,16 +700,94 @@ class _BeautyScanScreenState extends State<BeautyScanScreen>
         if (v == null || v.trim().isEmpty) return null;
         final dt = DateTime.tryParse(v.trim());
         if (dt != null) return dt.year.toString();
-        final m = RegExp(r'\\b(19\\d{2}|20\\d{2})\\b').firstMatch(v);
+        final m = RegExp(r'\b(19\d{2}|20\d{2})\b').firstMatch(v);
         return m?.group(0);
       }
 
       final allowedSources = refItems
           .map((it) =>
               '- ${it.code}: ${citeName(it)} (${citeYear(it) ?? 'n/a'})')
-          .join('\\n');
+          .join('\n');
 
-      final prompt = '''
+      final isEn = AppL10n.isEnglish;
+      final prompt = isEn
+          ? '''
+You are a non-diagnostic skin analyst for SEHATI-AI Beauty. Your primary focus is detecting visual signs of active acne and acne scars from facial photos, then giving sensible, safe advice. Do not diagnose diseases.
+
+${datasetInsight.promptContext}
+
+Return valid JSON with this exact structure:
+{
+  "hydration": 80,
+  "fatigue": 20,
+  "skinTone": "Choose only one: Cerah / Kuning Langsat / Sawo Matang / Gelap",
+  "activeAcneLevel": "Tidak Tampak / Ringan / Sedang / Berat",
+  "acneScarLevel": "Tidak Tampak / Ringan / Sedang / Berat",
+  "acneRisk": "Sangat Rendah / Rendah / Sedang / Tinggi",
+  "lesionEstimate": "0 / 1-5 / 6-15 / >15",
+  "scarType": "Tidak tampak / Noda kemerahan / Noda kehitaman / Bopeng dangkal / Campuran",
+  "detectedZones": ["forehead", "right cheek"],
+  "estimatedAge": 25,
+  "confidence": 82,
+  "summary": "Brief 1-sentence summary in English",
+  "visibleFindings": [
+    "visual finding 1 in English",
+    "visual finding 2 in English"
+  ],
+  "skinSignals": {
+    "dryness": 20,
+    "oiliness": 35,
+    "redness": 15,
+    "texture": 25,
+    "eyeBags": 30
+  },
+  "acneDetails": {
+    "activeAcneLevel": "Sedang",
+    "acneScarLevel": "Ringan",
+    "lesionEstimate": "6-15",
+    "scarType": "Noda kemerahan",
+    "zones": ["right cheek", "forehead"]
+  },
+  "recommendations": [
+    "Skincare advice 1 in English (Source, Year)",
+    "Rest/hydration advice 2 in English (Source, Year)"
+  ],
+  "citations": ["WHO-UV-INTERSUN-2022"]
+}
+
+Scoring definitions:
+- hydration 0-100: higher = skin appears more hydrated.
+- fatigue 0-100: higher = face appears more fatigued.
+- confidence 0-100: visual analysis confidence. Lower it if lighting is dark, blurry, face is covered, or angle is poor.
+- skinSignals rated 0-100 based on visual signs.
+- activeAcneLevel assesses current active/inflamed acne.
+- acneScarLevel assesses persistent acne scars such as dark/red marks or indented texture.
+
+Important rules:
+- Use conservative scoring. If visual evidence is weak, pick mid-range values and lower confidence.
+- Do not invent complaints that are not visible.
+- "estimatedAge" is visual facial age estimate, not biological age.
+- visibleFindings must be brief visual observations in English, not diagnoses.
+- Keep the exact Indonesian enum values for skinTone, activeAcneLevel, acneScarLevel, acneRisk, and scarType as shown in the schema so the app parser matches them accurately, while writing detectedZones, summary, visibleFindings, and recommendations in English.
+- Clearly distinguish between active acne and acne scars.
+- detectedZones should only include relevant visible areas, e.g. forehead, right cheek, left cheek, chin, jawline, nose.
+
+Context: User is actually $userAge years old. Compare facial condition with actual age for "estimatedAge".
+Additional context:
+- Fasting mode: $fastingMode
+- Current status: ${isFastingNow ? 'currently fasting' : 'eating window'}
+- Phase: $fastingPhase
+- Smoking status: $smokingStatus
+
+MANDATORY CITATION RULES:
+- Every recommendation MUST include a citation formatted as (Source, Year), e.g., (WHO, 2022).
+- You may ONLY use sources from this list:
+$allowedSources
+- Do not invent new sources.
+${AppL10n.aiLanguageDirective()}
+
+Return ONLY valid JSON without markdown blocks (do not use ```json) and without extra text.'''
+          : '''
 Anda adalah analis kulit non-diagnostik untuk SEHATI-AI Beauty. Fokus utama Anda adalah mendeteksi tanda visual jerawat aktif dan bekas jerawat dari foto wajah, lalu memberi saran yang masuk akal dan aman. Jangan menebak penyakit.
 
 ${datasetInsight.promptContext}
@@ -601,6 +863,7 @@ ATURAN KUTIPAN WAJIB:
 - Anda hanya boleh menggunakan sumber dari daftar ini (gunakan nama & tahun yang sesuai):
 $allowedSources
 - Jangan membuat sumber baru.
+${AppL10n.aiLanguageDirective()}
 
 Hanya kembalikan string JSON yang valid tanpa markdown block (jangan gunakan ```json) dan tanpa teks tambahan.''';
 
@@ -612,32 +875,13 @@ Hanya kembalikan string JSON yang valid tanpa markdown block (jangan gunakan ```
         final textJson = (match?.group(0) ?? responseText)
             .replaceAll('```json', '')
             .replaceAll('```', '')
-            .replaceAll(RegExp(r',(\s*[}\]])'), r'$1')
+            .replaceAllMapped(RegExp(r',(\s*[}\]])'), (m) => m.group(1) ?? '')
             .trim();
-        Map<String, dynamic> data;
-        try {
-          data = jsonDecode(textJson);
-        } catch (_) {
-          data = {
-            'hydration': 75,
-            'fatigue': 25,
-            'skinTone': 'Kuning Langsat',
-            'activeAcneLevel': 'Ringan',
-            'acneScarLevel': 'Tidak Tampak',
-            'acneRisk': 'Rendah',
-            'estimatedAge': userAge > 0 ? userAge : 25,
-            'confidence': 80,
-            'summary': 'Kondisi kulit wajah tampak bersih dan terhidrasi dengan baik.',
-            'visibleFindings': ['Tekstur kulit halus', 'Hidrasi tampak cukup'],
-            'skinSignals': {'dryness': 20, 'oiliness': 30, 'redness': 15, 'texture': 20, 'eyeBags': 25},
-            'acneDetails': {'activeAcneLevel': 'Ringan', 'acneScarLevel': 'Tidak Tampak'},
-            'recommendations': [
-              'Jaga kebersihan wajah dan gunakan pelembap secara teratur.',
-              'Gunakan tabir surya (sunscreen) saat beraktivitas di luar ruangan.'
-            ],
-            'citations': ['WHO-UV-INTERSUN-2022'],
-          };
+        final dynamic decoded = jsonDecode(textJson);
+        if (decoded is! Map) {
+          throw const FormatException('Invalid beauty AI JSON object');
         }
+        final data = Map<String, dynamic>.from(decoded);
 
         if (mounted) {
           setState(() {
@@ -651,18 +895,34 @@ Hanya kembalikan string JSON yang valid tanpa markdown block (jangan gunakan ```
             );
           });
         }
+      } else {
+        throw Exception('Empty beauty AI response');
       }
     } catch (e) {
+      debugPrint('[BeautyScan] Analysis error: $e');
       if (mounted) {
-        final bool isQuota = e.toString().toLowerCase().contains('quota') ||
-            e.toString().contains('429');
+        setState(() {
+          _hasResult = false;
+          _result = null;
+        });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(isQuota
-                ? '⚠️ Kuota cloud penuh. Aktifkan MiniCPM-V On-Device untuk penggunaan tanpa batas.'
-                : '❌ Gagal menganalisis gambar. Coba lagi.'),
-            backgroundColor: isQuota ? Colors.orange : Colors.red,
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: AppColors.error,
             duration: const Duration(seconds: 5),
+            content: Text(trPair(
+              'Analisis wajah gagal terhubung ke AI. Periksa koneksi internet lalu coba analisis ulang.',
+              'Face analysis could not reach AI. Please check your internet connection and retry.',
+            )),
+            action: SnackBarAction(
+              label: trPair('Coba Lagi', 'Retry'),
+              textColor: Colors.white,
+              onPressed: () {
+                if (_imageFile != null) {
+                  _analyzeImage();
+                }
+              },
+            ),
           ),
         );
       }
@@ -702,7 +962,7 @@ Hanya kembalikan string JSON yang valid tanpa markdown block (jangan gunakan ```
                 color: theme.colorScheme.onSurface)),
         actions: [
           IconButton(
-            tooltip: 'Rumus Aging Score',
+            tooltip: context.trPair('Rumus Aging Score', 'Aging Score Formula'),
             onPressed: () => Navigator.pushNamed(context, '/aging-score'),
             icon: const Icon(Icons.functions_rounded),
           ),
@@ -865,37 +1125,48 @@ Hanya kembalikan string JSON yang valid tanpa markdown block (jangan gunakan ```
                                   ),
                                 ),
                                 const SizedBox(width: 10),
-                                const Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(Icons.circle,
-                                            size: 6, color: AppColors.accent),
-                                        SizedBox(width: 6),
-                                        Text(
-                                          'BEAUTY & SKIN AI',
-                                          style: TextStyle(
-                                              color: AppColors.accent,
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.w800,
-                                              letterSpacing: 0.8,
-                                              fontFamily: 'Poppins'),
+                                Flexible(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(Icons.circle,
+                                              size: 6, color: AppColors.accent),
+                                          SizedBox(width: 6),
+                                          Flexible(
+                                            child: Text(
+                                              'BEAUTY & SKIN AI',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                  color: AppColors.accent,
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.w800,
+                                                  letterSpacing: 0.8,
+                                                  fontFamily: 'Poppins'),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        context.trPair(
+                                          'Memindai kondisi kulit wajah...',
+                                          'Scanning facial skin condition...',
                                         ),
-                                      ],
-                                    ),
-                                    SizedBox(height: 2),
-                                    Text(
-                                      'Memindai kondisi kulit wajah...',
-                                      style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w600,
-                                          fontFamily: 'Poppins'),
-                                    ),
-                                  ],
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600,
+                                            fontFamily: 'Poppins'),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ],
                             ),
@@ -905,11 +1176,15 @@ Hanya kembalikan string JSON yang valid tanpa markdown block (jangan gunakan ```
                     if (!_scanning && _imageFile == null)
                       Positioned(
                         bottom: 12,
-                        left: 0,
-                        right: 0,
+                        left: 16,
+                        right: 16,
                         child: Center(
                           child: Text(
-                            'Posisikan wajah Anda dalam lingkaran',
+                            context.trPair(
+                              'Posisikan wajah Anda dalam lingkaran',
+                              'Position your face inside the circle',
+                            ),
+                            textAlign: TextAlign.center,
                             style: TextStyle(fontSize: 14, color: theme.hintColor),
                           ),
                         ),
@@ -960,12 +1235,15 @@ Hanya kembalikan string JSON yang valid tanpa markdown block (jangan gunakan ```
                               ),
                             ),
                             const SizedBox(width: 10),
-                            const Flexible(
+                            Flexible(
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: Text(
-                                  'Menganalisis Kesehatan Kulit...',
-                                  style: TextStyle(
+                                  context.trPair(
+                                    'Menganalisis Kesehatan Kulit...',
+                                    'Analyzing Skin Health...',
+                                  ),
+                                  style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 14,
                                     fontWeight: FontWeight.w700,
@@ -998,14 +1276,14 @@ Hanya kembalikan string JSON yang valid tanpa markdown block (jangan gunakan ```
                                     )
                                   ],
                                 ),
-                                child: const Center(
+                                child: Center(
                                   child: FittedBox(
                                     fit: BoxFit.scaleDown,
                                     child: Padding(
-                                      padding: EdgeInsets.symmetric(horizontal: 8),
+                                      padding: const EdgeInsets.symmetric(horizontal: 8),
                                       child: Text(
-                                        '📷  Kamera',
-                                        style: TextStyle(
+                                        context.trPair('📷  Kamera', '📷  Camera'),
+                                        style: const TextStyle(
                                           fontSize: 17,
                                           fontWeight: FontWeight.w700,
                                           color: Colors.white,
@@ -1029,14 +1307,14 @@ Hanya kembalikan string JSON yang valid tanpa markdown block (jangan gunakan ```
                                   border: Border.all(color: AppColors.accent, width: 1.5),
                                   borderRadius: BorderRadius.circular(12),
                                 ),
-                                child: const Center(
+                                child: Center(
                                   child: FittedBox(
                                     fit: BoxFit.scaleDown,
                                     child: Padding(
-                                      padding: EdgeInsets.symmetric(horizontal: 8),
+                                      padding: const EdgeInsets.symmetric(horizontal: 8),
                                       child: Text(
-                                        '🖼️  Galeri',
-                                        style: TextStyle(
+                                        context.trPair('🖼️  Galeri', '🖼️  Gallery'),
+                                        style: const TextStyle(
                                           fontSize: 17,
                                           fontWeight: FontWeight.w700,
                                           color: AppColors.accent,
@@ -1068,7 +1346,11 @@ Hanya kembalikan string JSON yang valid tanpa markdown block (jangan gunakan ```
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Hasil Analisis Kulit 🌟',
+                      Text(
+                          context.trPair(
+                            'Hasil Analisis Kulit 🌟',
+                            'Skin Analysis Results 🌟',
+                          ),
                           style: TextStyle(
                               fontSize: 20,
                               fontWeight: FontWeight.w700,
@@ -1101,12 +1383,12 @@ Hanya kembalikan string JSON yang valid tanpa markdown block (jangan gunakan ```
                       Row(
                         children: [
                           _BeautyMetric(
-                              label: 'Hidrasi',
+                              label: context.trPair('Hidrasi', 'Hydration'),
                               value: '${_result!.hydration}%',
                               color: _hydrationColor(_result!.hydration),
                               icon: '💧'),
                           _BeautyMetric(
-                              label: 'Kelelahan',
+                              label: context.trPair('Kelelahan', 'Fatigue'),
                               value: '${_result!.fatigue}%',
                               color: _result!.fatigue > 50
                                   ? AppColors.accent
@@ -1121,40 +1403,44 @@ Hanya kembalikan string JSON yang valid tanpa markdown block (jangan gunakan ```
                       ),
                       const SizedBox(height: 14),
                       _InfoRow(
-                          icon: 'ðŸŽ¯',
-                          label: 'Confidence',
+                          icon: '🎯',
+                          label: context.trPair('Tingkat Keyakinan', 'Confidence'),
                           value: '${_result!.confidence}/100'),
                       _InfoRow(
                           icon: '🎨',
-                          label: 'Warna Kulit',
-                          value: _result!.skinTone),
+                          label: context.trPair('Warna Kulit', 'Skin Tone'),
+                          value: _displaySkinTone(context, _result!.skinTone)),
                       _InfoRow(
                           icon: '🔍',
-                          label: 'Risiko Jerawat',
-                          value: _result!.acneRisk),
+                          label: context.trPair('Risiko Jerawat', 'Acne Risk'),
+                          value: _displayAcneRisk(context, _result!.acneRisk)),
                       _InfoRow(
                           icon: '🎂',
-                          label: 'Estimasi Usia',
-                          value: '${_result!.estimatedAge} tahun'),
+                          label: context.trPair('Estimasi Usia', 'Estimated Age'),
+                          value: context.trPair(
+                            '${_result!.estimatedAge} tahun',
+                            '${_result!.estimatedAge} years',
+                          )),
                       _InfoRow(
-                          icon: 'ðŸ”¥',
-                          label: 'Jerawat Aktif',
-                          value: _result!.activeAcneLevel),
+                          icon: '🔥',
+                          label: context.trPair('Jerawat Aktif', 'Active Acne'),
+                          value: _displaySeverity(context, _result!.activeAcneLevel)),
                       _InfoRow(
-                          icon: 'ðŸ©¹',
-                          label: 'Bekas Jerawat',
-                          value: _result!.acneScarLevel),
+                          icon: '🩹',
+                          label: context.trPair('Bekas Jerawat', 'Acne Scars'),
+                          value: _displaySeverity(context, _result!.acneScarLevel)),
                       _InfoRow(
                           icon: '#',
-                          label: 'Estimasi Lesi',
+                          label: context.trPair('Estimasi Lesi', 'Lesion Estimate'),
                           value: _result!.lesionEstimate),
                       _InfoRow(
-                          icon: 'â—Œ',
-                          label: 'Tipe Bekas',
-                          value: _result!.scarType),
+                          icon: '◈',
+                          label: context.trPair('Tipe Bekas', 'Scar Type'),
+                          value: _displayScarType(context, _result!.scarType)),
                       if (_result!.detectedZones.isNotEmpty) ...[
                         const SizedBox(height: 14),
-                        Text('Area Dominan',
+                        Text(
+                            context.trPair('Area Dominan', 'Dominant Zones'),
                             style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
@@ -1190,7 +1476,8 @@ Hanya kembalikan string JSON yang valid tanpa markdown block (jangan gunakan ```
                       ],
                       if (_result!.visibleFindings.isNotEmpty) ...[
                         const SizedBox(height: 14),
-                        Text('Temuan Visual',
+                        Text(
+                            context.trPair('Temuan Visual', 'Visual Findings'),
                             style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
@@ -1224,7 +1511,8 @@ Hanya kembalikan string JSON yang valid tanpa markdown block (jangan gunakan ```
                       ],
                       if (_result!.agingFormula.isNotEmpty) ...[
                         const SizedBox(height: 14),
-                        Text('Rumus Aging Score',
+                        Text(
+                            context.trPair('Rumus Aging Score', 'Aging Score Formula'),
                             style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
@@ -1285,7 +1573,8 @@ Hanya kembalikan string JSON yang valid tanpa markdown block (jangan gunakan ```
                         children: [
                           const Icon(Icons.auto_awesome_rounded, size: 18, color: AppColors.primary),
                           const SizedBox(width: 8),
-                          Text('Rekomendasi AI',
+                          Text(
+                              context.trPair('Rekomendasi AI', 'AI Recommendations'),
                               style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w700,
@@ -1320,12 +1609,12 @@ Hanya kembalikan string JSON yang valid tanpa markdown block (jangan gunakan ```
                               MaterialPageRoute(
                                 builder: (_) => ReferencesScreen(
                                   codes: _result!.citationCodes,
-                                  title: 'Sumber Saran AI',
+                                  title: trPair('Sumber Saran AI', 'AI Advice Sources'),
                                 ),
                               ),
                             ),
                             icon: const Icon(Icons.menu_book_rounded, size: 18),
-                            label: const Text('Lihat sumber'),
+                            label: Text(context.trPair('Lihat sumber', 'View sources')),
                           ),
                         ),
                       ],
@@ -1342,14 +1631,14 @@ Hanya kembalikan string JSON yang valid tanpa markdown block (jangan gunakan ```
                                 colors: AppColors.gradientAccent),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Center(
+                          child: Center(
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Icon(Icons.refresh_rounded, color: Colors.white, size: 20),
-                                  SizedBox(width: 8),
-                                  Text('Scan Ulang',
-                                      style: TextStyle(
+                                  const Icon(Icons.refresh_rounded, color: Colors.white, size: 20),
+                                  const SizedBox(width: 8),
+                                  Text(context.trPair('Scan Ulang', 'Rescan'),
+                                      style: const TextStyle(
                                           fontSize: 16,
                                           fontWeight: FontWeight.w700,
                                           color: Colors.white)),
@@ -1428,16 +1717,25 @@ class _InfoRow extends StatelessWidget {
       child: Row(
         children: [
           SizedBox(width: displayIcon.isEmpty ? 0 : 0),
-          Text(label,
-              style: TextStyle(
-                  fontSize: 14,
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.7))),
-          const Spacer(),
-          Text(value,
-              style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: theme.colorScheme.onSurface)),
+          Expanded(
+            child: Text(label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 14,
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.7))),
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.end,
+                style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: theme.colorScheme.onSurface)),
+          ),
         ],
       ),
     );

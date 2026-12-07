@@ -7,6 +7,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:sehati_ai/inti/l10n/app_l10n.dart';
 import '../../inti/tema/design_tokens.dart';
 import '../../inti/layanan/layanan_food_log.dart';
 import '../../inti/model/model.dart';
@@ -22,7 +23,9 @@ class FoodHistoryScreen extends StatefulWidget {
 class _FoodHistoryScreenState extends State<FoodHistoryScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  DateTime _selectedDate = DateTime.now();
+  late DateTime _selectedDate = _dayStart(DateTime.now());
+
+  DateTime _dayStart(DateTime dt) => DateTime(dt.year, dt.month, dt.day);
   String? _selectedMealFilter;
   bool _isLoading = true;
   List<FoodLogEntry> _foodLogs = [];
@@ -34,6 +37,14 @@ class _FoodHistoryScreenState extends State<FoodHistoryScreen>
     'makan_siang': '🍗 Makan Siang',
     'makan_malam': '🌙 Makan Malam',
     'camilan': '🍪 Camilan',
+  };
+
+  static const Map<String, String> _mealLabelsEn = {
+    'semua': 'All',
+    'sarapan': '🍳 Breakfast',
+    'makan_siang': '🍗 Lunch',
+    'makan_malam': '🌙 Dinner',
+    'camilan': '🍪 Snack',
   };
 
   @override
@@ -52,9 +63,11 @@ class _FoodHistoryScreenState extends State<FoodHistoryScreen>
   Future<void> _loadLogs() async {
     setState(() => _isLoading = true);
     try {
+      final startOfDay = _dayStart(_selectedDate);
+      final endOfDay = startOfDay.add(const Duration(days: 1)).subtract(const Duration(milliseconds: 1));
       final logs = await FoodLogService.instance.getFoodLogs(
-        startDate: _selectedDate,
-        endDate: _selectedDate.add(const Duration(days: 1)),
+        startDate: startOfDay,
+        endDate: endOfDay,
         mealType: _selectedMealFilter == 'semua' ? null : _selectedMealFilter,
         limit: 100,
       );
@@ -122,8 +135,9 @@ class _FoodHistoryScreenState extends State<FoodHistoryScreen>
                   ),
                 ),
                 const SizedBox(height: 20),
-                const Text(
+                const TrText(
                   'Filter Makanan',
+                  enText: 'Filter Food',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
@@ -136,7 +150,10 @@ class _FoodHistoryScreenState extends State<FoodHistoryScreen>
                   children: _mealLabels.entries.map((entry) {
                     final isSelected = _selectedMealFilter == entry.key;
                     return ChoiceChip(
-                      label: Text(entry.value),
+                      label: Text(ctx.trPair(
+                        entry.value,
+                        _mealLabelsEn[entry.key] ?? entry.value,
+                      )),
                       selected: isSelected,
                       onSelected: (selected) {
                         setState(() {
@@ -158,23 +175,28 @@ class _FoodHistoryScreenState extends State<FoodHistoryScreen>
     );
   }
 
-  String _formatDate(DateTime date) {
+  String _formatDate(BuildContext context, DateTime date) {
     final now = DateTime.now();
     if (date.year == now.year &&
         date.month == now.month &&
         date.day == now.day) {
-      return 'Hari Ini';
+      return context.trPair('Hari Ini', 'Today');
     }
     final yesterday = now.subtract(const Duration(days: 1));
     if (date.year == yesterday.year &&
         date.month == yesterday.month &&
         date.day == yesterday.day) {
-      return 'Kemarin';
+      return context.trPair('Kemarin', 'Yesterday');
     }
-    const months = [
+    const monthsId = [
       'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
       'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
     ];
+    const monthsEn = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    ];
+    final months = context.isEn ? monthsEn : monthsId;
     return '${date.day} ${months[date.month - 1]} ${date.year}';
   }
 
@@ -201,8 +223,9 @@ class _FoodHistoryScreenState extends State<FoodHistoryScreen>
           icon: const Icon(Icons.arrow_back_ios_rounded),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: const TrText(
           'Riwayat Makanan',
+          enText: 'Food History',
           style: TextStyle(
             fontWeight: FontWeight.w800,
             fontFamily: 'Poppins',
@@ -215,7 +238,7 @@ class _FoodHistoryScreenState extends State<FoodHistoryScreen>
           ),
           IconButton(
             icon: const Icon(Icons.photo_library_outlined),
-            tooltip: 'Dataset Foto',
+            tooltip: context.trPair('Dataset Foto', 'Photo Dataset'),
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(
@@ -245,9 +268,9 @@ class _FoodHistoryScreenState extends State<FoodHistoryScreen>
                 dividerHeight: 0,
                 labelColor: Colors.white,
                 unselectedLabelColor: isDark ? Colors.white60 : const Color(0xFF64748B),
-                tabs: const [
-                  Tab(text: '📅 Harian'),
-                  Tab(text: '📊 Ringkasan'),
+                tabs: [
+                  Tab(text: context.trPair('📅 Harian', '📅 Daily')),
+                  Tab(text: context.trPair('📊 Ringkasan', '📊 Summary')),
                 ],
               ),
             ),
@@ -298,7 +321,7 @@ class _FoodHistoryScreenState extends State<FoodHistoryScreen>
                             const Icon(Icons.calendar_today, size: 16),
                             const SizedBox(width: 8),
                             Text(
-                              _formatDate(_selectedDate),
+                              _formatDate(context, _selectedDate),
                               style: const TextStyle(
                                 fontWeight: FontWeight.w600,
                               ),
@@ -333,15 +356,16 @@ class _FoodHistoryScreenState extends State<FoodHistoryScreen>
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              const TrText(
                                 'Total Kalori',
+                                enText: 'Total Calories',
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: Color(0xFF64748B),
                                 ),
                               ),
                               Text(
-                                '$totalCal kkal',
+                                '$totalCal ${context.trPair('kkal', 'kcal')}',
                                 style: const TextStyle(
                                   fontSize: 28,
                                   fontWeight: FontWeight.w900,
@@ -353,15 +377,16 @@ class _FoodHistoryScreenState extends State<FoodHistoryScreen>
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              const Text(
+                              const TrText(
                                 'Sisa',
+                                enText: 'Remaining',
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: Color(0xFF64748B),
                                 ),
                               ),
                               Text(
-                                '$remaining kkal',
+                                '$remaining ${context.trPair('kkal', 'kcal')}',
                                 style: TextStyle(
                                   fontSize: 20,
                                   fontWeight: FontWeight.w700,
@@ -392,7 +417,10 @@ class _FoodHistoryScreenState extends State<FoodHistoryScreen>
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Target: $calorieTarget kkal',
+                        context.trPair(
+                          'Target: $calorieTarget kkal',
+                          'Target: $calorieTarget kcal',
+                        ),
                         style: TextStyle(
                           fontSize: 11,
                           color: isDark ? Colors.white54 : const Color(0xFF64748B),
@@ -417,7 +445,10 @@ class _FoodHistoryScreenState extends State<FoodHistoryScreen>
                 return Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: FilterChip(
-                    label: Text(entry.value),
+                    label: Text(context.trPair(
+                      entry.value,
+                      _mealLabelsEn[entry.key] ?? entry.value,
+                    )),
                     selected: isSelected,
                     onSelected: (selected) {
                       setState(() {
@@ -450,7 +481,10 @@ class _FoodHistoryScreenState extends State<FoodHistoryScreen>
                             ),
                             const SizedBox(height: 16),
                             Text(
-                              'Belum ada makanan yang dicatat',
+                              context.trPair(
+                                'Belum ada makanan yang dicatat',
+                                'No food logged yet',
+                              ),
                               style: TextStyle(
                                 color: theme.hintColor,
                                 fontSize: 16,
@@ -458,7 +492,10 @@ class _FoodHistoryScreenState extends State<FoodHistoryScreen>
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              'Scan makanan untuk mencatat',
+                              context.trPair(
+                                'Scan makanan untuk mencatat',
+                                'Scan food to log',
+                              ),
                               style: TextStyle(
                                 color: theme.hintColor.withValues(alpha: 0.7),
                                 fontSize: 14,
@@ -491,14 +528,22 @@ class _FoodHistoryScreenState extends State<FoodHistoryScreen>
     };
 
     final mealNames = {
-      'sarapan': 'Sarapan',
-      'makan_siang': 'Makan Siang',
-      'makan_malam': 'Makan Malam',
-      'camilan': 'Camilan',
+      'sarapan': context.trPair('Sarapan', 'Breakfast'),
+      'makan_siang': context.trPair('Makan Siang', 'Lunch'),
+      'makan_malam': context.trPair('Makan Malam', 'Dinner'),
+      'camilan': context.trPair('Camilan', 'Snack'),
     };
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      physics: const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        28 + MediaQuery.paddingOf(context).bottom,
+      ),
       children: _groupedLogs.entries
           .where((entry) => entry.value.isNotEmpty)
           .map((entry) {
@@ -522,24 +567,31 @@ class _FoodHistoryScreenState extends State<FoodHistoryScreen>
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Text(
-                        mealIcons[mealType] ?? '🍽️',
-                        style: const TextStyle(fontSize: 18),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        mealNames[mealType] ?? mealType,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 15,
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Text(
+                          mealIcons[mealType] ?? '🍽️',
+                          style: const TextStyle(fontSize: 18),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            mealNames[mealType] ?? mealType,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   Text(
-                    '$mealCal kkal',
+                    '$mealCal ${context.trPair('kkal', 'kcal')}',
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
                       color: AppColors.primary,
@@ -662,8 +714,9 @@ class _FoodHistoryScreenState extends State<FoodHistoryScreen>
                       color: AppColors.primary,
                     ),
                   ),
-                  const Text(
+                  const TrText(
                     'kkal',
+                    enText: 'kcal',
                     style: TextStyle(
                       fontSize: 10,
                       color: Color(0xFF64748B),
@@ -693,7 +746,15 @@ class _FoodHistoryScreenState extends State<FoodHistoryScreen>
     final totalSugar = _foodLogs.fold<double>(0, (sum, log) => sum + (log.sugarGrams ?? 0));
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      physics: const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        28 + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
         // Nutrition Summary Card
         Container(
@@ -706,19 +767,25 @@ class _FoodHistoryScreenState extends State<FoodHistoryScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              const TrText(
                 '📊 Ringkasan Nutrisi',
+                enText: '📊 Nutrition Summary',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
                 ),
               ),
               const SizedBox(height: 16),
-              _buildNutritionRow('💪 Protein', totalProtein, 'g', Colors.red),
-              _buildNutritionRow('🌾 Karbohidrat', totalCarbs, 'g', Colors.orange),
-              _buildNutritionRow('🥑 Lemak', totalFat, 'g', Colors.yellow.shade700),
-              _buildNutritionRow('🌿 Serat', totalFiber, 'g', Colors.green),
-              _buildNutritionRow('🍬 Gula', totalSugar, 'g', Colors.pink),
+              _buildNutritionRow(
+                  context.trPair('💪 Protein', '💪 Protein'), totalProtein, 'g', Colors.red),
+              _buildNutritionRow(
+                  context.trPair('🌾 Karbohidrat', '🌾 Carbs'), totalCarbs, 'g', Colors.orange),
+              _buildNutritionRow(
+                  context.trPair('🥑 Lemak', '🥑 Fat'), totalFat, 'g', Colors.yellow.shade700),
+              _buildNutritionRow(
+                  context.trPair('🌿 Serat', '🌿 Fiber'), totalFiber, 'g', Colors.green),
+              _buildNutritionRow(
+                  context.trPair('🍬 Gula', '🍬 Sugar'), totalSugar, 'g', Colors.pink),
             ],
           ),
         ),
@@ -750,15 +817,19 @@ class _FoodHistoryScreenState extends State<FoodHistoryScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        const TrText(
                           'Dataset AI',
+                          enText: 'AI Dataset',
                           style: TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 15,
                           ),
                         ),
                         Text(
-                          '${_foodLogs.length} foto makanan tersimpan untuk pembelajaran AI',
+                          context.trPair(
+                            '${_foodLogs.length} foto makanan tersimpan untuk pembelajaran AI',
+                            '${_foodLogs.length} food photos saved for AI learning',
+                          ),
                           style: const TextStyle(fontSize: 11),
                         ),
                       ],
@@ -775,14 +846,20 @@ class _FoodHistoryScreenState extends State<FoodHistoryScreen>
                     if (mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: Text('Dataset siap: ${dataset.length} entri'),
+                          content: Text(trPair(
+                            'Dataset siap: ${dataset.length} entri',
+                            'Dataset ready: ${dataset.length} entries',
+                          )),
                           backgroundColor: AppColors.primary,
                         ),
                       );
                     }
                   },
                   icon: const Icon(Icons.download, size: 18),
-                  label: const Text('Export Dataset'),
+                  label: const TrText(
+                    'Export Dataset',
+                    enText: 'Export Dataset',
+                  ),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 10),
                   ),
@@ -852,7 +929,15 @@ class _FoodHistoryScreenState extends State<FoodHistoryScreen>
                 ),
                 Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.all(20),
+                  physics: const BouncingScrollPhysics(
+                    parent: AlwaysScrollableScrollPhysics(),
+                  ),
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    20,
+                    20,
+                    24 + MediaQuery.paddingOf(context).bottom,
+                  ),
                   children: [
                     // Photo
                     if (log.photoPath != null)
@@ -900,16 +985,19 @@ class _FoodHistoryScreenState extends State<FoodHistoryScreen>
 
                     // Serving & Time
                     if (log.serving != null)
-                      _buildDetailRow('🍽️', 'Porsi', log.serving!),
-                    _buildDetailRow('⏰', 'Waktu', log.time),
+                      _buildDetailRow(
+                          '🍽️', ctx.trPair('Porsi', 'Serving'), log.serving!),
+                    _buildDetailRow(
+                        '⏰', ctx.trPair('Waktu', 'Time'), log.time),
 
                     const SizedBox(height: 20),
                     const Divider(),
                     const SizedBox(height: 16),
 
                     // Nutrition
-                    const Text(
+                    const TrText(
                       '📊 Informasi Nutrisi',
+                      enText: '📊 Nutrition Info',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
@@ -921,8 +1009,9 @@ class _FoodHistoryScreenState extends State<FoodHistoryScreen>
                     // Ingredients
                     if (log.ingredients != null && log.ingredients!.isNotEmpty) ...[
                       const SizedBox(height: 20),
-                      const Text(
+                      const TrText(
                         '🧾 Bahan-bahan',
+                        enText: '🧾 Ingredients',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
@@ -955,6 +1044,7 @@ class _FoodHistoryScreenState extends State<FoodHistoryScreen>
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(emoji, style: const TextStyle(fontSize: 16)),
           const SizedBox(width: 8),
@@ -965,11 +1055,13 @@ class _FoodHistoryScreenState extends State<FoodHistoryScreen>
               color: Color(0xFF64748B),
             ),
           ),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
+          Expanded(
+            child: Text(
+              value,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -987,12 +1079,36 @@ class _FoodHistoryScreenState extends State<FoodHistoryScreen>
       ),
       child: Column(
         children: [
-          _buildNutrientRow('🔥 Kalori', '${log.cal}', 'kkal', Colors.red),
-          _buildNutrientRow('💪 Protein', '${log.protein?.toStringAsFixed(1) ?? '-'}', 'g', Colors.orange),
-          _buildNutrientRow('🌾 Karbohidrat', '${log.carbs?.toStringAsFixed(1) ?? '-'}', 'g', Colors.amber),
-          _buildNutrientRow('🥑 Lemak', '${log.fat?.toStringAsFixed(1) ?? '-'}', 'g', Colors.yellow.shade700),
-          _buildNutrientRow('🌿 Serat', '${log.fiber?.toStringAsFixed(1) ?? '-'}', 'g', Colors.green),
-          _buildNutrientRow('🍬 Gula', '${log.sugarGrams?.toStringAsFixed(1) ?? '-'}', 'g', Colors.pink),
+          _buildNutrientRow(
+              context.trPair('🔥 Kalori', '🔥 Calories'),
+              '${log.cal}',
+              context.trPair('kkal', 'kcal'),
+              Colors.red),
+          _buildNutrientRow(
+              context.trPair('💪 Protein', '💪 Protein'),
+              '${log.protein?.toStringAsFixed(1) ?? '-'}',
+              'g',
+              Colors.orange),
+          _buildNutrientRow(
+              context.trPair('🌾 Karbohidrat', '🌾 Carbs'),
+              '${log.carbs?.toStringAsFixed(1) ?? '-'}',
+              'g',
+              Colors.amber),
+          _buildNutrientRow(
+              context.trPair('🥑 Lemak', '🥑 Fat'),
+              '${log.fat?.toStringAsFixed(1) ?? '-'}',
+              'g',
+              Colors.yellow.shade700),
+          _buildNutrientRow(
+              context.trPair('🌿 Serat', '🌿 Fiber'),
+              '${log.fiber?.toStringAsFixed(1) ?? '-'}',
+              'g',
+              Colors.green),
+          _buildNutrientRow(
+              context.trPair('🍬 Gula', '🍬 Sugar'),
+              '${log.sugarGrams?.toStringAsFixed(1) ?? '-'}',
+              'g',
+              Colors.pink),
         ],
       ),
     );
@@ -1063,8 +1179,9 @@ class _FoodDatasetGalleryState extends State<_FoodDatasetGallery> {
       appBar: AppBar(
         backgroundColor: theme.scaffoldBackgroundColor,
         elevation: 0,
-        title: const Text(
+        title: const TrText(
           'Dataset Foto Makanan',
+          enText: 'Food Photo Dataset',
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
       ),
@@ -1082,7 +1199,10 @@ class _FoodDatasetGalleryState extends State<_FoodDatasetGallery> {
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        'Belum ada foto makanan',
+                        context.trPair(
+                          'Belum ada foto makanan',
+                          'No food photos yet',
+                        ),
                         style: TextStyle(
                           color: theme.hintColor,
                           fontSize: 16,
@@ -1090,7 +1210,10 @@ class _FoodDatasetGalleryState extends State<_FoodDatasetGallery> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Scan makanan untuk menambahkan ke dataset',
+                        context.trPair(
+                          'Scan makanan untuk menambahkan ke dataset',
+                          'Scan food to add to dataset',
+                        ),
                         style: TextStyle(
                           color: theme.hintColor.withValues(alpha: 0.7),
                           fontSize: 14,
@@ -1135,46 +1258,59 @@ class _FoodDatasetGalleryState extends State<_FoodDatasetGallery> {
     showDialog(
       context: context,
       builder: (ctx) => Dialog(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ClipRRect(
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-              child: Image.file(
-                File(log.photoPath!),
-                width: double.infinity,
-                fit: BoxFit.cover,
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${log.emoji} ${log.name}',
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(ctx).height * 0.85,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ClipRRect(
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(20)),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: MediaQuery.sizeOf(ctx).height * 0.45,
+                    ),
+                    child: Image.file(
+                      File(log.photoPath!),
+                      width: double.infinity,
+                      fit: BoxFit.cover,
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Text('🔥 ${log.cal} kkal'),
-                  Text('⏰ ${log.time}'),
-                  const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(ctx),
-                        child: const Text('Tutup'),
+                      Text(
+                        '${log.emoji} ${log.name}',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text('🔥 ${log.cal} ${ctx.trPair('kkal', 'kcal')}'),
+                      Text('⏰ ${log.time}'),
+                      const SizedBox(height: 16),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx),
+                            child: const TrText('Tutup', enText: 'Close'),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

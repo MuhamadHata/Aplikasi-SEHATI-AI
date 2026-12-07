@@ -4,8 +4,75 @@
 // ==========================================
 
 import 'dart:convert';
+import '../l10n/app_l10n.dart';
 
 // Mock data models for SEHATI-AI app
+
+class FoodComponent {
+  final String name;
+  final String emoji;
+  final String portion;
+  final int calories;
+  final double protein;
+  final double carbs;
+  final double fat;
+  final double fiber;
+  final double confidence; // Nilai 0.0 - 1.0 (contoh 0.95 = 95% akurat)
+  final String category;
+  final List<double>? box2d; // [ymin, xmin, ymax, xmax] normalisasi 0-1000
+
+  const FoodComponent({
+    required this.name,
+    this.emoji = '🍽️',
+    this.portion = '1 Porsi',
+    required this.calories,
+    this.protein = 0.0,
+    this.carbs = 0.0,
+    this.fat = 0.0,
+    this.fiber = 0.0,
+    this.confidence = 0.95,
+    this.category = 'Makanan',
+    this.box2d,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'emoji': emoji,
+        'portion': portion,
+        'calories': calories,
+        'protein': protein,
+        'carbs': carbs,
+        'fat': fat,
+        'fiber': fiber,
+        'confidence': confidence,
+        'category': category,
+        if (box2d != null) 'box_2d': box2d,
+      };
+
+  factory FoodComponent.fromJson(Map<String, dynamic> json) {
+    List<double>? box;
+    final rawBox = json['box_2d'] ?? json['box2d'] ?? json['bbox'];
+    if (rawBox is List && rawBox.length == 4) {
+      box = rawBox.map((e) => (e as num).toDouble()).toList();
+    }
+    return FoodComponent(
+      name: (json['name'] ?? '').toString(),
+      emoji: (json['emoji'] ?? '🍽️').toString(),
+      portion: (json['portion'] ??
+              json['serving'] ??
+              trPair('1 Porsi', '1 Serving'))
+          .toString(),
+      calories: (json['calories'] as num?)?.toInt() ?? 0,
+      protein: (json['protein'] as num?)?.toDouble() ?? 0.0,
+      carbs: (json['carbs'] as num?)?.toDouble() ?? 0.0,
+      fat: (json['fat'] as num?)?.toDouble() ?? 0.0,
+      fiber: (json['fiber'] as num?)?.toDouble() ?? 0.0,
+      confidence: (json['confidence'] as num?)?.toDouble() ?? 0.95,
+      category: (json['category'] ?? trPair('Makanan', 'Food')).toString(),
+      box2d: box,
+    );
+  }
+}
 
 class FoodItem {
   final int id;
@@ -23,6 +90,8 @@ class FoodItem {
   final List<String> ingredients;
   final double sugarGrams;
   final int caffeineMg;
+  final List<FoodComponent> components;
+  final bool isComposite;
 
   const FoodItem({
     required this.id,
@@ -40,6 +109,8 @@ class FoodItem {
     this.ingredients = const [],
     this.sugarGrams = 0.0,
     this.caffeineMg = 0,
+    this.components = const [],
+    this.isComposite = false,
   });
 }
 
@@ -284,7 +355,7 @@ class CachedFoodScan {
       sugarGrams: (map['sugarGrams'] as num?)?.toDouble() ?? 0,
       serving: map['serving'] ?? '',
       ingredients: (map['ingredients'] as String?)?.split('|') ?? [],
-      category: map['category'] ?? 'Umum',
+      category: map['category'] ?? trPair('Umum', 'General'),
       scannedAt: DateTime.tryParse(map['scannedAt'] ?? '') ?? DateTime.now(),
       isUserCorrected: map['isUserCorrected'] == 1,
       userCorrection: map['userCorrection'] != null

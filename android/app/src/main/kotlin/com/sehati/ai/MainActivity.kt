@@ -10,19 +10,29 @@ import android.net.Uri
 import android.os.Build
 import android.os.Process
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.util.concurrent.Executors
 
 class MainActivity : FlutterFragmentActivity() {
 
     companion object {
         private const val CHANNEL = "com.sehati.ai/screen_time"
+        private const val WOUND_YOLO_CHANNEL = "com.sehati.ai/wound_yolo"
+        private const val FOOD_YOLO_CHANNEL = "com.sehati.ai/food_yolo"
         private const val PREFS_NAME = "flutter_settings_reader"
         private const val KEY_PEDOMETER_ENABLED = "bg_pedo_auto_start"
         private var bootHandled = false
     }
+
+    private val yoloExecutor = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val woundDetector by lazy { WoundYoloDetector(applicationContext) }
+    private val foodDetector by lazy { FoodYoloDetector(applicationContext) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -102,6 +112,54 @@ class MainActivity : FlutterFragmentActivity() {
                     else -> result.notImplemented()
                 }
             }
+
+        registerYoloChannel(
+            flutterEngine = flutterEngine,
+            channelName = WOUND_YOLO_CHANNEL,
+            expectedMethod = "detectWound",
+            defaultConf = 0.50f,
+            runDetect = { path, conf -> woundDetector.detect(path, conf) }
+        )
+
+        registerYoloChannel(
+            flutterEngine = flutterEngine,
+            channelName = FOOD_YOLO_CHANNEL,
+            expectedMethod = "detectFood",
+            defaultConf = 0.40f,
+            runDetect = { path, conf -> foodDetector.detect(path, conf) }
+        )
+    }
+
+    private fun registerYoloChannel(
+        flutterEngine: FlutterEngine,
+        channelName: String,
+        expectedMethod: String,
+        defaultConf: Float,
+        runDetect: (String, Float) -> Map<String, Any>
+    ) {
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
+            .setMethodCallHandler { call, result ->
+                if (call.method != expectedMethod) {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                val imagePath = call.argument<String>("imagePath")
+                val confThreshold = (call.argument<Double>("confThreshold") ?: defaultConf.toDouble()).toFloat()
+                if (imagePath.isNullOrBlank()) {
+                    result.error("INVALID_ARG", "imagePath wajib diisi", null)
+                    return@setMethodCallHandler
+                }
+                yoloExecutor.execute {
+                    try {
+                        val output = runDetect(imagePath, confThreshold)
+                        mainHandler.post { result.success(output) }
+                    } catch (e: Exception) {
+                        mainHandler.post {
+                            result.error("YOLO_ERROR", e.message ?: "Gagal inferensi YOLO", null)
+                        }
+                    }
+                }
+            }
     }
 
     // Permission checks
@@ -150,11 +208,11 @@ class MainActivity : FlutterFragmentActivity() {
     private fun openSamsungInstallSettings() {
         val intents = listOf(
             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                data = Uri.parse("package:packageName")
+                data = Uri.parse("package:$packageName")
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             },
             Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
-                data = Uri.parse("package:packageName")
+                data = Uri.parse("package:$packageName")
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
         )

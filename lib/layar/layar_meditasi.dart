@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:sehati_ai/inti/l10n/app_l10n.dart';
 import '../../inti/tema/design_tokens.dart';
 import 'dart:async';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:video_player/video_player.dart';
+
+enum _MeditationPhase { ready, paused, inhale, hold, exhale, relax, finished }
 
 class MeditationScreen extends StatefulWidget {
   final Map<String, dynamic> data;
@@ -22,11 +25,34 @@ class _MeditationScreenState extends State<MeditationScreen>
   final FlutterTts _flutterTts = FlutterTts();
 
   bool _isPlaying = false;
+  int _initialDurationSeconds = 300;
   int _timeRemaining = 0;
+  int _cycleToken = 0;
   Timer? _timer;
 
   // States info
-  String _currentInstruction = "Sentuh Mulai untuk bersiap";
+  _MeditationPhase _phase = _MeditationPhase.ready;
+
+  String _phaseText(BuildContext context, _MeditationPhase phase) {
+    switch (phase) {
+      case _MeditationPhase.ready:
+        return context.trPair(
+            "Sentuh Mulai untuk bersiap", "Tap Start to get ready");
+      case _MeditationPhase.paused:
+        return context.trPair("Sesi Dijeda", "Session Paused");
+      case _MeditationPhase.inhale:
+        return context.trPair("Tarik Napas...", "Inhale...");
+      case _MeditationPhase.hold:
+        return context.trPair("Tahan...", "Hold...");
+      case _MeditationPhase.exhale:
+        return context.trPair("Hembuskan perlahan...", "Exhale slowly...");
+      case _MeditationPhase.relax:
+        return context.trPair("Rileks...", "Relax...");
+      case _MeditationPhase.finished:
+        return context.trPair(
+            "Sesi Selesai. Tetap damai.", "Session Complete. Stay peaceful.");
+    }
+  }
 
   @override
   void initState() {
@@ -41,7 +67,8 @@ class _MeditationScreenState extends State<MeditationScreen>
     if (match != null) {
       minutes = int.parse(match.group(0)!);
     }
-    _timeRemaining = minutes * 60;
+    _initialDurationSeconds = minutes * 60;
+    _timeRemaining = _initialDurationSeconds;
 
     _breathingController = AnimationController(
       vsync: this,
@@ -55,48 +82,76 @@ class _MeditationScreenState extends State<MeditationScreen>
   }
 
   Future<void> _initTts() async {
-    await _flutterTts.setLanguage("id-ID");
+    await _flutterTts.setLanguage(AppL10n.isEnglish ? "en-US" : "id-ID");
     await _flutterTts.setSpeechRate(0.4); // Slower for meditation
     await _flutterTts.setVolume(1.0);
     await _flutterTts.setPitch(0.9); // Deeper, calmer voice
   }
 
   void _initAudio() {
-    // Musik Zen/Nature sebagai background
-    _audioController = VideoPlayerController.networkUrl(
-      Uri.parse(
-          'https://files.freemusicarchive.org/storage-freemusicarchive-org/music/Music_for_Video/Ketsa/Bringing_The_Soft/Ketsa_-_01_-_Bringing_The_Soft.mp3'),
-    )..initialize().then((_) {
+    // Pilih audio lokal terbundel sesuai tema meditasi (100% stabil & offline-ready)
+    final titleLower = (widget.data['title']?.toString() ?? '').toLowerCase();
+    final assetPath = titleLower.contains('hujan') || titleLower.contains('rain')
+        ? 'assets/audio/hujan_rileks.mp3'
+        : (titleLower.contains('ombak') ||
+                titleLower.contains('ocean') ||
+                titleLower.contains('pantai') ||
+                titleLower.contains('tidur') ||
+                titleLower.contains('sleep')
+            ? 'assets/audio/ombak_damai.mp3'
+            : 'assets/audio/musik_zen.mp3');
+
+    _audioController = VideoPlayerController.asset(assetPath)
+      ..initialize().then((_) {
+        if (!mounted) return;
         _audioController?.setLooping(true);
-        _audioController?.setVolume(0.3); // Sangat lembut untuk background
+        _audioController?.setVolume(0.35);
         setState(() {});
+      }).catchError((_) {
+        // Abaikan jika perangkat tidak mendukung pemutaran audio latar
       });
   }
 
   void _speak(String text) async {
+    await _flutterTts.setLanguage(AppL10n.isEnglish ? "en-US" : "id-ID");
     await _flutterTts.speak(text);
   }
 
   void _togglePlay() {
     if (_isPlaying) {
       // Pause
+      _cycleToken++;
       _timer?.cancel();
       _breathingController.stop();
       _flutterTts.stop();
       _audioController?.pause();
       setState(() {
         _isPlaying = false;
-        _currentInstruction = "Sesi Dijeda";
+        _phase = _MeditationPhase.paused;
       });
     } else {
-      // Play
+      // Play atau Replay dari awal bila waktu habis
+      if (_timeRemaining <= 0) {
+        _timeRemaining = _initialDurationSeconds;
+        _breathingController.reset();
+        _audioController?.seekTo(Duration.zero);
+      }
+      _cycleToken++;
+      final activeToken = _cycleToken;
       setState(() {
         _isPlaying = true;
       });
-      _startBreathingCycle();
-      _audioController?.play();
+      _startBreathingCycle(activeToken);
+      if (_audioController?.value.isInitialized == true) {
+        _audioController?.play();
+      }
 
+      _timer?.cancel();
       _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+        if (!mounted) {
+          timer.cancel();
+          return;
+        }
         if (_timeRemaining > 0) {
           setState(() {
             _timeRemaining--;
@@ -108,57 +163,59 @@ class _MeditationScreenState extends State<MeditationScreen>
     }
   }
 
-  void _startBreathingCycle() async {
-    if (!_isPlaying) return;
+  void _startBreathingCycle(int token) async {
+    if (!mounted || !_isPlaying || token != _cycleToken) return;
 
     setState(() {
-      _currentInstruction = "Tarik Napas...";
+      _phase = _MeditationPhase.inhale;
     });
-    _speak("Tarik napas panjang...");
+    _speak(trPair("Tarik napas panjang...", "Take a deep breath in..."));
 
     _breathingController.duration = const Duration(seconds: 4);
     await _breathingController.forward();
-    if (!_isPlaying) return;
+    if (!mounted || !_isPlaying || token != _cycleToken) return;
 
     setState(() {
-      _currentInstruction = "Tahan...";
+      _phase = _MeditationPhase.hold;
     });
-    // Quiet hold for 2s, maybe a subtle sound effect in the future
     await Future.delayed(const Duration(seconds: 2));
-    if (!_isPlaying) return;
+    if (!mounted || !_isPlaying || token != _cycleToken) return;
 
     setState(() {
-      _currentInstruction = "Hembuskan perlahan...";
+      _phase = _MeditationPhase.exhale;
     });
-    _speak("Hembuskan perlahan...");
+    _speak(trPair("Hembuskan perlahan...", "Exhale slowly..."));
 
     _breathingController.duration = const Duration(seconds: 4);
     await _breathingController.reverse();
-    if (!_isPlaying) return;
+    if (!mounted || !_isPlaying || token != _cycleToken) return;
 
     // Hold empty for 2s
     setState(() {
-      _currentInstruction = "Rileks...";
+      _phase = _MeditationPhase.relax;
     });
     await Future.delayed(const Duration(seconds: 2));
 
-    // Loop
-    if (_isPlaying && _timeRemaining > 0) {
-      _startBreathingCycle();
+    // Loop hanya jika siklus ini masih aktif
+    if (mounted && _isPlaying && _timeRemaining > 0 && token == _cycleToken) {
+      _startBreathingCycle(token);
     }
   }
 
   void _finishSession() {
+    _cycleToken++;
     _timer?.cancel();
     _breathingController.stop();
     _audioController?.pause();
+    if (!mounted) return;
     setState(() {
       _isPlaying = false;
       _timeRemaining = 0;
-      _currentInstruction = "Sesi Selesai. Tetap damai.";
+      _phase = _MeditationPhase.finished;
     });
-    _speak(
-        "Sesi meditasi selesai. Terima kasih telah meluangkan waktu untuk diri sendiri.");
+    _speak(trPair(
+        "Sesi meditasi selesai. Terima kasih telah meluangkan waktu untuk diri sendiri.",
+        "Meditation session complete. Thank you for taking time for yourself."));
   }
 
   String _formatTime(int seconds) {
@@ -180,6 +237,7 @@ class _MeditationScreenState extends State<MeditationScreen>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final ext = theme.extension<AppThemeExtension>();
+    final instructionText = _phaseText(context, _phase);
 
     return Scaffold(
       backgroundColor:
@@ -192,7 +250,7 @@ class _MeditationScreenState extends State<MeditationScreen>
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          'Meditasi',
+          context.trPair('Meditasi', 'Meditation'),
           style: TextStyle(
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w600,
@@ -217,7 +275,8 @@ class _MeditationScreenState extends State<MeditationScreen>
               children: [
                 SizedBox(height: isCompact ? 8 : 16),
                 Text(
-                  widget.data['title'] ?? 'Latihan Pernapasan',
+                  widget.data['title'] ??
+                      context.trPair('Latihan Pernapasan', 'Breathing Exercise'),
                   style: TextStyle(
                     fontSize: isCompact ? 22 : 27,
                     fontWeight: FontWeight.w800,
@@ -230,7 +289,9 @@ class _MeditationScreenState extends State<MeditationScreen>
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   child: Text(
-                    widget.data['desc'] ?? 'Tenangkan pikiran dan tubuh.',
+                    widget.data['desc'] ??
+                        context.trPair('Tenangkan pikiran dan tubuh.',
+                            'Calm your mind and body.'),
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: isCompact ? 14 : 16,
@@ -311,8 +372,8 @@ class _MeditationScreenState extends State<MeditationScreen>
                 AnimatedSwitcher(
                   duration: const Duration(seconds: 1),
                   child: Text(
-                    _currentInstruction,
-                    key: ValueKey(_currentInstruction),
+                    instructionText,
+                    key: ValueKey(_phase),
                     style: TextStyle(
                       fontSize: isCompact ? 20 : 25,
                       fontWeight: FontWeight.w500,

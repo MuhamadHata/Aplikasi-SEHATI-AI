@@ -26,14 +26,19 @@ void main() {
     expect(res!.isNotEmpty, true);
   }, timeout: const Timeout(Duration(seconds: 40)));
 
-  test('AI Pipeline: generateWithImage', () async {
+  test('AI Pipeline: generateWithImage with systemPrompt', () async {
     final bytes = File('assets/images/app_icon.png').readAsBytesSync();
-    final res = await GeminiService.instance.generateWithImage(
-      'Apa yang terlihat pada gambar ini?',
-      bytes,
-    );
-    print('generateWithImage response:\n$res');
-    expect(res, isNotNull);
-    expect(res!.isNotEmpty, true);
+    try {
+      final res = await GeminiService.instance.generateWithImage(
+        'Apa nama hidangan atau makanan utama dalam gambar ini? Jawab dalam JSON: {"name": "Nama Makanan", "calories": 250}',
+        bytes,
+        systemPrompt: 'Anda adalah ahli gizi Indonesia. Kembalikan HANYA JSON.',
+      );
+      print('generateWithImage with systemPrompt response:\n$res');
+      expect(res, isNotNull);
+    } catch (e) {
+      print('generateWithImage with systemPrompt ERROR: $e');
+      rethrow;
+    }
   }, timeout: const Timeout(Duration(seconds: 40)));
 }

@@ -5,6 +5,7 @@
 // ============================================================
 
 import 'package:flutter/material.dart';
+import '../l10n/app_l10n.dart';
 
 /// Kondisi saat pengukuran gula darah dilakukan
 enum KondisiPengukuran {
@@ -19,30 +20,30 @@ extension KondisiPengukuranExt on KondisiPengukuran {
   String get label {
     switch (this) {
       case KondisiPengukuran.puasa:
-        return 'Puasa (GDP)';
+        return trPair('Puasa (GDP)', 'Fasting (FBG)');
       case KondisiPengukuran.sebelumMakan:
-        return 'Sebelum Makan';
+        return trPair('Sebelum Makan', 'Before Meal');
       case KondisiPengukuran.setelahMakan:
-        return 'Setelah Makan (GD2PP)';
+        return trPair('Setelah Makan (GD2PP)', 'After Meal (2h PPG)');
       case KondisiPengukuran.sebelumTidur:
-        return 'Sebelum Tidur';
+        return trPair('Sebelum Tidur', 'Bedtime');
       case KondisiPengukuran.sewaktu:
-        return 'Sewaktu (GDS)';
+        return trPair('Sewaktu (GDS)', 'Random (RBG)');
     }
   }
 
   String get shortLabel {
     switch (this) {
       case KondisiPengukuran.puasa:
-        return 'GDP';
+        return trPair('GDP', 'FBG');
       case KondisiPengukuran.sebelumMakan:
         return 'Pre-Meal';
       case KondisiPengukuran.setelahMakan:
-        return 'GD2PP';
+        return trPair('GD2PP', '2h PPG');
       case KondisiPengukuran.sebelumTidur:
-        return 'Tidur';
+        return trPair('Tidur', 'Bedtime');
       case KondisiPengukuran.sewaktu:
-        return 'GDS';
+        return trPair('GDS', 'RBG');
     }
   }
 
@@ -112,15 +113,15 @@ extension StatusGulaDarahExt on StatusGulaDarah {
   String get label {
     switch (this) {
       case StatusGulaDarah.hipoglikemia:
-        return 'Hipoglikemia (Rendah)';
+        return trPair('Hipoglikemia (Rendah)', 'Hypoglycemia (Low)');
       case StatusGulaDarah.normal:
-        return 'Normal (Optimal)';
+        return trPair('Normal (Optimal)', 'Normal (Optimal)');
       case StatusGulaDarah.prediabetes:
-        return 'Waspada (Prediabetes)';
+        return trPair('Waspada (Prediabetes)', 'Borderline (Prediabetes)');
       case StatusGulaDarah.tinggi:
-        return 'Tinggi (Hiperglikemia)';
+        return trPair('Tinggi (Hiperglikemia)', 'High (Hyperglycemia)');
       case StatusGulaDarah.sangatTinggi:
-        return 'Sangat Tinggi (Kritis)';
+        return trPair('Sangat Tinggi (Kritis)', 'Very High (Critical)');
     }
   }
 
@@ -186,55 +187,75 @@ class FaktorPengaruhItem {
     this.isPenaik = true,
   });
 
-  static const List<FaktorPengaruhItem> daftarPilihan = [
+  static List<FaktorPengaruhItem> get daftarPilihan => [
     FaktorPengaruhItem(
       key: 'karbo_tinggi',
-      label: 'Makan Karbo / Manis',
+      label: trPair('Makan Karbo / Manis', 'High Carbs / Sweets'),
       emoji: '🍚',
-      deskripsi: 'Nasi putih, tepung, minuman manis, boba, kue',
+      deskripsi: trPair(
+        'Nasi putih, tepung, minuman manis, boba, kue',
+        'White rice, flour, sugary drinks, boba, pastries',
+      ),
       isPenaik: true,
     ),
     FaktorPengaruhItem(
       key: 'jalan_kaki',
-      label: 'Jalan Santai / Olahraga',
+      label: trPair('Jalan Santai / Olahraga', 'Light Walk / Exercise'),
       emoji: '🏃',
-      deskripsi: 'Jalan kaki 10-15 menit atau olahraga membakar glukosa',
+      deskripsi: trPair(
+        'Jalan kaki 10-15 menit atau olahraga membakar glukosa',
+        '10-15 minute walk or workout burns glucose',
+      ),
       isPenaik: false,
     ),
     FaktorPengaruhItem(
       key: 'kurang_tidur',
-      label: 'Kurang Tidur / Begadang',
+      label: trPair('Kurang Tidur / Begadang', 'Lack of Sleep / Late Night'),
       emoji: '😴',
-      deskripsi: 'Tidur <6 jam meningkatkan resistensi insulin & kortisol',
+      deskripsi: trPair(
+        'Tidur <6 jam meningkatkan resistensi insulin & kortisol',
+        'Sleeping <6 hours increases insulin resistance & cortisol',
+      ),
       isPenaik: true,
     ),
     FaktorPengaruhItem(
       key: 'stres',
-      label: 'Stres / Beban Pikiran',
+      label: trPair('Stres / Beban Pikiran', 'Stress / Mental Load'),
       emoji: '🧠',
-      deskripsi: 'Hormon kortisol dan adrenalin memicu pelepasan glukosa hepar',
+      deskripsi: trPair(
+        'Hormon kortisol dan adrenalin memicu pelepasan glukosa hepar',
+        'Cortisol and adrenaline trigger hepatic glucose release',
+      ),
       isPenaik: true,
     ),
     FaktorPengaruhItem(
       key: 'minum_obat',
-      label: 'Minum Obat / Insulin',
+      label: trPair('Minum Obat / Insulin', 'Medication / Insulin'),
       emoji: '💊',
-      deskripsi: 'Konsumsi obat dokter (metformin dll) atau suntik insulin',
+      deskripsi: trPair(
+        'Konsumsi obat dokter (metformin dll) atau suntik insulin',
+        'Taking prescribed medication (metformin, etc.) or insulin',
+      ),
       isPenaik: false,
     ),
     FaktorPengaruhItem(
       key: 'dehidrasi',
-      label: 'Kurang Minum Air',
+      label: trPair('Kurang Minum Air', 'Dehydration / Low Water'),
       emoji: '💧',
-      deskripsi:
-          'Dehidrasi membuat konsentrasi glukosa dalam darah lebih pekat',
+      deskripsi: trPair(
+        'Dehidrasi membuat konsentrasi glukosa dalam darah lebih pekat',
+        'Dehydration concentrates blood glucose levels',
+      ),
       isPenaik: true,
     ),
     FaktorPengaruhItem(
       key: 'sedang_sakit',
-      label: 'Demam / Sedang Sakit',
+      label: trPair('Demam / Sedang Sakit', 'Fever / Feeling Unwell'),
       emoji: '🤒',
-      deskripsi: 'Respon imun & inflamasi menaikkan gula darah sementara',
+      deskripsi: trPair(
+        'Respon imun & inflamasi menaikkan gula darah sementara',
+        'Immune and inflammatory responses temporarily raise blood sugar',
+      ),
       isPenaik: true,
     ),
   ];
@@ -318,18 +339,36 @@ class CatatanGulaDarah {
   String get saranSingkat {
     switch (status) {
       case StatusGulaDarah.hipoglikemia:
-        return 'Gula darah terlalu rendah (<70 mg/dL). Segera konsumsi 15g karbohidrat cepat serap (contoh: 1 sendok makan gula pasir / ½ gelas jus buah / 3 butir permen) lalu cek kembali dalam 15 menit.';
+        return trPair(
+          'Gula darah terlalu rendah (<70 mg/dL). Segera konsumsi 15g karbohidrat cepat serap (contoh: 1 sendok makan gula pasir / ½ gelas jus buah / 3 butir permen) lalu cek kembali dalam 15 menit.',
+          'Blood glucose is too low (<70 mg/dL). Immediately consume 15g of fast-acting carbs (e.g., 1 tbsp sugar / ½ glass fruit juice / 3 candies) and recheck in 15 minutes.',
+        );
       case StatusGulaDarah.normal:
-        return 'Gula darah stabil dalam rentang aman. Pertahankan pola makan bergizi seimbang dan aktivitas fisik teratur.';
+        return trPair(
+          'Gula darah stabil dalam rentang aman. Pertahankan pola makan bergizi seimbang dan aktivitas fisik teratur.',
+          'Blood glucose is stable within the safe range. Maintain a balanced nutritious diet and regular physical activity.',
+        );
       case StatusGulaDarah.prediabetes:
         if (kondisi == KondisiPengukuran.setelahMakan) {
-          return 'Kadar pasca makan sedikit meningkat. Disarankan berjalan santai 10-15 menit untuk membantu penyerapan glukosa oleh otot dan batasi konsumsi minuman manis.';
+          return trPair(
+            'Kadar pasca makan sedikit meningkat. Disarankan berjalan santai 10-15 menit untuk membantu penyerapan glukosa oleh otot dan batasi konsumsi minuman manis.',
+            'Post-meal levels are slightly elevated. A 10-15 minute light walk is recommended to help muscles absorb glucose, and limit sugary drinks.',
+          );
         }
-        return 'Kadar gula berada di zona waspada. Kurangi asupan karbohidrat sederhana, perbanyak serat sayur, dan jaga jam tidur.';
+        return trPair(
+          'Kadar gula berada di zona waspada. Kurangi asupan karbohidrat sederhana, perbanyak serat sayur, dan jaga jam tidur.',
+          'Blood glucose is in the borderline zone. Reduce simple carbs, increase vegetable fiber, and keep a consistent sleep schedule.',
+        );
       case StatusGulaDarah.tinggi:
-        return 'Kadar gula darah di atas batas normal. Minum cukup air putih untuk mencegah dehidrasi, batasi makanan ber-GI tinggi, dan pastikan meminum obat dokter jika diresepkan.';
+        return trPair(
+          'Kadar gula darah di atas batas normal. Minum cukup air putih untuk mencegah dehidrasi, batasi makanan ber-GI tinggi, dan pastikan meminum obat dokter jika diresepkan.',
+          'Blood glucose is above the normal range. Drink plenty of water to prevent dehydration, limit high-GI foods, and take prescribed medication if applicable.',
+        );
       case StatusGulaDarah.sangatTinggi:
-        return 'Peringatan: Kadar gula darah sangat tinggi. Hindari aktivitas berat berlebih, perbanyak hidrasi air putih, dan segera konsultasikan dengan dokter jika disertai gejala pusing, mual, atau napas cepat.';
+        return trPair(
+          'Peringatan: Kadar gula darah sangat tinggi. Hindari aktivitas berat berlebih, perbanyak hidrasi air putih, dan segera konsultasikan dengan dokter jika disertai gejala pusing, mual, atau napas cepat.',
+          'Warning: Blood glucose is very high. Avoid strenuous exercise, hydrate well with plain water, and consult a doctor promptly if experiencing dizziness, nausea, or rapid breathing.',
+        );
     }
   }
 

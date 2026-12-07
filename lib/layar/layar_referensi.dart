@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sehati_ai/inti/l10n/app_l10n.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../inti/layanan/layanan_referensi.dart';
 import '../inti/model/referensi.dart';
@@ -24,6 +25,30 @@ class ReferencesScreen extends StatelessWidget {
     return m?.group(0);
   }
 
+  String _localizedTitle(BuildContext context, String rawTitle) {
+    final isEn = context.isEn;
+    if (!isEn) return rawTitle;
+    const exactMap = <String, String>{
+      'Sumber & Kutipan': 'Sources & Citations',
+      'Sumber Saran AI': 'AI Advice Sources',
+      'Sumber: Aging Score': 'Sources: Aging Score',
+      'Referensi: Analisis Gait': 'References: Gait Analysis',
+      'Referensi: Glukosa & Metabolisme': 'References: Glucose & Metabolism',
+      'Sumber: Aktivitas Fisik': 'Sources: Physical Activity',
+      'Sumber: Pedigree Function': 'Sources: Pedigree Function',
+      'Sumber: Gizi & Gula': 'Sources: Nutrition & Sugar',
+      'Referensi: Tren Kesehatan': 'References: Health Trends',
+    };
+    if (exactMap.containsKey(rawTitle)) return exactMap[rawTitle]!;
+    if (rawTitle.startsWith('Sumber: ')) {
+      return 'Sources: ${rawTitle.substring(8)}';
+    }
+    if (rawTitle.startsWith('Referensi: ')) {
+      return 'References: ${rawTitle.substring(11)}';
+    }
+    return context.tr(rawTitle);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -33,7 +58,7 @@ class ReferencesScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: theme.scaffoldBackgroundColor,
         title: Text(
-          title,
+          _localizedTitle(context, title),
           style: TextStyle(
             fontFamily: 'Poppins',
             fontWeight: FontWeight.w800,
@@ -55,14 +80,23 @@ class ReferencesScreen extends StatelessWidget {
           if (items.isEmpty) {
             return Center(
               child: Text(
-                'Tidak ada sumber untuk kategori ini.',
+                context.trPair('Tidak ada sumber untuk kategori ini.',
+                    'No sources found for this category.'),
                 style: TextStyle(color: theme.hintColor),
               ),
             );
           }
 
           return ListView.builder(
-            padding: const EdgeInsets.all(16),
+            physics: const BouncingScrollPhysics(
+              parent: AlwaysScrollableScrollPhysics(),
+            ),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              16,
+              16,
+              28 + MediaQuery.paddingOf(context).bottom,
+            ),
             itemCount: items.length,
             itemBuilder: (context, i) {
               final it = items[i];
@@ -149,7 +183,8 @@ class ReferencesScreen extends StatelessWidget {
                                 mode: LaunchMode.externalApplication);
                           },
                           icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                          label: const Text('Buka sumber'),
+                          label: Text(
+                              context.trPair('Buka sumber', 'Open source')),
                         ),
                       ],
                     )

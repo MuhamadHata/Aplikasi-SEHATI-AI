@@ -14,3 +14,19 @@ Es kelapa muda,300,90,20,0,Minuman,Tergantung tambahan gula
 Wedang jahe manis,250,60,15,0,Minuman,Perkiraan
 Smoothie buah,350,250,40,0,Minuman,Tergantung bahan
 Milk tea boba,500,400,60,100,Minuman,Perkiraan gula sangat tinggi
+Air mineral Aqua,600,0,0,0,Air Mineral,100% air mineral pegunungan alami
+Air mineral Le Minerale,600,0,0,0,Air Mineral,Air mineral alami rasa segar
+Air mineral Cleo,550,0,0,0,Air Mineral,Air murni demineral
+Teh Pucuk Harum,350,100,24,30,Teh Kemasan,Teh melati manis botol
+Teh Botol Sosro,350,120,28,35,Teh Kemasan,Teh melati manis khas Sosro
+Pocari Sweat,500,125,30,0,Isotonik,Minuman ion elektrolit
+Bear Brand Susu Steril,189,120,9,0,Susu,Susu sapi steril murni
+Ultra Milk Full Cream,250,150,10,0,Susu,Susu UHT murni
+Ultra Milk Cokelat,250,180,19,0,Susu,Susu UHT rasa cokelat
+Coca-Cola Original,330,140,35,35,Soda,Minuman berkarbonasi rasa kola
+Sprite Lemon-Lime,330,130,33,0,Soda,Minuman berkarbonasi rasa lemon
+Floridina Orange,350,140,34,0,Jus Kemasan,Minuman jus jeruk dengan bulir
+Nu Green Tea,330,110,26,20,Teh Kemasan,Teh hijau manis
+Ichitan Thai Milk Tea,310,160,25,30,Teh Kemasan,Teh susu khas Thailand
+Kopiko Lucky Day,180,130,22,120,Kopi Kemasan,Kopi susu botol tinggi kafein
+Nescafe Can Latte,240,140,24,90,Kopi Kemasan,Kopi susu kaleng
